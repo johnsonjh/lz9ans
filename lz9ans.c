@@ -16,11 +16,11 @@
 /*****************************************************************************/
 
 #undef LZ9VER
-#define LZ9VER "v0.9.53 (2026-11-27)"
+#define LZ9VER "v0.9.54 (2026-11-30)"
 
 /*****************************************************************************/
 
-static const char * const lz9ans_license[] =
+static const char * const lz9ans_license[] = /* REUSE-IgnoreStart */
 {
   "MIT License\n"
   "\n",
@@ -45,7 +45,7 @@ static const char * const lz9ans_license[] =
   "CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\n",
   "TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\n",
   "SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n",
-  (const char *)0
+  (const char *)0 /* REUSE-IgnoreEnd */
 };
 
 /*****************************************************************************/

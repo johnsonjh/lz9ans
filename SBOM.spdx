@@ -1,0 +1,483 @@
+SPDXVersion: SPDX-2.1
+DataLicense: CC0-1.0
+SPDXID: SPDXRef-DOCUMENT
+DocumentName: lz9ans
+DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-997d7b57-b4c7-4afb-b411-20a5dfbd0d27
+Creator: Person: DPS8M Development Team (build automation)
+Creator: Organization: DPS8M Development Team (https://gitlab.com/johnsonjh/lz9ans)
+Creator: Tool: reuse-6.3.0
+Created: 2026-11-30T03:01:25Z
+CreatorComment: <text>This document was created automatically using available reuse information consistent with REUSE.</text>
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-9629ad18bb2419669e430ee7e89599da
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-63537467dfc998a66589a439d547ea19
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-37f980fdc4441ceb99cf94f533e49ef5
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-3f0cdaa365c4d634f5cf435d5a7bd8d1
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-f732883dcd27cc088e06f2e774c4ecf6
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-3c89a4623daecc278a33dad59f12e926
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-df317f85adcbc9516af12042e8302d8a
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-efee73b9805a221fa33f6a01a02db9e9
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-d84850c7e43cd6b0aaf581bf0152115e
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-cef85b499b3757033c23e6f2916e4d55
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-600c57469fafdd9917624c9bbdc5903a
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-8c49d7ad0c9351dc31883dd4868742d5
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-ef236bf9804e54332e6b2414c4a01c80
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-86d6bd335809114c492d4d16cb0d04a5
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-cefe1eac4787a45802ded69d104348a2
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-496ae755578c76213ed7bb3bb1b547ec
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-707cde31b603089cd6b690ced054e6be
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-a185140bb768fd00dcb94a96d0163157
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-0b0b24ff630520bee9ad021219f1f452
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-9941c52f8b2ea2668b682e1b11c0f22b
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-25f43a48c66fde65b8081ebb8f037483
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-c86308bd9392b9e03e3ab81407de5aa5
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-31541d7c5434bb5297bf8227cc7c22c7
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-8cd07a1074d10aff1ec6aebc0f9b9207
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-eb860cde9744cd28d89cf9a547d2a9db
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-3c952d28bd03b21fade0abb4f351bd35
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-c2ce622c3c361d08d1a9f82f20e18443
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-e094a69f05274a37fadd10e0aeda751b
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-443da83c6ad1cd22f7b5baf5b5df0ac1
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-5f8f0688065a11660ef21d2d5145e0ca
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-28281105cbd799b0de513857e7a0e800
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-d098269d8dc46311fd076b78b0550e14
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-6471c690d2137273ade79c5c336c47f9
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-b084a128f97d8819ad1eb29729ddc704
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-80a37dbf8e984127e12176428afeaaae
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-fc6d9f3a827b6b19a43af86be7769e62
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-85207f2b58e35d72c6bc82a7d36a5b8e
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-34689606429af8e5d5ac59ddc4bb98b5
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-37bfff7ae4aaba00e66de30e1cc27316
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-7be3a8aaecef5a5d0aaa7c5870310187
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-69ef6f31dadd7f13000e898c25e5942a
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-2cd49573de7dbe355090c628611cd336
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-2267b5106000dffe78235fd23bb95f15
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-fe48a3696cd91c7204f0206acaad33e9
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-66ac5a5c1633cc9a1c1e218bacd08a21
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-8edd2da5672d28b187e2b3eb3dff15c1
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-930dd353a7ceda204f3468c1c72784d0
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-6627fae97bd811445f8a1dcb163d1185
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-5442eb07970d991fb3e779087409a0cc
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-239e2e55a67287521feb5de0282d81e2
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-a4a300fa7f73071dbdd95b5108879852
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-49d52105bf3709cf6a8d39130fcc2ea2
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-b6e3b64781bc0c619e459231958c6094
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-e919ab4d51396204080f6526faa2bbe7
+
+FileName: ./.codespellrc
+SPDXID: SPDXRef-9629ad18bb2419669e430ee7e89599da
+FileChecksum: SHA1: 088cca201023dbf18e6787bace33e933e3505ec7
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./.editorconfig
+SPDXID: SPDXRef-63537467dfc998a66589a439d547ea19
+FileChecksum: SHA1: 60cfdf2379b46673c27f4a83e7544f2956692d4e
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./.gitignore
+SPDXID: SPDXRef-37f980fdc4441ceb99cf94f533e49ef5
+FileChecksum: SHA1: 064e67d7811e1874c99c8f8c06ffa362d73e73da
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./GNUmakefile
+SPDXID: SPDXRef-3f0cdaa365c4d634f5cf435d5a7bd8d1
+FileChecksum: SHA1: 6efb73b3ce3873e0aa2ca0a23ef7f61da3f39a5d
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./README.md
+SPDXID: SPDXRef-f732883dcd27cc088e06f2e774c4ecf6
+FileChecksum: SHA1: 9a09146d068afc78931390c16b59890c257552aa
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./corpus/9bit_corpus.tar.lz
+SPDXID: SPDXRef-3c89a4623daecc278a33dad59f12e926
+FileChecksum: SHA1: 81c691279033fea8f68b299dc8eb048ec56cf34b
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: Multics
+FileCopyrightText: <text>SPDX-FileCopyrightText: 1972 Honeywell Information Systems, Inc.
+SPDX-FileCopyrightText: 1972 The Massachusetts Institute of Technology
+SPDX-FileCopyrightText: 2006 Bull HN Information Systems, Inc.
+SPDX-FileCopyrightText: 2006 Bull SAS</text>
+
+FileName: ./corpus/benchmark.sh
+SPDXID: SPDXRef-df317f85adcbc9516af12042e8302d8a
+FileChecksum: SHA1: 65750652dd899d98dfc202fc16c18474c9923be1
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./crc32_hw.h
+SPDXID: SPDXRef-efee73b9805a221fa33f6a01a02db9e9
+FileChecksum: SHA1: 3f649318c695340ae2089e49a99de0d0dc751601
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./docs/FORMAT.md
+SPDXID: SPDXRef-d84850c7e43cd6b0aaf581bf0152115e
+FileChecksum: SHA1: bd9827564811361a3014a14726b9b76f44366e67
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./docs/lz9ans_wp/Makefile
+SPDXID: SPDXRef-cef85b499b3757033c23e6f2916e4d55
+FileChecksum: SHA1: 2319ff376849f86d52b5e6ce49ce6a087a54905f
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./docs/lz9ans_wp/lz9ans_wp.pdf
+SPDXID: SPDXRef-600c57469fafdd9917624c9bbdc5903a
+FileChecksum: SHA1: 2e103e0af60b146fff3ebd4cd2e38281f1fe453f
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./docs/lz9ans_wp/src/lz9ans_wp.md
+SPDXID: SPDXRef-8c49d7ad0c9351dc31883dd4868742d5
+FileChecksum: SHA1: f1cd94b7a7b3480718f1c1efcf2421560adc9e27
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./lz9ans.c
+SPDXID: SPDXRef-ef236bf9804e54332e6b2414c4a01c80
+FileChecksum: SHA1: f10f4739d745c259abf220c985b93ecdc99e7bbe
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./msvcbuild.bat
+SPDXID: SPDXRef-86d6bd335809114c492d4d16cb0d04a5
+FileChecksum: SHA1: 2a2dc1d6c1b6aafdd539bb32907526bcc3d86af3
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson - johnsonjh.dev@gmail.com
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/inspect_lz9ans.py
+SPDXID: SPDXRef-cefe1eac4787a45802ded69d104348a2
+FileChecksum: SHA1: 4ed2312eafe7b6c1cc6a77ec384196a02e749d57
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/normalizer_harness.c
+SPDXID: SPDXRef-496ae755578c76213ed7bb3bb1b547ec
+FileChecksum: SHA1: 616f9ffaa2cc8b1ecc8adf153558d38660dc1bd3
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/pthread_faults.c
+SPDXID: SPDXRef-707cde31b603089cd6b690ced054e6be
+FileChecksum: SHA1: f22886cdf7795573deb1911bdee69185fbd55dee
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_auto_block_threads.py
+SPDXID: SPDXRef-a185140bb768fd00dcb94a96d0163157
+FileChecksum: SHA1: 93d45617509e3c06c596ffdf99d522503e9e7daf
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_crc_accel.py
+SPDXID: SPDXRef-0b0b24ff630520bee9ad021219f1f452
+FileChecksum: SHA1: 79e2a178a192adc968b001c985725b9d3ac5c303
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_crc_batch.py
+SPDXID: SPDXRef-9941c52f8b2ea2668b682e1b11c0f22b
+FileChecksum: SHA1: 67a6676239780f02e8381d9dd78c8afc1eb8bd30
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_early_stored.py
+SPDXID: SPDXRef-25f43a48c66fde65b8081ebb8f037483
+FileChecksum: SHA1: 22e6e496ff99d40e03a36fdf9dac2e40b7a43da1
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_experimental.py
+SPDXID: SPDXRef-c86308bd9392b9e03e3ab81407de5aa5
+FileChecksum: SHA1: d881b916fed7247d006c85215eabd9af5c5ae514
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_features.py
+SPDXID: SPDXRef-31541d7c5434bb5297bf8227cc7c22c7
+FileChecksum: SHA1: f90104334929e566afebfada121ac615ae1771e6
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_large_files.py
+SPDXID: SPDXRef-8cd07a1074d10aff1ec6aebc0f9b9207
+FileChecksum: SHA1: 42653332f9865aa6cda0dfe50e21442eeac4cee7
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_levels.py
+SPDXID: SPDXRef-eb860cde9744cd28d89cf9a547d2a9db
+FileChecksum: SHA1: 981f0ac3d79b87c522609953757b6fd6df1cb991
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_lz9ans.py
+SPDXID: SPDXRef-3c952d28bd03b21fade0abb4f351bd35
+FileChecksum: SHA1: 458dac201d37d10b39193a9d248437a70ab41cf4
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_memory.py
+SPDXID: SPDXRef-c2ce622c3c361d08d1a9f82f20e18443
+FileChecksum: SHA1: b763b42abb4a60b84d28da61e94b89775dabc7ae
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_normalizer.py
+SPDXID: SPDXRef-e094a69f05274a37fadd10e0aeda751b
+FileChecksum: SHA1: ba75be8ec91f0395361db46c00b3c3d408e4fb0c
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_overlap_copy.py
+SPDXID: SPDXRef-443da83c6ad1cd22f7b5baf5b5df0ac1
+FileChecksum: SHA1: cbc262e528a4f3c3d852c0ec30ae14c7555531eb
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_phased.py
+SPDXID: SPDXRef-5f8f0688065a11660ef21d2d5145e0ca
+FileChecksum: SHA1: 76e038a2b6124effc5c421d440264b2f55609b47
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_pthread_cleanup.py
+SPDXID: SPDXRef-28281105cbd799b0de513857e7a0e800
+FileChecksum: SHA1: 40ccdae4bf6ba94aabcfd66b00497e1bafda59c9
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_stdio.py
+SPDXID: SPDXRef-d098269d8dc46311fd076b78b0550e14
+FileChecksum: SHA1: 2f2e476e160519080b95fd1d972c95bda081060f
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_stored_bulk.py
+SPDXID: SPDXRef-6471c690d2137273ade79c5c336c47f9
+FileChecksum: SHA1: 422eb8690b1b0c4c63a94b7c78cc6176df11f42e
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_thread_sanitizer.py
+SPDXID: SPDXRef-b084a128f97d8819ad1eb29729ddc704
+FileChecksum: SHA1: 23f5a6bdd5afe68d51091ce73f4d8eee4ca5d667
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_threads.py
+SPDXID: SPDXRef-80a37dbf8e984127e12176428afeaaae
+FileChecksum: SHA1: 546548a8cd69e4e01370671386fabdbef3112dac
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_v9_format.py
+SPDXID: SPDXRef-fc6d9f3a827b6b19a43af86be7769e62
+FileChecksum: SHA1: 5c417a050487ccd9d589f5b7295d43caf28b4e08
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_vectors.py
+SPDXID: SPDXRef-85207f2b58e35d72c6bc82a7d36a5b8e
+FileChecksum: SHA1: 96e217c38193cb90a4202a55153ddb0a0fb0e588
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_verbose.py
+SPDXID: SPDXRef-34689606429af8e5d5ac59ddc4bb98b5
+FileChecksum: SHA1: 2f37ffedb15f9e475e5748fa293feafb0974e084
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./tests/test_window.py
+SPDXID: SPDXRef-37bfff7ae4aaba00e66de30e1cc27316
+FileChecksum: SHA1: 3fc2b8fa7aaaef97c87f205405cd50426e4dcb85
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+Copyright (c) 2025-2026 The DPS8M Development Team</text>
+
+FileName: ./vectors/abc8.input
+SPDXID: SPDXRef-7be3a8aaecef5a5d0aaa7c5870310187
+FileChecksum: SHA1: 99153a222837d196ca89f8f00baf46de7108e516
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/abc8.lz9a
+SPDXID: SPDXRef-69ef6f31dadd7f13000e898c25e5942a
+FileChecksum: SHA1: b8fdd4062f10178be8fa2dabd9795e9061a1637e
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/empty8.lz9a
+SPDXID: SPDXRef-2cd49573de7dbe355090c628611cd336
+FileChecksum: SHA1: 188c7d5461d07669b8d90d60bb11e7f8b78b537e
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/longdist16k.input
+SPDXID: SPDXRef-2267b5106000dffe78235fd23bb95f15
+FileChecksum: SHA1: a4727e7f566a7f07e5fea3cafa1140c8ab1699a8
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/longdist16k.lz9a
+SPDXID: SPDXRef-fe48a3696cd91c7204f0206acaad33e9
+FileChecksum: SHA1: 3005b9619eeb74e68750bdccaab1f9aa562f952c
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/longdist32k.input
+SPDXID: SPDXRef-66ac5a5c1633cc9a1c1e218bacd08a21
+FileChecksum: SHA1: bf1ce4ed2f4ca9849624851323b225c49472ea2a
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/longdist32k.lz9a
+SPDXID: SPDXRef-8edd2da5672d28b187e2b3eb3dff15c1
+FileChecksum: SHA1: 0a811c9396d6dc3809d33fd64963cd4a92123a87
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/mixed9.input
+SPDXID: SPDXRef-930dd353a7ceda204f3468c1c72784d0
+FileChecksum: SHA1: c09157b3eb90d2289641dbf2430bf9b839b3dab9
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/mixed9.lz9a
+SPDXID: SPDXRef-6627fae97bd811445f8a1dcb163d1185
+FileChecksum: SHA1: dc95b408cf85268c004605d5d2297853fab8a9a5
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/phased9.input
+SPDXID: SPDXRef-5442eb07970d991fb3e779087409a0cc
+FileChecksum: SHA1: 1ccbb249a8bb751b9aff5259e4c430a5231e7ce0
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/phased9.lz9a
+SPDXID: SPDXRef-239e2e55a67287521feb5de0282d81e2
+FileChecksum: SHA1: ff67047426b9838c6acec09410570dd1cab7b9cd
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/run8.input
+SPDXID: SPDXRef-a4a300fa7f73071dbdd95b5108879852
+FileChecksum: SHA1: 4e3872621039b359e7371bb9810430a5a2c78195
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/run8.lz9a
+SPDXID: SPDXRef-49d52105bf3709cf6a8d39130fcc2ea2
+FileChecksum: SHA1: 4ede5d20f2a1756eecf61b48d094d8cf285a4cb3
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/switch8.input
+SPDXID: SPDXRef-b6e3b64781bc0c619e459231958c6094
+FileChecksum: SHA1: 74a7c00814cd68f36e439787d862d01bf4ec6023
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+
+FileName: ./vectors/switch8.lz9a
+SPDXID: SPDXRef-e919ab4d51396204080f6526faa2bbe7
+FileChecksum: SHA1: ac7f75ed9e7d87d12686bda4fce5b7445b58b31f
+LicenseConcluded: NOASSERTION
+LicenseInfoInFile: MIT
+FileCopyrightText: <text>SPDX-FileCopyrightText: 2025-2026 Jeffrey H. Johnson</text>
+

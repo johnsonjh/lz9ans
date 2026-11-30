@@ -173,6 +173,7 @@ lint: lz9ans.c crc32_hw.h
 	cppi -ac ./lz9ans.c ./crc32_hw.h
 	codespell .
 	reuse lint -q || reuse lint
+	$(MAKE) spdx
 	flawfinder --quiet --dataonly --omittime --error-level=3 --context -m3 .
 	$(MAKE) clean
 	eval $${MAKE:-$(MAKE)} sanitizers CC="$${CLANG:-clang}"
@@ -191,6 +192,17 @@ lint: lz9ans.c crc32_hw.h
 		$(LDFLAGS) -pthread
 	$(MAKE) pvs-studio
 	$(MAKE) scc
+
+##############################################################################
+
+spdx SBOM.spdx:
+	@command -v reuse > /dev/null 2>&1 || exit 0; \
+		set -x; reuse spdx \
+		--creator-person \
+			"DPS8M Development Team (build automation)" \
+		--creator-organization \
+			"DPS8M Development Team (https://gitlab.com/johnsonjh/lz9ans)" \
+		-o SBOM.spdx
 
 ##############################################################################
 
@@ -225,7 +237,7 @@ scc: README.md
 	awk '/<!-- scc-start -->/ { \
 		print; system("scc \
 			--exclude-file LICENSE,README.md,README.awk,log.pvs \
-			--exclude-file compile_commands.json,REUSE.toml \
+			--exclude-file SBOM.spdx,compile_commands.json,REUSE.toml \
 			--exclude-dir tests,LICENSES,.git,pvsreport,corpus,vectors \
 			--no-cocomo -u --no-size -s lines -f html-table; \
 			printf \"\n%s\n\" \"<!-- scc-end -->\""); \
@@ -240,7 +252,7 @@ scc: README.md
 
 .PHONY: all test test-threads thread-sanitizer sanitizers cppcheck oracle \
 	lint pvs pvs-studio clean distclean FORCE test-auto-block-threads \
-	test-winthreads
+	test-winthreads spdx
 
 ##############################################################################
 # Local Variables:
