@@ -16,7 +16,7 @@
 /*****************************************************************************/
 
 #undef LZ9VER
-#define LZ9VER "v0.9.54 (2026-11-30)"
+#define LZ9VER "v0.9.55 (2026-12-05)"
 
 /*****************************************************************************/
 
@@ -12630,7 +12630,7 @@ print_usage (FILE *stream, const char * const progname)
           "  %s <c8|c9> <input> <output> [-1..-9] [-v] [-w=W] [-T=N]\n",
           progname);
   (void)fprintf (stream,
-          "  %s <d> <input> <output> [-v] [-T=N]\n\n", progname);
+          "  %s d <input> <output> [-v] [-T=N]\n\n", progname);
 #else
   (void)fprintf (stream,
           "Usage:\n"
