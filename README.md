@@ -171,7 +171,7 @@ any C89‑conforming compiler should suffice.
 #### MinGW‑w64
 
 * To build a “*WinPthread*”‑enabled binary for Windows using a recent version
-  of the GCC MinGW‑w64 compiler (64‑bit and 32‑bit are both supported):
+  of the GCC MinGW‑w64 compiler (64‑bit and 32‑bit are both supported), run:
 
   ```sh
   env CC="x86_64-w64-mingw32ucrt-gcc" make
@@ -186,7 +186,7 @@ An *experimental* [work‑in‑progress decoder](multics/lz9ans.pl1?ts=10) is
 available for **Multics**, written in Multics&nbsp;PL/1.  It is being developed
 on Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1 compiler.
 
-* To build the experimental decoder:
+* To build the experimental Multics PL/1 decoder, run:
 
   ```sh
   pl1 -ot lz9ans
