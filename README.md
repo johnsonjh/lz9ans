@@ -6,8 +6,8 @@
 # LZ9ANS
 
 <div align="center">
-“Entropy is a figure of speech, then… a metaphor.”<br>
-&nbsp;&nbsp;—&nbsp;John Nefastis (Pynchon, <i>The Crying of Lot 49</i>)
+“Entropy is a figure of speech, then… a&nbsp;metaphor.”<br>
+&nbsp;&nbsp;—&nbsp;John Nefastis (Pynchon, <i>The Crying of Lot&nbsp;49</i>)
 </div>
 
 ---
