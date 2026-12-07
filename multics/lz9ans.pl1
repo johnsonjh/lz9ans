@@ -1,0 +1,2615 @@
+/* ------------------------------------------------------------------------- */
+
+/*
+   LZ9ANS
+   Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+   Copyright (c) 2025-2026 The DPS8M Development Team
+   SPDX-License-Identifier: MIT
+   scspell-id: d54e6080-f1ed-11f1-9faa-80ee73e9b8e7
+*/
+
+/* ------------------------------------------------------------------------- */
+
+/* format: style5 */
+
+/* ------------------------------------------------------------------------- */
+
+lz9ans:
+        procedure;
+
+        declare cu_$arg_count		entry (fixed bin, fixed bin (35));
+        declare cu_$arg_ptr		entry (fixed bin, ptr, fixed bin (21),
+				fixed bin (35));
+        declare iox_$attach_ioname	entry (char (*), ptr, char (*),
+				fixed bin (35));
+        declare iox_$get_chars	entry (ptr, ptr, fixed bin (21),
+				fixed bin (21), fixed bin (35));
+        declare iox_$put_chars	entry (ptr, ptr, fixed bin (21),
+				fixed bin (35));
+        declare iox_$open		entry (ptr, fixed bin, bit (1) aligned,
+				fixed bin (35));
+        declare iox_$close		entry (ptr, fixed bin (35));
+        declare iox_$detach_iocb	entry (ptr, fixed bin (35));
+        declare com_err_		entry options (variable);
+        declare error_table_$end_of_info
+				fixed bin (35) external;
+        declare error_table_$short_record
+				fixed bin (35) external;
+
+        declare nargs		fixed bin;
+        declare argno		fixed bin;
+        declare argp		ptr;
+        declare argl		fixed bin (21);
+        declare code		fixed bin (35) initial (0);
+        declare cleanup_code		fixed bin (35) initial (0);
+        declare in_path		char (512) initial ("");
+        declare out_path		char (512) initial ("");
+        declare in_path_len		fixed bin (21) initial (0);
+        declare out_path_len		fixed bin (21) initial (0);
+        declare in_attach		char (600) initial ("");
+        declare out_attach		char (600) initial ("");
+        declare arg_text		char (argl) unaligned based (argp);
+        declare in_iocb		ptr initial (null ());
+        declare out_iocb		ptr initial (null ());
+        declare in_attached		bit (1) aligned initial ("0"b);
+        declare out_attached		bit (1) aligned initial ("0"b);
+        declare in_open		bit (1) aligned initial ("0"b);
+        declare out_open		bit (1) aligned initial ("0"b);
+        declare okay		bit (1) aligned initial ("0"b);
+
+        declare (null, addr, substr)	builtin;
+
+        call cu_$arg_count (nargs, code);
+
+        if code ^= 0 | nargs ^= 3 then
+	      do;
+
+	      call com_err_ (0, "lz9ans",
+		"Usage: lz9ans d input_file output_file");
+
+	      return;
+
+	      end;
+
+        argno = 1;
+
+        call cu_$arg_ptr (argno, argp, argl, code);
+
+        if code ^= 0 then
+	      do;
+
+	      call com_err_ (code, "lz9ans",
+		"Cannot obtain operation argument.");
+
+	      return;
+
+	      end;
+
+        if argl ^= 1 then
+	      do;
+
+	      call com_err_ (0, "lz9ans",
+		"Only the d (decompress) operation is supported.");
+
+	      return;
+
+	      end;
+
+        if substr (argp -> arg_text, 1, 1) ^= "d" then
+	      do;
+
+	      call com_err_ (0, "lz9ans",
+		"Only the d (decompress) operation is supported.");
+
+	      return;
+
+	      end;
+
+        argno = 2;
+
+        call cu_$arg_ptr (argno, argp, argl, code);
+
+        if code ^= 0 | argl < 1 | argl > 500 then
+	      do;
+
+	      call com_err_ (code, "lz9ans", "Invalid input pathname.");
+
+	      return;
+
+	      end;
+
+        in_path = argp -> arg_text;
+        in_path_len = argl;
+
+        argno = 3;
+
+        call cu_$arg_ptr (argno, argp, argl, code);
+
+        if code ^= 0 | argl < 1 | argl > 500 then
+	      do;
+
+	      call com_err_ (code, "lz9ans", "Invalid output pathname.");
+
+	      return;
+
+	      end;
+
+        out_path = argp -> arg_text;
+        out_path_len = argl;
+
+        if in_path_len = out_path_len then
+	      if substr (in_path, 1, in_path_len)
+		= substr (out_path, 1, out_path_len) then
+		    do;
+
+		    call com_err_ (0, "lz9ans",
+		        "Input and output pathnames must be different.");
+
+		    return;
+
+		    end;
+
+        in_attach = "vfile_ " || substr (in_path, 1, in_path_len);
+        out_attach = "vfile_ " || substr (out_path, 1, out_path_len);
+
+        call iox_$attach_ioname ("lz9ans_input", in_iocb,
+	  substr (in_attach, 1, 7 + in_path_len), code);
+
+        if code ^= 0 then
+	      do;
+
+	      call com_err_ (code, "lz9ans", "Cannot attach input file ^a",
+		in_path);
+
+	      return;
+
+	      end;
+
+        in_attached = "1"b;
+
+        call iox_$open (in_iocb, 1, "0"b, code);	      /* stream_input */
+
+        if code ^= 0 then
+	      do;
+
+	      call com_err_ (code, "lz9ans", "Cannot open input file ^a",
+		in_path);
+
+	      go to command_cleanup;
+
+	      end;
+
+        in_open = "1"b;
+
+        call iox_$attach_ioname ("lz9ans_output", out_iocb,
+	  substr (out_attach, 1, 7 + out_path_len), code);
+
+        if code ^= 0 then
+	      do;
+
+	      call com_err_ (code, "lz9ans", "Cannot attach output file ^a",
+		out_path);
+
+	      go to command_cleanup;
+
+	      end;
+
+        out_attached = "1"b;
+
+        call iox_$open (out_iocb, 2, "0"b, code);	      /* stream_output */
+
+        if code ^= 0 then
+	      do;
+
+	      call com_err_ (code, "lz9ans", "Cannot open output file ^a",
+		out_path);
+
+	      go to command_cleanup;
+
+	      end;
+
+        out_open = "1"b;
+
+        call decode_frame (in_iocb, out_iocb, okay);
+
+        if ^okay then
+	      call com_err_ (0, "lz9ans",
+		"Invalid, truncated, or unsupported LZ9ANS V9 frame.");
+
+command_cleanup:
+        if out_open then
+	      do;
+
+	      cleanup_code = 0;
+
+	      call iox_$close (out_iocb, cleanup_code);
+
+	      if cleanup_code ^= 0 then
+		    call com_err_ (cleanup_code, "lz9ans",
+		        "Error closing output file ^a", out_path);
+
+	      end;
+
+        if out_attached then
+	      do;
+	      cleanup_code = 0;
+
+	      call iox_$detach_iocb (out_iocb, cleanup_code);
+
+	      if cleanup_code ^= 0 then
+		    call com_err_ (cleanup_code, "lz9ans",
+		        "Error detaching output file ^a", out_path);
+	      end;
+
+        if in_open then
+	      do;
+
+	      cleanup_code = 0;
+
+	      call iox_$close (in_iocb, cleanup_code);
+
+	      if cleanup_code ^= 0 then
+		    call com_err_ (cleanup_code, "lz9ans",
+		        "Error closing input file ^a", in_path);
+
+	      end;
+
+        if in_attached then
+	      do;
+
+	      cleanup_code = 0;
+
+	      call iox_$detach_iocb (in_iocb, cleanup_code);
+
+	      if cleanup_code ^= 0 then
+		    call com_err_ (cleanup_code, "lz9ans",
+		        "Error detaching input file ^a", in_path);
+
+	      end;
+
+        return;
+
+/* ------------------------------------------------------------------------- */
+
+decode_frame:
+        procedure (input_iocb, output_iocb, success);
+
+        declare input_iocb		ptr;
+        declare output_iocb		ptr;
+        declare success		bit (1) aligned;
+
+        declare BLOCK_N		fixed bin (35) initial (32768);
+        declare WINDOW_32		fixed bin (35) initial (32768);
+        declare WINDOW_64		fixed bin (35) initial (65536);
+        declare TABLE_N		fixed bin (35) initial (1024);
+        declare DESC_MAX		fixed bin (35) initial (8192);
+        declare PAYLOAD_MAX		fixed bin (35) initial (81920);
+        declare FRAME_MAX		fixed bin (35) initial (4096);
+        declare IO_N		fixed bin (35) initial (4096);
+        declare MODE_EMPTY		fixed bin (35) initial (0);
+        declare MODE_RAW		fixed bin (35) initial (1);
+        declare MODE_RLE		fixed bin (35) initial (2);
+        declare MODE_TANS		fixed bin (35) initial (3);
+        declare MODE_REUSE		fixed bin (35) initial (4);
+        declare MODE_PHASED		fixed bin (35) initial (5);
+        declare BLOCK_STORED		fixed bin (35) initial (0);
+        declare BLOCK_LZ		fixed bin (35) initial (1);
+
+        declare i			fixed bin (35);
+        declare j			fixed bin (35);
+        declare k			fixed bin (35);
+        declare n			fixed bin (35);
+        declare q			fixed bin (35);
+        declare done		fixed bin (35) initial (0);
+        declare total_symbols		fixed bin (35) initial (0);
+        declare produced		fixed bin (35) initial (0);
+        declare in_block		fixed bin (35) initial (0);
+        declare window_n		fixed bin (35) initial (32768);
+        declare min_match		fixed bin (35) initial (3);
+        declare out_mode		fixed bin (35) initial (0);
+        declare of_alphabet		fixed bin (35) initial (20);
+        declare feature_flags		fixed bin (35) initial (0);
+        declare phased_enabled	bit (1) aligned initial ("0"b);
+        declare aligned_enabled	bit (1) aligned initial ("0"b);
+        declare auto_aligned		bit (1) aligned initial ("0"b);
+        declare unknown_count		bit (1) aligned initial ("0"b);
+        declare end_seen		bit (1) aligned initial ("0"b);
+        declare aligned_block		bit (1) aligned initial ("0"b);
+        declare in_eof		bit (1) aligned initial ("0"b);
+        declare in_error		bit (1) aligned initial ("0"b);
+        declare in_chars		char (4096) aligned;
+        declare in_chars_ptr		ptr;
+        declare in_octets		(4096) bit (9) unaligned
+				based (in_chars_ptr);
+        declare in_pos		fixed bin (35) initial (1);
+        declare in_avail		fixed bin (35) initial (0);
+        declare in_code		fixed bin (35) initial (0);
+        declare in_got		fixed bin (21) initial (0);
+        declare in_total		fixed bin (35) initial (0);
+        declare in_last_code		fixed bin (35) initial (0);
+        declare in_last_got		fixed bin (35) initial (0);
+        declare in_request		fixed bin (21) initial (4096);
+        declare out_chars		char (4096) aligned;
+        declare out_chars_ptr		ptr;
+        declare out_symbols		(4096) bit (9) unaligned
+				based (out_chars_ptr);
+        declare out_used		fixed bin (35) initial (0);
+        declare out_put_count		fixed bin (21) initial (0);
+
+        declare header		(4096) bit (9) unaligned;
+        declare end_record		(4103) bit (9) unaligned;
+        declare descriptor		(8192) bit (9) unaligned;
+        declare payload		(81920) bit (9) unaligned;
+        declare ring		(65536) bit (9) unaligned;
+        declare reps		(3) fixed bin (35) initial (0, 0, 0);
+
+/*
+   One packed 36-bit PL/I fixed-binary table word per tANS state.
+   Tables 1..4 are ordinary LIT/LL/ML/OF models, table 5 is poison,
+   and tables 6..11 are the six independently reusable phase groups.
+*/
+
+        declare dec_table		(11, 1024) fixed bin (35) aligned;
+        declare table_alpha		(11) fixed bin (35)
+				initial (0, 0, 0, 0, 512, 0, 0, 0, 0, 0,
+				0);
+        declare table_valid		(11) bit (1) aligned
+				initial ("0"b, "0"b, "0"b, "0"b, "1"b,
+				"0"b, "0"b, "0"b, "0"b, "0"b, "0"b);
+        declare stream_mode		(4) fixed bin (35);
+        declare stream_width		(4) fixed bin (35);
+        declare stream_rle		(4) fixed bin (35);
+        declare stream_bits		(4) fixed bin (35);
+        declare stream_pos		(4) fixed bin (35);
+        declare stream_state		(4) fixed bin (35);
+        declare stream_offset		(4) fixed bin (35);
+        declare stream_table		(4) fixed bin (35);
+        declare stream_phase_table	(4, 4) fixed bin (35);
+        declare stream_alphabet	(4) fixed bin (35);
+        declare stream_lengths	(5) fixed bin (35);
+        declare stream_bit_lengths	(5) fixed bin (35);
+        declare stream_offsets	(5) fixed bin (35);
+        declare stream_padding	(5) fixed bin (35);
+        declare desc_len		fixed bin (35);
+        declare desc_pos		fixed bin (35);
+        declare payload_total		fixed bin (35);
+        declare expected_crc		fixed bin (35);
+        declare calculated_crc	fixed bin (35);
+        declare block_start		fixed bin (35);
+        declare block_done		fixed bin (35);
+        declare literals		fixed bin (35);
+        declare aligned_flag		fixed bin (35);
+        declare distance		fixed bin (35);
+        declare length_value		fixed bin (35);
+        declare code_value		fixed bin (35);
+        declare extra_failed		bit (1) aligned;
+        declare extra_bits		fixed bin (35);
+        declare extra_pos		fixed bin (35);
+        declare extra_offset		fixed bin (35);
+        declare extra_length		fixed bin (35);
+        declare crc_value		fixed bin (35);
+        declare crc_used		fixed bin (35);
+        declare header_length		fixed bin (35);
+        declare control		fixed bin (35);
+        declare block_type		fixed bin (35);
+        declare width		fixed bin (35);
+        declare desc_group		fixed bin (35);
+        declare group_mode		fixed bin (35);
+        declare group_table		fixed bin (35);
+        declare pid			fixed bin (35);
+        declare groups		fixed bin (35);
+        declare group_map		(4) fixed bin (35);
+        declare group_tables		(2) fixed bin (35);
+        declare used_symbols		fixed bin (35);
+        declare assigned		fixed bin (35);
+        declare range_value		fixed bin (35);
+        declare bits_needed		fixed bin (35);
+        declare cutoff		fixed bin (35);
+        declare v			fixed bin (35);
+        declare f			fixed bin (35);
+        declare zeros		fixed bin (35);
+        declare place		fixed bin (35);
+        declare seen		(512) fixed bin (35);
+        declare frequencies		(512) fixed bin (35);
+        declare spread		(1024) fixed bin (35);
+        declare counter		fixed bin (35);
+        declare log_count		fixed bin (35);
+        declare base_value		fixed bin (35);
+        declare nbits		fixed bin (35);
+        declare table_id		fixed bin (35);
+        declare entry_value		fixed bin (35);
+        declare symbol_value		fixed bin (35);
+        declare bit_position		fixed bin (35);
+        declare byte_offset		fixed bin (35);
+        declare bit_length		fixed bin (35);
+        declare bit_count		fixed bin (35);
+        declare bit_value		fixed bin (35);
+        declare read_direction	fixed bin (35);
+        declare byte_value		fixed bin (35);
+        declare value		fixed bin (35);
+        declare power_value		fixed bin (35);
+        declare temp		fixed bin (35);
+        declare temp2		fixed bin (35);
+        declare src			fixed bin (35);
+        declare dst			fixed bin (35);
+        declare copied		fixed bin (35);
+        declare copy_count		fixed bin (35);
+        declare max_distance		fixed bin (35);
+        declare tail_count		fixed bin (35);
+        declare tail_bits		fixed bin (35);
+        declare pending		fixed bin (35);
+        declare pending_bits		fixed bin (35);
+        declare seen_ids		(128) bit (1) aligned;
+        declare tlv_id		fixed bin (35);
+        declare tlv_len		fixed bin (35);
+        declare tlv_pos		fixed bin (35);
+        declare frame_end		fixed bin (35);
+        declare end_len		fixed bin (35);
+        declare frame_crc		fixed bin (35);
+        declare crc_byte_count	fixed bin (35);
+        declare block_number		fixed bin (35) initial (0);
+        declare fail_stage		char (32) initial ("frame header");
+        declare fail_stream		fixed bin (35) initial (0);
+        declare fail_sequence		fixed bin (35) initial (0);
+        declare fail_expected_crc	fixed bin (35) initial (0);
+        declare fail_actual_crc	fixed bin (35) initial (0);
+
+        declare (fixed, floor, mod, min, max, addr, null, bit)
+				builtin;
+
+        in_chars_ptr = addr (in_chars);
+        out_chars_ptr = addr (out_chars);
+        success = "0"b;
+        in_pos = 1;
+        in_avail = 0;
+        in_eof = "0"b;
+        in_error = "0"b;
+        in_total = 0;
+        in_last_code = 0;
+        in_last_got = 0;
+        out_used = 0;
+        produced = 0;
+        done = 0;
+        reps (1) = 0;
+        reps (2) = 0;
+        reps (3) = 0;
+        table_valid (1) = "0"b;
+        table_valid (2) = "0"b;
+        table_valid (3) = "0"b;
+        table_valid (4) = "0"b;
+        table_valid (5) = "1"b;
+
+        do i = 1 to WINDOW_64;
+	      ring (i) = "000000000"b;
+        end;
+
+        do i = 1 to 1024;
+	      dec_table (5, i) = 1023 * 16384;
+        end;
+
+        if ^read_exact (addr (header), 13) then
+	      return;
+
+        if fixed (header (1), 17) ^= 76 | fixed (header (2), 17) ^= 90
+	  | fixed (header (3), 17) ^= 57 | fixed (header (4), 17) ^= 65
+	  | fixed (header (5), 17) ^= 9 then
+	      return;
+
+        out_mode = fixed (header (6), 17);
+
+        if out_mode ^= 8 & out_mode ^= 9 then
+	      return;
+
+        header_length = fixed (header (7), 17) + 256 * fixed (header (8), 17);
+
+        if header_length < 17 | header_length > FRAME_MAX then
+	      return;
+
+        if ^read_exact (addr (header (14)), header_length - 13) then
+	      return;
+
+        total_symbols =
+	  fixed (header (9), 17) + 256 * fixed (header (10), 17)
+	  + 65536 * fixed (header (11), 17)
+	  + 16777216 * fixed (header (12), 17);
+
+        feature_flags = fixed (header (13), 17);
+
+        if feature_flags > 31 then
+	      return;
+
+        if mod (floor (feature_flags / 16), 2) = 1
+	  & mod (floor (feature_flags / 8), 2) = 0 then
+	      return;
+
+        if ^parse_frame_tlvs (header_length, total_symbols, unknown_count) then
+	      return;
+
+        frame_crc =
+	  fixed (header (header_length - 3), 17)
+	  + 256 * fixed (header (header_length - 2), 17)
+	  + 65536 * fixed (header (header_length - 1), 17)
+	  + 16777216 * fixed (header (header_length), 17);
+
+        calculated_crc = crc_array (addr (header), header_length - 4);
+
+        if calculated_crc ^= frame_crc then
+	      return;
+
+        if mod (feature_flags, 2) = 1 then
+	      window_n = WINDOW_64;
+        else
+	      window_n = WINDOW_32;
+
+        if mod (floor (feature_flags / 4), 2) = 1 then
+	      min_match = 2;
+        else
+	      min_match = 3;
+
+        phased_enabled = (mod (floor (feature_flags / 2), 2) = 1);
+        aligned_enabled = (mod (floor (feature_flags / 8), 2) = 1);
+        auto_aligned = (mod (floor (feature_flags / 16), 2) = 1);
+
+        if window_n = WINDOW_64 then
+	      of_alphabet = 21;
+        else
+	      of_alphabet = 20;
+
+        stream_alphabet (1) = 512;
+        stream_alphabet (2) = 32;
+        stream_alphabet (3) = 32;
+        stream_alphabet (4) = of_alphabet;
+
+        if unknown_count then
+	      do;
+	      end_seen = "0"b;
+
+	      do while (^end_seen);
+		    control = read_octet ();
+
+		    if control < 0 then
+			  return;
+
+		    if mod (control, 4) = 2 then
+			  do;
+			  fail_stage = "END record";
+
+			  if ^decode_end (control, out_mode, produced)
+			      then
+				do;
+
+				call com_err_ (0, "lz9ans",
+				    "END record validation failed.");
+
+				return;
+
+				end;
+
+			  end_seen = "1"b;
+			  end;
+		    else
+			  do;
+			  block_number = block_number + 1;
+			  fail_stage = "block header";
+			  fail_stream = 0;
+			  fail_sequence = 0;
+
+			  if ^decode_block (control, 1, BLOCK_N) then
+				do;
+
+				call com_err_ (0, "lz9ans",
+				    "Block ^d failed at ^a (input ^d, I/O ^d, read ^d; stream ^d, sequence ^d; CRC ^d/^d).",
+				    block_number, fail_stage, in_total,
+				    in_last_code, in_last_got,
+				    fail_stream, fail_sequence,
+				    fail_actual_crc, fail_expected_crc);
+
+				return;
+
+				end;
+
+			  done = done + in_block;
+			  end;
+	      end;
+	      end;
+        else
+	      do while (done < total_symbols);
+		    temp = min (BLOCK_N, total_symbols - done);
+		    block_number = block_number + 1;
+		    fail_stage = "block header";
+		    fail_stream = 0;
+		    fail_sequence = 0;
+
+		    if ^decode_block (0, 0, temp) then
+			  do;
+
+			  call com_err_ (0, "lz9ans",
+			      "Block ^d failed at ^a (input ^d, I/O ^d, read ^d; stream ^d, sequence ^d; CRC ^d/^d).",
+			      block_number, fail_stage, in_total,
+			      in_last_code, in_last_got, fail_stream,
+			      fail_sequence, fail_actual_crc,
+			      fail_expected_crc);
+
+			  return;
+
+			  end;
+
+		    done = done + in_block;
+	      end;
+
+        if ^unknown_count then
+	      do;
+
+	      control = read_octet ();
+
+	      if control >= 0 then
+		    do;
+
+		    if mod (control, 4) ^= 2 then
+			  return;
+
+		    fail_stage = "END record";
+
+		    if ^decode_end (control, out_mode, produced) then
+			  do;
+
+			  call com_err_ (0, "lz9ans",
+			      "END record validation failed.");
+
+			  return;
+
+			  end;
+		    end;
+	      else if in_error then
+		    return;
+
+	      end;
+
+        control = read_octet ();
+
+        if control >= 0 | in_error then
+	      return;
+
+        if ^flush_output () then
+	      return;
+
+        success = "1"b;
+
+        return;
+
+/* ------------------------------------------------------------------------- */
+
+read_octet:
+        procedure returns (fixed bin (35));
+
+        declare result		fixed bin (35);
+
+        if in_pos > in_avail then
+	      do;
+
+	      if in_eof | in_error then
+		    return (-1);
+
+	      in_got = 0;
+	      in_code = 0;
+	      in_request = IO_N;
+
+	      call iox_$get_chars (input_iocb, in_chars_ptr, in_request,
+		in_got, in_code);
+
+	      in_last_code = in_code;
+	      in_last_got = in_got;
+
+	      if in_got <= 0 then
+		    do;
+
+		    if in_code = error_table_$end_of_info then
+			  in_eof = "1"b;
+		    else
+			  in_error = "1"b;
+
+		    return (-1);
+
+		    end;
+
+	      if in_code = error_table_$end_of_info then
+		    in_eof = "1"b;
+	      else if in_code ^= 0 & in_code ^= error_table_$short_record then
+		    do;
+
+		    in_error = "1"b;
+
+		    return (-1);
+
+		    end;
+
+	      if in_got > IO_N then
+		    do;
+
+		    in_error = "1"b;
+
+		    return (-1);
+
+		    end;
+
+	      in_pos = 1;
+	      in_avail = in_got;
+	      end;
+
+        result = fixed (in_octets (in_pos), 17);
+        in_pos = in_pos + 1;
+
+        if result > 255 then
+	      in_error = "1"b;
+
+        if in_error then
+	      return (-1);
+
+        in_total = in_total + 1;
+
+        return (result);
+
+        end read_octet;
+
+/* ------------------------------------------------------------------------- */
+
+read_exact:
+        procedure (target_ptr, count) returns (bit (1));
+
+        declare target_ptr		ptr;
+        declare count		fixed bin (35);
+        declare target		(count) bit (9) unaligned
+				based (target_ptr);
+        declare ix			fixed bin (35);
+        declare b			fixed bin (35);
+
+        do ix = 1 to count;
+	      b = read_octet ();
+
+	      if b < 0 then
+		    return ("0"b);
+
+	      target (ix) = bit (fixed (b, 9), 9);
+        end;
+
+        return ("1"b);
+
+        end read_exact;
+
+/* ------------------------------------------------------------------------- */
+
+flush_output:
+        procedure returns (bit (1));
+
+        declare put_code		fixed bin (35);
+
+        if out_used = 0 then
+	      return ("1"b);
+
+        put_code = 0;
+        out_put_count = out_used;
+
+        call iox_$put_chars (output_iocb, out_chars_ptr, out_put_count,
+	  put_code);
+
+        if put_code ^= 0 then
+	      return ("0"b);
+
+        out_used = 0;
+
+        return ("1"b);
+
+        end flush_output;
+
+/* ------------------------------------------------------------------------- */
+
+emit_symbol:
+        procedure (sym) returns (bit (1));
+
+        declare sym			fixed bin (35);
+
+        if out_mode = 8 & sym > 255 then
+	      return ("0"b);
+
+        if sym < 0 | sym > 511 then
+	      return ("0"b);
+
+        ring (mod (produced, window_n) + 1) = bit (fixed (sym, 9), 9);
+        produced = produced + 1;
+        in_block = in_block + 1;
+
+        return ("1"b);
+
+        end emit_symbol;
+
+/* ------------------------------------------------------------------------- */
+
+emit_block_output:
+        procedure (start_index, count) returns (bit (1));
+
+        declare start_index		fixed bin (35);
+        declare count		fixed bin (35);
+        declare ix			fixed bin (35);
+        declare at			fixed bin (35);
+
+        do ix = 0 to count - 1;
+	      at = mod (start_index + ix, window_n) + 1;
+	      out_used = out_used + 1;
+	      out_symbols (out_used) = ring (at);
+
+	      if out_used = IO_N then
+		    if ^flush_output () then
+			  return ("0"b);
+        end;
+
+        return ("1"b);
+
+        end emit_block_output;
+
+/* ------------------------------------------------------------------------- */
+
+get_bits:
+        procedure (data_ptr, data_offset, total_bits, position, number,
+	  direction) returns (fixed bin (35));
+
+        declare data_ptr		ptr;
+        declare data_offset		fixed bin (35);
+        declare total_bits		fixed bin (35);
+        declare position		fixed bin (35);
+        declare number		fixed bin (35);
+        declare direction		fixed bin (35);
+        declare data		(81920) bit (9) unaligned
+				based (data_ptr);
+        declare start		fixed bin (35);
+        declare bitno		fixed bin (35);
+        declare octno		fixed bin (35);
+        declare shiftno		fixed bin (35);
+        declare b			fixed bin (35);
+        declare answer		fixed bin (35);
+        declare ix			fixed bin (35);
+
+        answer = 0;
+
+        if number < 0 | number > 16 | position > total_bits
+	  | number > total_bits - position then
+	      return (-1);
+
+        if number = 0 then
+	      return (0);
+
+        if direction = 1 then
+	      start = total_bits - position - number;
+        else
+	      start = position;
+
+        do ix = 0 to number - 1;
+	      bitno = start + ix;
+	      octno = floor (bitno / 8);
+	      shiftno = 7 - mod (bitno, 8);
+	      b = fixed (data (data_offset + octno), 17);
+	      answer = answer * 2 + mod (floor (b / (2 ** shiftno)), 2);
+        end;
+
+        position = position + number;
+
+        return (answer);
+
+        end get_bits;
+
+/* ------------------------------------------------------------------------- */
+
+get_varint:
+        procedure (offset, limit, answer) returns (bit (1));
+
+        declare offset		fixed bin (35);
+        declare limit		fixed bin (35);
+        declare answer		fixed bin (35);
+        declare shift		fixed bin (35);
+        declare b			fixed bin (35);
+        declare ix			fixed bin (35);
+
+        answer = 0;
+        shift = 0;
+
+        do ix = 1 to 3;
+	      if offset > limit then
+		    return ("0"b);
+
+	      b = fixed (descriptor (offset), 17);
+	      offset = offset + 1;
+	      answer = answer + mod (b, 128) * (2 ** shift);
+
+	      if b < 128 then
+		    return ("1"b);
+
+	      shift = shift + 7;
+        end;
+
+        return ("0"b);
+
+        end get_varint;
+
+/* ------------------------------------------------------------------------- */
+
+floor_log2:
+        procedure (x) returns (fixed bin (35));
+
+        declare x			fixed bin (35);
+        declare y			fixed bin (35);
+        declare result		fixed bin (35);
+
+        result = 0;
+        y = x;
+
+        do while (y >= 2);
+	      y = floor (y / 2);
+	      result = result + 1;
+        end;
+
+        return (result);
+
+        end floor_log2;
+
+/* ------------------------------------------------------------------------- */
+
+xor32:
+        procedure (left_value, right_value) returns (fixed bin (35));
+
+        declare left_value		fixed bin (35);
+        declare right_value		fixed bin (35);
+        declare left_bits		bit (35) aligned;
+        declare right_bits		bit (35) aligned;
+        declare result_bits		bit (35) aligned;
+
+/*
+   - PL/I bit-string AND/OR/NOT does XOR as (A OR B) AND NOT (A AND B).
+   - All CRC operands are nonnegative 32-bit values, so 35 bits
+   - preserve the complete value without signed conversion.
+*/
+
+        left_bits = bit (fixed (left_value, 35), 35);
+        right_bits = bit (fixed (right_value, 35), 35);
+        result_bits = (left_bits | right_bits) & ^(left_bits & right_bits);
+
+        return (fixed (result_bits, 35));
+
+        end xor32;
+
+/* ------------------------------------------------------------------------- */
+
+crc_update_byte:
+        procedure (crc_in, octet) returns (fixed bin (35));
+
+        declare crc_in		fixed bin (35);
+        declare octet		fixed bin (35);
+        declare c			fixed bin (35);
+        declare ix			fixed bin (35);
+
+        c = xor32 (crc_in, octet);
+
+        do ix = 1 to 8;
+	      if mod (c, 2) = 1 then
+		    c = xor32 (floor (c / 2), 3988292384);
+	      else
+		    c = floor (c / 2);
+        end;
+
+        return (c);
+
+        end crc_update_byte;
+
+/* ------------------------------------------------------------------------- */
+
+crc_array:
+        procedure (data_ptr, count) returns (fixed bin (35));
+
+        declare data_ptr		ptr;
+        declare count		fixed bin (35);
+        declare data		(81920) bit (9) unaligned
+				based (data_ptr);
+        declare crc			fixed bin (35);
+        declare ix			fixed bin (35);
+
+        crc = 4294967295;
+
+        do ix = 1 to count;
+	      crc = crc_update_byte (crc, fixed (data (ix), 17));
+        end;
+
+        return (xor32 (crc, 4294967295));
+
+        end crc_array;
+
+/* ------------------------------------------------------------------------- */
+
+crc_block:
+        procedure (start_index, count) returns (fixed bin (35));
+
+        declare start_index		fixed bin (35);
+        declare count		fixed bin (35);
+        declare crc			fixed bin (35);
+        declare ix			fixed bin (35);
+        declare jx			fixed bin (35);
+        declare at			fixed bin (35);
+        declare s			(8) fixed bin (35);
+        declare b			(9) fixed bin (35);
+        declare t			fixed bin (35);
+        declare bits_now		fixed bin (35);
+        declare accumulator		fixed bin (35);
+
+        crc = 4294967295;
+        ix = 0;
+        accumulator = 0;
+        bits_now = 0;
+
+        do while (count - ix >= 8);
+	      do jx = 1 to 8;
+		    at = mod (start_index + ix + jx - 1, window_n) + 1;
+		    s (jx) = fixed (ring (at), 17);
+	      end;
+
+	      b (1) = floor (s (1) / 2);
+	      b (2) = mod (s (1), 2) * 128 + floor (s (2) / 4);
+	      b (3) = mod (s (2), 4) * 64 + floor (s (3) / 8);
+	      b (4) = mod (s (3), 8) * 32 + floor (s (4) / 16);
+	      b (5) = mod (s (4), 16) * 16 + floor (s (5) / 32);
+	      b (6) = mod (s (5), 32) * 8 + floor (s (6) / 64);
+	      b (7) = mod (s (6), 64) * 4 + floor (s (7) / 128);
+	      b (8) = mod (s (7), 128) * 2 + floor (s (8) / 256);
+	      b (9) = mod (s (8), 256);
+
+	      do jx = 1 to 9;
+		    crc = crc_update_byte (crc, b (jx));
+	      end;
+
+	      ix = ix + 8;
+        end;
+
+        do jx = 1 to count - ix;
+	      at = mod (start_index + ix + jx - 1, window_n) + 1;
+	      accumulator = accumulator * 512 + fixed (ring (at), 17);
+	      bits_now = bits_now + 9;
+
+	      do while (bits_now >= 8);
+		    bits_now = bits_now - 8;
+		    t = floor (accumulator / (2 ** bits_now));
+		    crc = crc_update_byte (crc, mod (t, 256));
+		    accumulator = mod (accumulator, 2 ** bits_now);
+	      end;
+        end;
+
+        if bits_now > 0 then
+	      do;
+	      t = accumulator * (2 ** (8 - bits_now));
+	      crc = crc_update_byte (crc, t);
+	      end;
+
+        return (xor32 (crc, 4294967295));
+
+        end crc_block;
+
+/* ------------------------------------------------------------------------- */
+
+build_table:
+        procedure (which, alphabet) returns (bit (1));
+
+        declare which		fixed bin (35);
+        declare alphabet		fixed bin (35);
+        declare s			fixed bin (35);
+        declare x			fixed bin (35);
+        declare pos			fixed bin (35);
+        declare cumulative		fixed bin (35);
+        declare count_value		fixed bin (35);
+        declare log_value		fixed bin (35);
+        declare ebase		fixed bin (35);
+        pos = 0;
+
+        cumulative = 0;
+
+        do s = 1 to alphabet;
+	      cumulative = cumulative + frequencies (s);
+	      seen (s) = 0;
+
+	      if frequencies (s) > 0 then
+		    if floor_log2 (frequencies (s)) > 10 then
+			  return ("0"b);
+        end;
+
+        if cumulative ^= 1024 then
+	      return ("0"b);
+
+        do s = 1 to alphabet;
+	      do x = 1 to frequencies (s);
+		    spread (pos + 1) = s - 1;
+		    pos = mod (pos + 643, 1024);
+	      end;
+        end;
+
+        if pos ^= 0 then
+	      return ("0"b);
+
+        do x = 0 to 1023;
+	      s = spread (x + 1) + 1;
+	      count_value = frequencies (s) + seen (s);
+	      seen (s) = seen (s) + 1;
+	      log_value = floor_log2 (count_value);
+
+	      if log_value > 10 then
+		    return ("0"b);
+
+	      nbits = 10 - log_value;
+	      ebase = count_value * (2 ** nbits) - 1024;
+
+	      if ebase < 0 | ebase >= 1024 | ebase + (2 ** nbits) > 1024 then
+		    return ("0"b);
+
+	      dec_table (which, x + 1) =
+		ebase + nbits * 1024 + (s - 1) * 16384;
+        end;
+
+        table_alpha (which) = alphabet;
+        table_valid (which) = "1"b;
+
+        return ("1"b);
+
+        end build_table;
+
+/* ------------------------------------------------------------------------- */
+
+parse_tans_model:
+        procedure (which, kind, alphabet, offset, limit) returns (bit (1));
+
+        declare which		fixed bin (35);
+        declare kind		fixed bin (35);
+        declare alphabet		fixed bin (35);
+        declare offset		fixed bin (35);
+        declare limit		fixed bin (35);
+        declare bitmap_bytes		fixed bin (35);
+        declare bitmap_pos		fixed bin (35);
+        declare b			fixed bin (35);
+        declare mask_value		fixed bin (35);
+        declare bitpos		fixed bin (35);
+        declare bitlen		fixed bin (35);
+        declare bitread		fixed bin (35);
+        declare rem			fixed bin (35);
+        declare sum_value		fixed bin (35);
+        declare used		fixed bin (35);
+        declare sym			fixed bin (35);
+        declare local_pos		fixed bin (35);
+        declare pad			fixed bin (35);
+        declare p			fixed bin (35);
+        bitpos = 0;
+        sum_value = 0;
+        used = 0;
+
+        do sym = 1 to 512;
+	      frequencies (sym) = 0;
+        end;
+
+        bitmap_bytes = floor ((alphabet + 7) / 8);
+
+        if offset + bitmap_bytes - 1 > limit then
+	      return ("0"b);
+
+        bitmap_pos = offset;
+
+        do sym = 0 to alphabet - 1;
+	      b = fixed (descriptor (bitmap_pos + floor (sym / 8)), 17);
+	      mask_value = 2 ** (7 - mod (sym, 8));
+
+	      if mod (floor (b / mask_value), 2) = 1 then
+		    used = used + 1;
+        end;
+
+        if mod (alphabet, 8) ^= 0 then
+	      do;
+
+	      b = fixed (descriptor (bitmap_pos + bitmap_bytes - 1), 17);
+
+	      if mod (b, 2 ** (8 - mod (alphabet, 8))) ^= 0 then
+		    return ("0"b);
+
+	      end;
+
+        if used < 2 then
+	      return ("0"b);
+
+        offset = offset + bitmap_bytes;
+        bitlen = (limit - offset + 1) * 8;
+        rem = used;
+
+        do sym = 0 to alphabet - 1;
+	      b = fixed (descriptor (bitmap_pos + floor (sym / 8)), 17);
+	      mask_value = 2 ** (7 - mod (sym, 8));
+
+	      if mod (floor (b / mask_value), 2) = 1 then
+		    do;
+
+		    if kind = 1 then
+			  do;
+			  zeros = 0;
+			  bitread = 0;
+
+			  do while (bitread = 0);
+				bitread =
+				    get_bits (addr (descriptor), offset,
+				    bitlen, bitpos, 1, 0);
+
+				if bitread < 0 then
+				        return ("0"b);
+
+				if bitread = 0 then
+				        do;
+
+				        zeros = zeros + 1;
+
+				        if zeros > 10 then
+					      return ("0"b);
+
+				        end;
+			  end;
+
+			  bitread =
+			      get_bits (addr (descriptor), offset, bitlen,
+			      bitpos, zeros, 0);
+
+			  if bitread < 0 then
+				return ("0"b);
+
+			  f = (2 ** zeros) + bitread;
+			  end;
+		    else
+			  do;
+			  rem = rem - 1;
+			  range_value = 1024 - sum_value - rem;
+
+			  if range_value <= 0 then
+				return ("0"b);
+
+			  bits_needed = floor_log2 (range_value);
+			  cutoff = (2 ** (bits_needed + 1)) - range_value;
+			  v = get_bits (addr (descriptor), offset, bitlen,
+			      bitpos, bits_needed, 0);
+
+			  if v < 0 then
+				return ("0"b);
+
+			  if v >= cutoff then
+				do;
+				bitread =
+				    get_bits (addr (descriptor), offset,
+				    bitlen, bitpos, 1, 0);
+
+				if bitread < 0 then
+				        return ("0"b);
+
+				v = (v * 2 + bitread) - cutoff;
+				end;
+
+			  f = v + 1;
+			  end;
+
+		    if f < 1 | f > 1024 - sum_value then
+			  return ("0"b);
+
+		    frequencies (sym + 1) = f;
+		    sum_value = sum_value + f;
+		    end;
+        end;
+
+        if sum_value ^= 1024 then
+	      return ("0"b);
+
+        pad = mod (8 - mod (bitpos, 8), 8);
+
+        if pad > 0 then
+	      do;
+
+	      p = get_bits (addr (descriptor), offset, bitlen, bitpos, pad, 0)
+		;
+
+	      if p ^= 0 then
+		    return ("0"b);
+
+	      end;
+
+        if mod (bitpos, 8) ^= 0 then
+	      return ("0"b);
+
+        if ^build_table (which, alphabet) then
+	      return ("0"b);
+
+        offset = offset + floor (bitpos / 8);
+
+        return ("1"b);
+
+        end parse_tans_model;
+
+/* ------------------------------------------------------------------------- */
+
+parse_descriptor:
+        procedure (kind, offset, limit) returns (bit (1));
+
+        declare kind		fixed bin (35);
+        declare offset		fixed bin (35);
+        declare limit		fixed bin (35);
+        declare alphabet		fixed bin (35);
+        declare mode_value		fixed bin (35);
+        declare raw_width		fixed bin (35);
+        declare rle_value		fixed bin (35);
+        declare base_slot		fixed bin (35);
+        declare group_no		fixed bin (35);
+        declare phase_no		fixed bin (35);
+        declare partition_count	fixed bin (35);
+        declare nonempty		fixed bin (35);
+        declare gmap0		(4) fixed bin (35);
+        declare group_empty		(2) bit (1) aligned;
+
+        nonempty = 0;
+
+        if offset > limit then
+	      return ("0"b);
+
+        mode_value = fixed (descriptor (offset), 17);
+
+        offset = offset + 1;
+        alphabet = stream_alphabet (kind);
+        stream_mode (kind) = mode_value;
+        stream_width (kind) = 0;
+        stream_rle (kind) = 0;
+        stream_table (kind) = kind;
+
+        if mode_value = MODE_RAW then
+	      do;
+
+	      if offset > limit then
+		    return ("0"b);
+
+	      raw_width = fixed (descriptor (offset), 17);
+
+	      offset = offset + 1;
+
+	      if kind = 1 then
+		    do;
+
+		    if raw_width ^= 7 & raw_width ^= 8 & raw_width ^= 9 then
+			  return ("0"b);
+
+		    end;
+
+	      else if raw_width ^= 5 then
+		    return ("0"b);
+
+	      stream_width (kind) = raw_width;
+
+	      end;
+        else if mode_value = MODE_RLE then
+	      do;
+
+	      if ^get_varint (offset, limit, rle_value) then
+		    return ("0"b);
+
+	      if rle_value >= alphabet then
+		    return ("0"b);
+
+	      stream_rle (kind) = rle_value;
+
+	      end;
+        else if mode_value = MODE_TANS then
+	      do;
+
+	      if ^parse_tans_model (kind, kind, alphabet, offset, limit) then
+		    return ("0"b);
+
+	      end;
+        else if mode_value = MODE_REUSE then
+	      do;
+
+	      if ^table_valid (kind) | table_alpha (kind) ^= alphabet then
+		    return ("0"b);
+
+	      end;
+        else if mode_value = MODE_PHASED then
+	      do;
+
+	      if ^phased_enabled | kind > 3 | offset > limit then
+		    return ("0"b);
+
+	      pid = fixed (descriptor (offset), 17);
+	      offset = offset + 1;
+
+	      if (kind = 1 & pid > 1) | (kind > 1 & pid ^= 0) then
+		    return ("0"b);
+
+	      if kind = 1 then
+		    do;
+		    partition_count = 2;
+
+		    if pid = 0 then
+			  do;
+			  gmap0 (1) = 1;
+			  gmap0 (2) = 2;
+			  gmap0 (3) = 1;
+			  gmap0 (4) = 1;
+			  end;
+		    else
+			  do;
+			  gmap0 (1) = 1;
+			  gmap0 (2) = 2;
+			  gmap0 (3) = 1;
+			  gmap0 (4) = 2;
+			  end;
+
+		    base_slot = 6;
+		    end;
+	      else if kind = 2 then
+		    do;
+		    partition_count = 2;
+		    gmap0 (1) = 1;
+		    gmap0 (2) = 2;
+		    gmap0 (3) = 1;
+		    gmap0 (4) = 2;
+		    base_slot = 8;
+		    end;
+	      else
+		    do;
+		    partition_count = 2;
+		    gmap0 (1) = 1;
+		    gmap0 (2) = 1;
+		    gmap0 (3) = 2;
+		    gmap0 (4) = 2;
+		    base_slot = 10;
+		    end;
+	      do group_no = 1 to partition_count;
+		    if offset > limit then
+			  return ("0"b);
+
+		    group_mode = fixed (descriptor (offset), 17);
+		    offset = offset + 1;
+		    group_table = base_slot + group_no - 1;
+		    group_empty (group_no) = "0"b;
+
+		    if group_mode = MODE_TANS then
+			  do;
+
+			  if ^parse_tans_model (group_table, kind,
+			      alphabet, offset, limit) then
+				return ("0"b);
+
+			  nonempty = nonempty + 1;
+
+			  end;
+		    else if group_mode = MODE_REUSE then
+			  do;
+
+			  if ^table_valid (group_table)
+			      | table_alpha (group_table) ^= alphabet then
+				return ("0"b);
+
+			  nonempty = nonempty + 1;
+
+			  end;
+		    else if group_mode = MODE_EMPTY then
+			  group_empty (group_no) = "1"b;
+		    else
+			  return ("0"b);
+
+		    group_tables (group_no) = group_table;
+	      end;
+
+	      if nonempty = 0 then
+		    return ("0"b);
+
+	      do phase_no = 1 to 4;
+		    group_no = gmap0 (phase_no);
+
+		    if group_no < 1 | group_no > partition_count then
+			  return ("0"b);
+		    if group_empty (group_no) then
+			  stream_phase_table (kind, phase_no) = 5;
+		    else
+			  stream_phase_table (kind, phase_no) =
+			      group_tables (group_no);
+	      end;
+	      end;
+        else if mode_value ^= MODE_EMPTY then
+	      return ("0"b);
+
+        return ("1"b);
+
+        end parse_descriptor;
+
+/* ------------------------------------------------------------------------- */
+
+begin_streams:
+        procedure returns (bit (1));
+
+        declare kind		fixed bin (35);
+        declare state_value		fixed bin (35);
+
+        do kind = 1 to 4;
+	      stream_pos (kind) = 0;
+	      stream_state (kind) = 0;
+
+	      if stream_mode (kind) = MODE_TANS
+		| stream_mode (kind) = MODE_REUSE
+		| stream_mode (kind) = MODE_PHASED then
+		    do;
+
+		    if stream_bits (kind) < 10 then
+			  return ("0"b);
+
+		    state_value =
+		        get_bits (addr (payload), stream_offset (kind),
+		        stream_bits (kind), stream_pos (kind), 10, 1);
+
+		    if state_value < 0 then
+			  return ("0"b);
+
+		    stream_state (kind) = state_value;
+
+		    end;
+	      else if stream_mode (kind) = MODE_EMPTY
+		| stream_mode (kind) = MODE_RLE then
+		    do;
+
+		    if stream_bits (kind) ^= 0 then
+			  return ("0"b);
+
+		    end;
+        end;
+
+        return ("1"b);
+
+        end begin_streams;
+
+/* ------------------------------------------------------------------------- */
+
+ans_symbol:
+        procedure (kind, which) returns (fixed bin (35));
+
+        declare kind		fixed bin (35);
+        declare which		fixed bin (35);
+        declare ent			fixed bin (35);
+        declare nb			fixed bin (35);
+        declare bas			fixed bin (35);
+        declare sym			fixed bin (35);
+        declare extra_value		fixed bin (35);
+
+        if stream_state (kind) < 0 | stream_state (kind) > 1023
+	  | ^table_valid (which) then
+	      return (-1);
+
+        ent = dec_table (which, stream_state (kind) + 1);
+        bas = mod (ent, 1024);
+        nb = mod (floor (ent / 1024), 16);
+        sym = floor (ent / 16384);
+
+        if sym >= table_alpha (which) then
+	      return (-1);
+
+        if nb > 0 then
+	      do;
+
+	      extra_value =
+		get_bits (addr (payload), stream_offset (kind),
+		stream_bits (kind), stream_pos (kind), nb, 1);
+
+	      if extra_value < 0 then
+		    return (-1);
+
+	      end;
+        else
+	      extra_value = 0;
+
+        stream_state (kind) = bas + extra_value;
+
+        if stream_state (kind) > 1023 then
+	      return (-1);
+
+        return (sym);
+
+        end ans_symbol;
+
+/* ------------------------------------------------------------------------- */
+
+get_stream_symbol:
+        procedure (kind, phase) returns (fixed bin (35));
+
+        declare kind		fixed bin (35);
+        declare phase		fixed bin (35);
+        declare result		fixed bin (35);
+
+        if stream_mode (kind) = MODE_RAW then
+	      return (
+		get_bits (addr (payload), stream_offset (kind),
+		stream_bits (kind), stream_pos (kind), stream_width (kind),
+		0));
+
+        if stream_mode (kind) = MODE_RLE then
+	      return (stream_rle (kind));
+
+        if stream_mode (kind) = MODE_TANS | stream_mode (kind) = MODE_REUSE then
+	      return (ans_symbol (kind, stream_table (kind)));
+
+        if stream_mode (kind) = MODE_PHASED then
+	      return (ans_symbol (kind, stream_phase_table (kind, phase + 1)))
+		;
+
+        return (-1);
+
+        end get_stream_symbol;
+
+/* ------------------------------------------------------------------------- */
+
+decode_phased_literals:
+        procedure (count) returns (bit (1));
+
+        declare count		fixed bin (35);
+        declare first_phase		fixed bin (35);
+        declare phase_no		fixed bin (35);
+        declare table_no		fixed bin (35);
+        declare sym			fixed bin (35);
+        declare ix			fixed bin (35);
+        declare remaining		fixed bin (35);
+        declare phase_tables_local	(4) fixed bin (35);
+
+        if stream_mode (1) ^= MODE_PHASED then
+	      return ("0"b);
+
+        first_phase = mod (produced, 4);
+
+        do ix = 1 to 4;
+	      phase_no = mod (first_phase + ix - 1, 4) + 1;
+	      phase_tables_local (ix) = stream_phase_table (1, phase_no);
+        end;
+
+        remaining = count;
+
+        do while (remaining >= 4);
+	      do ix = 1 to 4;
+		    sym = ans_symbol (1, phase_tables_local (ix));
+
+		    if sym < 0 | sym > 511 | ^emit_symbol (sym) then
+			  return ("0"b);
+	      end;
+
+	      remaining = remaining - 4;
+        end;
+
+        do ix = 1 to remaining;
+	      phase_no = mod (first_phase + ix - 1, 4) + 1;
+	      table_no = phase_tables_local (ix);
+	      sym = ans_symbol (1, table_no);
+
+	      if sym < 0 | sym > 511 | ^emit_symbol (sym) then
+		    return ("0"b);
+        end;
+
+        return ("1"b);
+
+        end decode_phased_literals;
+
+/* ------------------------------------------------------------------------- */
+
+streams_at_end:
+        procedure returns (bit (1));
+
+        declare kind		fixed bin (35);
+
+        do kind = 1 to 4;
+	      if stream_pos (kind) ^= stream_bits (kind) then
+		    return ("0"b);
+
+	      if stream_mode (kind) = MODE_TANS
+		| stream_mode (kind) = MODE_REUSE
+		| stream_mode (kind) = MODE_PHASED then
+		    if stream_state (kind) ^= 0 then
+			  return ("0"b);
+        end;
+
+        return ("1"b);
+
+        end streams_at_end;
+
+/* ------------------------------------------------------------------------- */
+
+get_extra:
+        procedure (number) returns (fixed bin (35));
+
+        declare number		fixed bin (35);
+        declare result		fixed bin (35);
+
+        result =
+	  get_bits (addr (payload), extra_offset, extra_length, extra_pos,
+	  number, 0);
+
+        if result < 0 then
+	      extra_failed = "1"b;
+
+        return (result);
+
+        end get_extra;
+
+/* ------------------------------------------------------------------------- */
+
+decode_length:
+        procedure (code_value, bias) returns (fixed bin (35));
+
+        declare code_value		fixed bin (35);
+        declare bias		fixed bin (35);
+        declare k_value		fixed bin (35);
+        declare e			fixed bin (35);
+
+        if code_value < 0 | code_value > 31 then
+	      do;
+
+	      extra_failed = "1"b;
+
+	      return (0);
+
+	      end;
+
+        if code_value < 16 then
+	      return (code_value + bias);
+
+        k_value = code_value - 16;
+        e = get_extra (k_value);
+
+        if e < 0 then
+	      return (0);
+
+        return (bias + 15 + (2 ** k_value) + e);
+
+        end decode_length;
+
+/* ------------------------------------------------------------------------- */
+
+promote_repeat:
+        procedure (d);
+
+        declare d			fixed bin (35);
+        declare slot		fixed bin (35);
+        declare x			fixed bin (35);
+        declare repeat_found		bit (1) aligned;
+
+        slot = 1;
+        repeat_found = "0"b;
+
+        do while (slot <= 3 & ^repeat_found);
+	      if reps (slot) = d then
+		    repeat_found = "1"b;
+	      else
+		    slot = slot + 1;
+        end;
+
+        if ^repeat_found then
+	      slot = 3;
+
+        do x = slot to 2 by -1;
+	      reps (x) = reps (x - 1);
+        end;
+
+        reps (1) = d;
+
+        end promote_repeat;
+
+/* ------------------------------------------------------------------------- */
+
+decode_distance:
+        procedure (code_value) returns (fixed bin (35));
+
+        declare code_value		fixed bin (35);
+        declare d			fixed bin (35);
+        declare bucket		fixed bin (35);
+        declare flag_value		fixed bin (35);
+        declare e			fixed bin (35);
+
+        if code_value < 0 | code_value >= of_alphabet then
+	      do;
+
+	      extra_failed = "1"b;
+
+	      return (0);
+
+	      end;
+
+        if code_value < 3 then
+	      do;
+
+	      d = reps (code_value + 1);
+
+	      if d = 0 then
+		    do;
+
+		    extra_failed = "1"b;
+
+		    return (0);
+
+		    end;
+
+	      call promote_repeat (d);
+
+	      return (d);
+
+	      end;
+
+        if code_value = 3 then
+	      return (1);
+
+        if code_value = 19 then
+	      do;
+
+	      call promote_repeat (32768);
+
+	      return (32768);
+
+	      end;
+
+        if code_value = 20 & window_n = WINDOW_64 then
+	      do;
+
+	      if aligned_block then
+		    do;
+		    flag_value = get_extra (1);
+
+		    if flag_value = 1 then
+			  do;
+			  e = get_extra (13);
+			  d = 32772 + e * 4;
+			  end;
+		    else
+			  do;
+			  e = get_extra (15);
+			  d = 32769 + e;
+
+			  if mod (d, 4) = 0 then
+				extra_failed = "1"b;
+
+			  end;
+		    end;
+	      else
+		    do;
+		    e = get_extra (15);
+		    d = 32769 + e;
+		    end;
+
+	      if d > WINDOW_64 then
+		    extra_failed = "1"b;
+
+	      call promote_repeat (d);
+
+	      return (d);
+
+	      end;
+
+        bucket = code_value - 4;
+
+        if aligned_block & bucket >= 2 & code_value <= 18 then
+	      do;
+	      flag_value = get_extra (1);
+
+	      if flag_value = 1 then
+		    do;
+		    e = get_extra (bucket - 2);
+		    d = (2 ** bucket) + e * 4;
+		    end;
+	      else
+		    do;
+		    e = get_extra (bucket);
+		    d = (2 ** bucket) + e;
+
+		    if mod (d, 4) = 0 then
+			  extra_failed = "1"b;
+
+		    end;
+	      end;
+        else
+	      do;
+	      e = get_extra (bucket);
+	      d = (2 ** bucket) + e;
+	      end;
+
+        if d > window_n then
+	      extra_failed = "1"b;
+
+        call promote_repeat (d);
+
+        return (d);
+
+        end decode_distance;
+
+/* ------------------------------------------------------------------------- */
+
+copy_match:
+        procedure (d, match_len);
+
+        declare d			fixed bin (35);
+        declare match_len		fixed bin (35);
+        declare src_base		fixed bin (35);
+        declare dst_base		fixed bin (35);
+        declare value		fixed bin (35);
+        declare x			fixed bin (35);
+        declare copy_n		fixed bin (35);
+        declare copied_n		fixed bin (35);
+
+        src_base = mod (produced - d, window_n);
+        dst_base = mod (produced, window_n);
+
+        if d = 1 then
+	      do;
+	      value = fixed (ring (src_base + 1), 17);
+
+	      do x = 0 to match_len - 1;
+		    ring (mod (dst_base + x, window_n) + 1) =
+		        bit (fixed (value, 9), 9);
+	      end;
+
+	      end;
+        else if d >= match_len & d <= window_n - match_len then
+	      do;
+
+/* Disjoint source/dest: a direct forward copy is safe. */
+	      do x = 0 to match_len - 1;
+		    ring (mod (dst_base + x, window_n) + 1) =
+		        ring (mod (src_base + x, window_n) + 1);
+	      end;
+
+	      end;
+        else if d < match_len & d <= floor (window_n / 2) & match_len >= 8 then
+	      do;
+
+/* Copy one period then double the materialized range, to
+   preserve overlap semantics while reducing iterations. */
+	      copied_n = d;
+
+	      do x = 0 to d - 1;
+		    ring (mod (dst_base + x, window_n) + 1) =
+		        ring (mod (src_base + x, window_n) + 1);
+	      end;
+
+	      do while (copied_n < match_len);
+		    copy_n = min (copied_n, match_len - copied_n);
+
+		    do x = 0 to copy_n - 1;
+			  ring (mod (dst_base + copied_n + x, window_n)
+			      + 1) =
+			      ring (mod (dst_base + x, window_n) + 1);
+		    end;
+
+		    copied_n = copied_n + copy_n;
+	      end;
+
+	      end;
+        else
+	      do;
+
+/* General forward copy, with overlap & ring wraparound. */
+	      src = src_base;
+	      dst = dst_base;
+
+	      do x = 0 to match_len - 1;
+		    ring (dst + 1) = ring (src + 1);
+		    src = mod (src + 1, window_n);
+		    dst = mod (dst + 1, window_n);
+	      end;
+
+	      end;
+
+        produced = produced + match_len;
+        in_block = in_block + match_len;
+
+        end copy_match;
+
+/* ------------------------------------------------------------------------- */
+
+decode_block:
+        procedure (first_control, control_present, max_n) returns (bit (1));
+
+        declare first_control		fixed bin (35);
+        declare control_present	fixed bin (35);
+        declare max_n		fixed bin (35);
+        declare h			(23) fixed bin (35);
+        declare block_control		fixed bin (35);
+        declare block_width		fixed bin (35);
+        declare q_count		fixed bin (35);
+        declare descriptor_length	fixed bin (35);
+        declare payload_sum		fixed bin (35);
+        declare padding_field		fixed bin (35);
+        declare block_crc		fixed bin (35);
+        declare position		fixed bin (35);
+        declare bitcap		fixed bin (35);
+        declare pad			fixed bin (35);
+        declare stream_no		fixed bin (35);
+        declare block_symbols		fixed bin (35);
+        declare match_no		fixed bin (35);
+        declare literal_run		fixed bin (35);
+        declare match_length		fixed bin (35);
+        declare match_distance	fixed bin (35);
+        declare sym			fixed bin (35);
+        declare phase		fixed bin (35);
+        declare max_d		fixed bin (35);
+        declare actual_width		fixed bin (35);
+        declare stored_bits		fixed bin (35);
+        declare stored_bytes		fixed bin (35);
+        declare stored_pos		fixed bin (35);
+        declare stored_value		fixed bin (35);
+        declare lit_mode_empty	bit (1) aligned;
+        declare crc_result		fixed bin (35);
+
+        fail_stage = "block prefix";
+        fail_stream = 0;
+        fail_sequence = 0;
+        fail_expected_crc = 0;
+        fail_actual_crc = 0;
+
+        if control_present = 1 then
+	      block_control = first_control;
+        else
+	      do;
+
+	      block_control = read_octet ();
+
+	      if block_control < 0 then
+		    return ("0"b);
+
+	      end;
+
+        block_type = mod (block_control, 4);
+        h (1) = block_control;
+
+        if block_type = BLOCK_STORED then
+	      do;
+	      fail_stage = "STORED header";
+
+	      do i = 2 to 7;
+		    sym = read_octet ();
+
+		    if sym < 0 then
+			  return ("0"b);
+
+		    h (i) = sym;
+	      end;
+
+	      actual_width = floor (block_control / 4);
+
+	      if actual_width ^= 7 & actual_width ^= 8 & actual_width ^= 9
+		then
+		    return ("0"b);
+
+	      n = h (2) + 256 * h (3);
+	      block_crc =
+		h (4) + 256 * h (5) + 65536 * h (6) + 16777216 * h (7);
+
+	      if n < 1 | n > max_n | n > BLOCK_N then
+		    return ("0"b);
+
+	      stored_bits = n * actual_width;
+	      stored_bytes = floor ((stored_bits + 7) / 8);
+	      fail_stage = "STORED payload";
+
+	      if ^read_exact (addr (payload), stored_bytes) then
+		    return ("0"b);
+
+	      if mod (stored_bits, 8) ^= 0 then
+		    do;
+
+		    pad = 8 - mod (stored_bits, 8);
+		    sym = fixed (payload (stored_bytes), 17);
+
+		    if mod (sym, 2 ** pad) ^= 0 then
+			  return ("0"b);
+
+		    end;
+
+	      in_block = 0;
+	      stored_pos = 0;
+
+	      do while (stored_pos < stored_bits);
+		    temp =
+		        get_bits (addr (payload), 1, stored_bits,
+		        stored_pos, actual_width, 0);
+
+		    if temp < 0 | ^emit_symbol (temp) then
+			  return ("0"b);
+	      end;
+
+	      if in_block ^= n then
+		    return ("0"b);
+
+	      block_start = produced - n;
+	      fail_stage = "STORED CRC";
+	      crc_result = crc_block (block_start, n);
+	      fail_expected_crc = block_crc;
+	      fail_actual_crc = crc_result;
+
+	      if crc_result ^= block_crc then
+		    return ("0"b);
+
+	      fail_stage = "STORED output";
+
+	      if ^emit_block_output (block_start, n) then
+		    return ("0"b);
+
+	      return ("1"b);
+
+	      end;
+
+        if block_type ^= BLOCK_LZ then
+	      return ("0"b);
+
+        fail_stage = "LZ header";
+
+        do i = 2 to 23;
+	      sym = read_octet ();
+
+	      if sym < 0 then
+		    return ("0"b);
+
+	      h (i) = sym;
+        end;
+
+        block_width = mod (floor (block_control / 4), 4);
+
+        if block_width ^= 0 | mod (floor (block_control / 32), 8) ^= 0 then
+	      return ("0"b);
+
+        if auto_aligned then
+	      aligned_block = (mod (floor (block_control / 16), 2) = 1);
+        else
+	      do;
+
+	      if mod (floor (block_control / 16), 2) = 1 then
+		    return ("0"b);
+
+	      aligned_block = aligned_enabled;
+
+	      end;
+
+        n = h (2) + 256 * h (3);
+        q_count = h (4) + 256 * h (5);
+        descriptor_length = h (6) + 256 * h (7);
+        padding_field = h (18) + 256 * h (19);
+        block_crc = h (20) + 256 * h (21) + 65536 * h (22) + 16777216 * h (23);
+
+        if mod (floor (padding_field / 32768), 2) ^= 0 then
+	      return ("0"b);
+
+        if n < 1 | n > max_n | n > BLOCK_N | q_count > floor (n / min_match)
+	  | descriptor_length > DESC_MAX then
+	      return ("0"b);
+
+        payload_sum = 0;
+
+        do stream_no = 1 to 5;
+	      stream_lengths (stream_no) =
+		h (6 + 2 * stream_no) + 256 * h (7 + 2 * stream_no);
+	      stream_padding (stream_no) =
+		mod (floor (padding_field / (2 ** (3 * (stream_no - 1)))),
+		8);
+
+	      if stream_lengths (stream_no) = 0
+		& stream_padding (stream_no) ^= 0 then
+		    return ("0"b);
+
+	      if stream_padding (stream_no) > stream_lengths (stream_no) * 8
+		then
+		    return ("0"b);
+
+	      stream_bit_lengths (stream_no) =
+		stream_lengths (stream_no) * 8 - stream_padding (stream_no);
+
+	      if stream_no = 1 then
+		    bitcap = BLOCK_N * 10 + 10;
+	      else if stream_no < 5 then
+		    bitcap = floor (BLOCK_N / min_match) * 10 + 10;
+	      else
+		    bitcap = floor (BLOCK_N / min_match) * 46;
+
+	      if stream_bit_lengths (stream_no) > bitcap then
+		    return ("0"b);
+
+	      payload_sum = payload_sum + stream_lengths (stream_no);
+
+	      if payload_sum > PAYLOAD_MAX then
+		    return ("0"b);
+        end;
+
+        fail_stage = "descriptor read";
+
+        if ^read_exact (addr (descriptor), descriptor_length) then
+	      return ("0"b);
+
+        fail_stage = "payload read";
+
+        if ^read_exact (addr (payload), payload_sum) then
+	      return ("0"b);
+
+        position = 1;
+        stream_offsets (1) = position;
+
+        do stream_no = 1 to 5;
+	      pad = stream_padding (stream_no);
+
+	      if pad > 0 & stream_lengths (stream_no) > 0 then
+		    do;
+
+		    sym =
+		        fixed (
+		        payload (position + stream_lengths (stream_no) - 1),
+		        17);
+
+		    if mod (sym, 2 ** pad) ^= 0 then
+			  return ("0"b);
+
+		    end;
+
+	      position = position + stream_lengths (stream_no);
+
+	      if stream_no < 5 then
+		    stream_offsets (stream_no + 1) = position;
+        end;
+
+        desc_pos = 1;
+        fail_stage = "descriptor parsing";
+
+        do stream_no = 1 to 4;
+	      fail_stream = stream_no;
+
+	      if ^parse_descriptor (stream_no, desc_pos, descriptor_length)
+		then
+		    return ("0"b);
+        end;
+
+        if desc_pos ^= descriptor_length + 1 then
+	      return ("0"b);
+
+        if (stream_mode (2) = MODE_EMPTY) ^= (q_count = 0)
+	  | (stream_mode (3) = MODE_EMPTY) ^= (q_count = 0)
+	  | (stream_mode (4) = MODE_EMPTY) ^= (q_count = 0) then
+	      return ("0"b);
+
+        fail_stage = "stream initialization";
+        fail_stream = 0;
+
+        do stream_no = 1 to 4;
+	      stream_bits (stream_no) = stream_bit_lengths (stream_no);
+	      stream_offset (stream_no) = stream_offsets (stream_no);
+        end;
+
+        extra_offset = stream_offsets (5);
+        extra_length = stream_bit_lengths (5);
+        extra_pos = 0;
+        extra_failed = "0"b;
+
+        if ^begin_streams () then
+	      return ("0"b);
+
+        in_block = 0;
+        block_symbols = 0;
+        literals = 0;
+        fail_stage = "sequence decoding";
+
+        do match_no = 1 to q_count;
+	      fail_sequence = match_no;
+	      fail_stream = 2;
+	      phase = mod (produced, 4);
+	      code_value = get_stream_symbol (2, phase);
+	      literal_run = decode_length (code_value, 0);
+
+	      if extra_failed | literal_run > n - block_symbols then
+		    return ("0"b);
+
+	      fail_stream = 1;
+
+	      if stream_mode (1) = MODE_PHASED then
+		    do;
+
+		    if ^decode_phased_literals (literal_run) then
+			  return ("0"b);
+
+		    end;
+	      else
+		    do j = 1 to literal_run;
+			  phase = mod (produced, 4);
+			  sym = get_stream_symbol (1, phase);
+
+			  if sym < 0 | sym >= 512 | ^emit_symbol (sym)
+			      then
+				return ("0"b);
+
+		    end;
+
+	      block_symbols = block_symbols + literal_run;
+	      literals = literals + literal_run;
+
+	      fail_stream = 3;
+	      phase = mod (produced, 4);
+	      code_value = get_stream_symbol (3, phase);
+	      match_length = decode_length (code_value, min_match);
+	      fail_stream = 4;
+	      code_value = get_stream_symbol (4, 0);
+	      match_distance = decode_distance (code_value);
+	      max_d = min (produced, window_n);
+
+	      if extra_failed | match_length < min_match
+		| match_length > n - block_symbols | match_distance < 1
+		| match_distance > max_d then
+		    return ("0"b);
+
+	      call copy_match (match_distance, match_length);
+
+	      block_symbols = block_symbols + match_length;
+        end;
+
+        fail_stage = "terminal literals";
+        fail_stream = 1;
+        lit_mode_empty = (stream_mode (1) = MODE_EMPTY);
+
+        if block_symbols > n then
+	      return ("0"b);
+
+        if block_symbols < n & stream_mode (1) = MODE_PHASED then
+	      do;
+	      tail_count = n - block_symbols;
+
+	      if ^decode_phased_literals (tail_count) then
+		    return ("0"b);
+
+	      block_symbols = n;
+	      literals = literals + tail_count;
+	      end;
+        else
+	      do while (block_symbols < n);
+		    phase = mod (produced, 4);
+		    sym = get_stream_symbol (1, phase);
+
+		    if sym < 0 | sym >= 512 | ^emit_symbol (sym) then
+			  return ("0"b);
+
+		    block_symbols = block_symbols + 1;
+		    literals = literals + 1;
+	      end;
+
+        if lit_mode_empty ^= (literals = 0) then
+	      return ("0"b);
+
+        fail_stage = "EXTRA stream end";
+        fail_stream = 5;
+
+        if extra_failed | extra_pos ^= extra_length then
+	      return ("0"b);
+
+        fail_stage = "entropy stream end";
+        fail_stream = 0;
+
+        if ^streams_at_end () then
+	      return ("0"b);
+
+        if in_block ^= n then
+	      return ("0"b);
+
+        block_start = produced - n;
+        fail_stage = "LZ block CRC";
+        crc_result = crc_block (block_start, n);
+        fail_expected_crc = block_crc;
+        fail_actual_crc = crc_result;
+
+        if crc_result ^= block_crc then
+	      return ("0"b);
+
+        fail_stage = "LZ block output";
+
+        if ^emit_block_output (block_start, n) then
+	      return ("0"b);
+
+        return ("1"b);
+
+        end decode_block;
+
+/* ------------------------------------------------------------------------- */
+
+parse_frame_tlvs:
+        procedure (hdr_len, known_total, unknown) returns (bit (1));
+
+        declare hdr_len		fixed bin (35);
+        declare known_total		fixed bin (35);
+        declare unknown		bit (1) aligned;
+        declare pos			fixed bin (35);
+        declare last		fixed bin (35);
+        declare id			fixed bin (35);
+        declare length_value		fixed bin (35);
+        declare slot		fixed bin (35);
+
+        do i = 1 to 128;
+	      seen_ids (i) = "0"b;
+        end;
+
+        unknown = "0"b;
+        pos = 14;
+        last = hdr_len - 4;
+
+        do while (pos <= last);
+	      if last - pos + 1 < 3 then
+		    return ("0"b);
+
+	      id = fixed (header (pos), 17);
+	      length_value =
+		fixed (header (pos + 1), 17)
+		+ 256 * fixed (header (pos + 2), 17);
+	      pos = pos + 3;
+
+	      if mod (id, 128) = 0 | length_value > last - pos + 1 then
+		    return ("0"b);
+
+	      slot = mod (id, 128) + 1;
+
+	      if seen_ids (slot) then
+		    return ("0"b);
+
+	      seen_ids (slot) = "1"b;
+
+	      if id = 129 then
+		    do;
+
+		    if length_value ^= 0 | known_total ^= 0 then
+			  return ("0"b);
+
+		    unknown = "1"b;
+		    end;
+	      else if id >= 128 then
+		    return ("0"b);
+
+	      pos = pos + length_value;
+        end;
+
+        return (pos = last + 1);
+
+        end parse_frame_tlvs;
+
+/* ------------------------------------------------------------------------- */
+
+decode_end:
+        procedure (end_control, mode_value, frame_total) returns (bit (1));
+
+        declare end_control		fixed bin (35);
+        declare mode_value		fixed bin (35);
+        declare frame_total		fixed bin (35);
+        declare len			fixed bin (35);
+        declare pos			fixed bin (35);
+        declare last		fixed bin (35);
+        declare id			fixed bin (35);
+        declare value_len		fixed bin (35);
+        declare slot		fixed bin (35);
+        declare expected		fixed bin (35);
+        declare got			fixed bin (35);
+        declare trunc_bits		fixed bin (35);
+        declare final_slot		fixed bin (35);
+        declare final_symbol		fixed bin (35);
+
+        if end_control = 2 then
+	      return ("1"b);
+
+        if end_control ^= 6 then
+	      return ("0"b);
+
+        end_record (1) = bit (fixed (end_control, 9), 9);
+
+        do i = 2 to 3;
+	      got = read_octet ();
+
+	      if got < 0 then
+		    return ("0"b);
+
+	      end_record (i) = bit (fixed (got, 9), 9);
+        end;
+
+        len = fixed (end_record (2), 17) + 256 * fixed (end_record (3), 17);
+
+        if len < 1 | len > FRAME_MAX then
+	      return ("0"b);
+
+        do i = 4 to len + 3;
+	      got = read_octet ();
+
+	      if got < 0 then
+		    return ("0"b);
+
+	      end_record (i) = bit (fixed (got, 9), 9);
+        end;
+
+        expected = 0;
+
+        do i = 1 to 4;
+	      got = read_octet ();
+
+	      if got < 0 then
+		    return ("0"b);
+
+	      expected = expected + got * (2 ** (8 * (i - 1)));
+        end;
+
+        calculated_crc = crc_array (addr (end_record), len + 3);
+
+        if calculated_crc ^= expected then
+	      return ("0"b);
+
+        do i = 1 to 128;
+	      seen_ids (i) = "0"b;
+        end;
+
+        pos = 4;
+        last = len + 3;
+
+        do while (pos <= last);
+	      if last - pos + 1 < 3 then
+		    return ("0"b);
+
+	      id = fixed (end_record (pos), 17);
+	      value_len =
+		fixed (end_record (pos + 1), 17)
+		+ 256 * fixed (end_record (pos + 2), 17);
+	      pos = pos + 3;
+
+	      if mod (id, 128) = 0 | value_len > last - pos + 1 then
+		    return ("0"b);
+
+	      slot = mod (id, 128) + 1;
+
+	      if seen_ids (slot) then
+		    return ("0"b);
+
+	      seen_ids (slot) = "1"b;
+
+	      if id = 130 then
+		    do;
+
+		    if value_len ^= 1 | mode_value ^= 9 | frame_total = 0
+		        then
+			  return ("0"b);
+
+		    trunc_bits = fixed (end_record (pos), 17);
+
+		    if trunc_bits > 8 then
+			  return ("0"b);
+
+		    if trunc_bits > 0 then
+			  do;
+			  final_slot =
+			      mod (frame_total - 1, window_n) + 1;
+			  final_symbol = fixed (ring (final_slot), 17);
+
+			  if mod (final_symbol, 2 ** trunc_bits) ^= 0 then
+				return ("0"b);
+
+			  end;
+		    end;
+	      else if id >= 128 then
+		    return ("0"b);
+
+	      pos = pos + value_len;
+        end;
+
+        return (pos = last + 1);
+
+        end decode_end;
+
+        end decode_frame;
+
+        end lz9ans;
+
+/* ------------------------------------------------------------------------- */
+
+/*
+   Local Variables:
+   mode: pl1
+   tab-width: 10
+   fill-column: 80
+   eval: (setq-local display-fill-column-indicator-column 80)
+   eval: (display-fill-column-indicator-mode 1)
+   End:
+*/
+
+/* ------------------------------------------------------------------------- */
+/* vim: set ft=pli ts=10 sw=8 tw=0 ai noexpandtab cc=80 : */
+/* ------------------------------------------------------------------------- */

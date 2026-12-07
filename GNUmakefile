@@ -236,6 +236,7 @@ scc: README.md
 	"$${MAKE:-$(MAKE)}" distclean
 	awk '/<!-- scc-start -->/ { \
 		print; system("scc \
+			--count-as-pattern '*.pl1:PL/I:C' \
 			--exclude-file LICENSE,README.md,README.awk,log.pvs \
 			--exclude-file SBOM.spdx,compile_commands.json,REUSE.toml \
 			--exclude-dir tests,LICENSES,.git,pvsreport,corpus,vectors \
