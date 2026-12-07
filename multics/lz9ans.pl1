@@ -932,13 +932,12 @@ get_bits:
         declare data			(81920) bit (9) unaligned
 				based (data_ptr);
         declare start			fixed bin (35);
+        declare start_bits		bit (35) aligned;
         declare octno			fixed bin (35);
         declare bit_offset		fixed bin (35);
-        declare remaining		fixed bin (35);
-        declare take			fixed bin (35);
-        declare dest			fixed bin (35);
+        declare data_index		fixed bin (35);
+        declare source_bits		bit (24) aligned;
         declare answer			fixed bin (35);
-        declare gathered		bit (17) aligned;
 
         answer = 0;
 
@@ -955,43 +954,49 @@ get_bits:
 	      start = position;
 
 /*
-   Gather the requested bits as one or more substrings.  Compressed octets
-   occupy bits 2..9 of each native 9-bit input character.  The result is
-   right-aligned in a 17-bit string so FIXED produces the original value.
-   At most three source octets are needed because NUMBER is limited to 16.
+   Convert the absolute bit position to an octet index and an intra-octet
+   offset by taking the corresponding fields from its binary representation.
+   This avoids the general FLOOR(start / 8) and MOD(start, 8) operations.
+
+   Compressed octets occupy bits 2..9 of each native 9-bit input character.
+   A request contained within one octet is extracted directly from that
+   character.  A request crossing an octet boundary assembles only the two
+   or three octets it touches, then extracts the requested consecutive bits
+   with one SUBSTR.  NUMBER is at most 16, so a 24-bit temporary is sufficient.
+   The branches avoid reading an octet beyond the requested range at the end
+   of a stream.
+
+   Direction 1 uses the same forward-order extraction from the computed
+   absolute start as before; only the location calculation and gathering
+   implementation have changed.
 */
 
-        octno = floor (start / 8);
-        bit_offset = mod (start, 8);
-        remaining = number;
-        dest = 18 - number;
-        gathered = "00000000000000000"b;
+        start_bits = bit (fixed (start, 35), 35);
+        octno = fixed (substr (start_bits, 1, 32), 35);
+        bit_offset = fixed (substr (start_bits, 33, 3), 17);
+        data_index = data_offset + octno;
 
-        take = 8 - bit_offset;
-        if take > remaining then
-	      take = remaining;
+        if bit_offset + number <= 8 then
+	      answer = fixed (substr (data (data_index),
+		  bit_offset + 2, number), 17);
+        else
+	      do;
 
-        substr (gathered, dest, take) =
-	  substr (data (data_offset + octno), bit_offset + 2, take);
+	      if bit_offset + number > 16 then
+		    source_bits =
+			  substr (data (data_index), 2, 8) ||
+			  substr (data (data_index + 1), 2, 8) ||
+			  substr (data (data_index + 2), 2, 8);
+	      else
+		    source_bits =
+			  substr (data (data_index), 2, 8) ||
+			  substr (data (data_index + 1), 2, 8) ||
+			  "00000000"b;
 
-        remaining = remaining - take;
-        dest = dest + take;
-        octno = octno + 1;
+	      answer = fixed (substr (source_bits, bit_offset + 1, number),
+		  17);
+	      end;
 
-        do while (remaining > 0);
-	      take = remaining;
-	      if take > 8 then
-		    take = 8;
-
-	      substr (gathered, dest, take) =
-		    substr (data (data_offset + octno), 2, take);
-
-	      remaining = remaining - take;
-	      dest = dest + take;
-	      octno = octno + 1;
-        end;
-
-        answer = fixed (gathered, 17);
         position = position + number;
 
         return (answer);
