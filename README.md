@@ -41,7 +41,7 @@ hardware and software.
 
 ## Overview
 
-**LZ9ANS** features two window sizes (32&nbsp;KiB and 64&nbsp;KiB),
+The **LZ9ANS** codec features two window sizes (32&nbsp;KiB and 64&nbsp;KiB),
 deterministic runtime memory usage (with one thread, compressing in
 663&nbsp;KiB or 855&nbsp;KiB, and decompressing in 209&nbsp;KiB or
 273&nbsp;KiB), 8‑bit data compatibility, word‑aligned offset optimizations for
