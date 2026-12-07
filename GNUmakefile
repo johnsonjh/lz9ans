@@ -167,13 +167,13 @@ oracle: lz9ans.c crc32_hw.h
 
 ##############################################################################
 
-lint: lz9ans.c crc32_hw.h
+lint: lz9ans.c crc32_hw.h README.md
 	diff LICENSE LICENSES/MIT.txt
+	markdown-toc -i README.md || :
 	editorconfig-checker
 	cppi -ac ./lz9ans.c ./crc32_hw.h
 	codespell --skip=".git,./docs/lz9ans_wp/lz9ans_wp.pdf" .
 	reuse lint -q || reuse lint
-	$(MAKE) spdx
 	flawfinder --quiet --dataonly --omittime --error-level=3 --context -m3 .
 	$(MAKE) clean
 	eval $${MAKE:-$(MAKE)} sanitizers CC="$${CLANG:-clang}"
@@ -192,6 +192,7 @@ lint: lz9ans.c crc32_hw.h
 		$(LDFLAGS) -pthread
 	$(MAKE) pvs-studio
 	$(MAKE) scc
+	$(MAKE) spdx
 
 ##############################################################################
 
@@ -253,7 +254,7 @@ scc: README.md
 
 .PHONY: all test test-threads thread-sanitizer sanitizers cppcheck oracle \
 	lint pvs pvs-studio clean distclean FORCE test-auto-block-threads \
-	test-winthreads spdx SBOM.spdx
+	test-winthreads spdx SBOM.spdx toc
 
 ##############################################################################
 # Local Variables:
