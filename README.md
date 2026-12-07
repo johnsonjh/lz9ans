@@ -141,7 +141,7 @@ any C89‑conforming compiler should suffice.
 
 ### Multics PL/1
 
-An ***experimental*** [work‑in‑progress decoder](src/lz9ans.pl1) is available
+An *experimental* [work‑in‑progress decoder](multics/lz9ans.pl1) is available
 for **Multics**, written in Multics&nbsp;PL/1.  It is being developed on
 Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1 compiler.
 
