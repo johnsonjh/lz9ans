@@ -78,7 +78,7 @@ in entropy decoding and LZ match processing.
 any C89‑conforming compiler should suffice.
 
 * When building the default target with `make`, a multithreaded build (using
-  POSIX threads) is tried first, and if that fails, a non-threaded build is
+  POSIX threads) is tried first, and if that fails, a non‑threaded build is
   attempted.  To build a native binary, just run `make` (or `gmake`):
 
   ```sh
@@ -96,14 +96,6 @@ any C89‑conforming compiler should suffice.
     ```sh
     make lz9ans THREADS="pthreads"
     ```
-
-* To build a native binary on Windows using the Microsoft Visual Studio C/C++
-  compiler, from a **Developer Command Prompt for Visual Studio** window,
-  run:
-
-  ```sh
-  msvcbuild.bat
-  ```
 
 * The `CC` variable can be used to specify a compiler, and various other
   environment variables (*i.e.*, `THREAD_CFLAGS`, `THREAD_LDFLAGS`,
@@ -138,6 +130,30 @@ any C89‑conforming compiler should suffice.
 
 * Most users don’t need to do any of this, and can simply run `make` (or `gmake`)
   to build **LZ9ANS**.
+
+### Microsoft Windows
+
+#### MSVC
+
+* To build a “*Winthread*”‑enabled binary for Windows using a recent version of
+  the Microsoft Visual Studio C/C++ compiler, from a **Developer Command Prompt
+  for Visual Studio** window, run:
+
+  ```sh
+  msvcbuild.bat
+  ```
+
+#### MinGW‑w64
+
+* To build a “*WinPthread*”‑enabled binary for Windows using a recent version
+  of the GCC MinGW‑w64 compiler (64‑bit and 32‑bit are both supported):
+
+  ```sh
+  env CC="x86_64-w64-mingw32ucrt-gcc" make
+  ```
+
+  **NB**: Your MinGW‑w64 compiler may be named differently (*e.g.*,
+  `x86_64-w64-mingw32-gcc`, `i686-w64-mingw32-gcc`).
 
 ### Multics PL/1
 
