@@ -171,7 +171,7 @@ lint: lz9ans.c crc32_hw.h
 	diff LICENSE LICENSES/MIT.txt
 	editorconfig-checker
 	cppi -ac ./lz9ans.c ./crc32_hw.h
-	codespell .
+	codespell --skip=".git,./docs/lz9ans_wp/lz9ans_wp.pdf" .
 	reuse lint -q || reuse lint
 	$(MAKE) spdx
 	flawfinder --quiet --dataonly --omittime --error-level=3 --context -m3 .
