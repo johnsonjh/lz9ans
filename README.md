@@ -10,6 +10,26 @@
 &nbsp;&nbsp;—&nbsp;John Nefastis (Pynchon, <i>The Crying of Lot 49</i>)
 </div>
 
+---
+
+<!-- toc -->
+
+- [Overview](#overview)
+- [Specification](#specification)
+- [Building](#building)
+  * [ANSI C89](#ansi-c89)
+  * [Microsoft Windows](#microsoft-windows)
+    + [MSVC](#msvc)
+    + [MinGW‑w64](#mingw%E2%80%91w64)
+  * [Multics PL/1](#multics-pl1)
+- [Contributing](#contributing)
+- [Notes](#notes)
+- [Code statistics](#code-statistics)
+- [References](#references)
+- [License](#license)
+
+<!-- tocstop -->
+
 ## Overview
 
 **LZ9ANS** is a **9‑bit**
@@ -125,11 +145,14 @@ any C89‑conforming compiler should suffice.
   C89‑conforming.  If it causes you issues when compiling, you should define
   `LZ9ANS_NO_CRC32_HW` to exclude it.
 
+* MS‑DOS (non‑threaded) builds using recent versions of
+  [DJGPP](https://www.delorie.com/djgpp/) *are* supported.
+
 * Advanced users should review the [`GNUmakefile`](GNUmakefile) to see all
   available targets and options.
 
-* Most users don’t need to do any of this, and can simply run `make` (or `gmake`)
-  to build **LZ9ANS**.
+* *Most users don’t need to do any of this*, and can simply run `make`
+  (or `gmake`) to build **LZ9ANS**.
 
 ### Microsoft Windows
 
