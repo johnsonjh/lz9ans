@@ -252,9 +252,37 @@ scc: README.md
 
 ##############################################################################
 
+.PHONY: print-%
+
+ifneq (,$(findstring print-,$(MAKECMDGOALS)))
+.NOTPARALLEL: print-%
+endif
+
+print-%:
+	-@$(info $*: [$($*)] ($(flavor $*), set by $(origin $*)))@true
+	-@true > /dev/null 2>&1
+
+##############################################################################
+
+ifneq (,$(findstring printvars,$(MAKECMDGOALS)))
+.NOTPARALLEL: printvars
+endif
+
+ifneq (,$(findstring printenv,$(MAKECMDGOALS)))
+.NOTPARALLEL: printenv
+endif
+
+printvars printenv:
+	-@$(foreach V,$(sort $(.VARIABLES)),$(if \
+        $(filter-out environment% default automatic,$(origin $V)),$(if \
+            $(strip $($V)),$(info $V: [$($V)]),)))
+	-@true > /dev/null 2>&1
+
+##############################################################################
+
 .PHONY: all test test-threads thread-sanitizer sanitizers cppcheck oracle \
 	lint pvs pvs-studio clean distclean FORCE test-auto-block-threads \
-	test-winthreads spdx SBOM.spdx toc
+	test-winthreads spdx SBOM.spdx toc printvars printenv
 
 ##############################################################################
 # Local Variables:
