@@ -253,7 +253,7 @@ scc: README.md
 
 .PHONY: all test test-threads thread-sanitizer sanitizers cppcheck oracle \
 	lint pvs pvs-studio clean distclean FORCE test-auto-block-threads \
-	test-winthreads spdx
+	test-winthreads spdx SBOM.spdx
 
 ##############################################################################
 # Local Variables:
