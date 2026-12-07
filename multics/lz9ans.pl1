@@ -412,6 +412,7 @@ decode_frame:
         declare seen		(512) fixed bin (35);
         declare frequencies		(512) fixed bin (35);
         declare spread		(1024) fixed bin (35);
+        declare crc_table		(256) fixed bin (35);
         declare counter		fixed bin (35);
         declare log_count		fixed bin (35);
         declare base_value		fixed bin (35);
@@ -478,6 +479,24 @@ decode_frame:
         table_valid (3) = "0"b;
         table_valid (4) = "0"b;
         table_valid (5) = "1"b;
+
+/*
+   Build the reflected CRC-32 table once per decoder invocation.  The
+   polynomial and initial/final XOR conventions are unchanged.
+*/
+
+        do i = 0 to 255;
+	      temp = i;
+
+	      do j = 1 to 8;
+		    if mod (temp, 2) = 1 then
+			  temp = xor32 (floor (temp / 2), 3988292384);
+		    else
+			  temp = floor (temp / 2);
+	      end;
+
+	      crc_table (i + 1) = temp;
+        end;
 
         do i = 1 to WINDOW_64;
 	      ring (i) = "000000000"b;
@@ -858,15 +877,16 @@ get_bits:
         declare position		fixed bin (35);
         declare number		fixed bin (35);
         declare direction		fixed bin (35);
-        declare data		(81920) bit (9) unaligned
+        declare data			(81920) bit (9) unaligned
 				based (data_ptr);
-        declare start		fixed bin (35);
-        declare bitno		fixed bin (35);
-        declare octno		fixed bin (35);
-        declare shiftno		fixed bin (35);
-        declare b			fixed bin (35);
-        declare answer		fixed bin (35);
-        declare ix			fixed bin (35);
+        declare start			fixed bin (35);
+        declare octno			fixed bin (35);
+        declare bit_offset		fixed bin (35);
+        declare remaining		fixed bin (35);
+        declare take			fixed bin (35);
+        declare dest			fixed bin (35);
+        declare answer			fixed bin (35);
+        declare gathered		bit (17) aligned;
 
         answer = 0;
 
@@ -882,14 +902,44 @@ get_bits:
         else
 	      start = position;
 
-        do ix = 0 to number - 1;
-	      bitno = start + ix;
-	      octno = floor (bitno / 8);
-	      shiftno = 7 - mod (bitno, 8);
-	      b = fixed (data (data_offset + octno), 17);
-	      answer = answer * 2 + mod (floor (b / (2 ** shiftno)), 2);
+/*
+   Gather the requested bits as one or more substrings.  Compressed octets
+   occupy bits 2..9 of each native 9-bit input character.  The result is
+   right-aligned in a 17-bit string so FIXED produces the original value.
+   At most three source octets are needed because NUMBER is limited to 16.
+*/
+
+        octno = floor (start / 8);
+        bit_offset = mod (start, 8);
+        remaining = number;
+        dest = 18 - number;
+        gathered = "00000000000000000"b;
+
+        take = 8 - bit_offset;
+        if take > remaining then
+	      take = remaining;
+
+        substr (gathered, dest, take) =
+	  substr (data (data_offset + octno), bit_offset + 2, take);
+
+        remaining = remaining - take;
+        dest = dest + take;
+        octno = octno + 1;
+
+        do while (remaining > 0);
+	      take = remaining;
+	      if take > 8 then
+		    take = 8;
+
+	      substr (gathered, dest, take) =
+		    substr (data (data_offset + octno), 2, take);
+
+	      remaining = remaining - take;
+	      dest = dest + take;
+	      octno = octno + 1;
         end;
 
+        answer = fixed (gathered, 17);
         position = position + number;
 
         return (answer);
@@ -982,19 +1032,41 @@ crc_update_byte:
 
         declare crc_in		fixed bin (35);
         declare octet		fixed bin (35);
-        declare c			fixed bin (35);
-        declare ix			fixed bin (35);
+        declare crc_bits		bit (35) aligned;
+        declare octet_bits		bit (35) aligned;
+        declare low_bits		bit (8) aligned;
+        declare low_index_bits	bit (9) aligned;
+        declare shifted_bits	bit (35) aligned;
+        declare table_bits		bit (35) aligned;
+        declare result_bits	bit (35) aligned;
+        declare table_index	fixed bin (35);
 
-        c = xor32 (crc_in, octet);
+/*
+   Reflected CRC-32 table update.  CRC values are held as nonnegative
+   32-bit quantities in FIXED BIN(35), whose extra precision keeps the
+   high CRC bit positive.  In the 35-bit representation, the CRC's low
+   octet is positions 28..35 and a logical right shift by eight is formed
+   by moving positions 4..27 to positions 12..35 and zeroing the high bits.
+*/
 
-        do ix = 1 to 8;
-	      if mod (c, 2) = 1 then
-		    c = xor32 (floor (c / 2), 3988292384);
-	      else
-		    c = floor (c / 2);
-        end;
+        crc_bits = bit (fixed (crc_in, 35), 35);
+        octet_bits = bit (fixed (octet, 35), 35);
 
-        return (c);
+        low_bits =
+	  (substr (crc_bits, 28, 8) | substr (octet_bits, 28, 8))
+	  & ^(substr (crc_bits, 28, 8) & substr (octet_bits, 28, 8));
+
+        low_index_bits = "000000000"b;
+        substr (low_index_bits, 2, 8) = low_bits;
+        table_index = fixed (low_index_bits, 17) + 1;
+
+        shifted_bits = "00000000000000000000000000000000000"b;
+        substr (shifted_bits, 12, 24) = substr (crc_bits, 4, 24);
+        table_bits = bit (fixed (crc_table (table_index), 35), 35);
+        result_bits = (shifted_bits | table_bits)
+	  & ^(shifted_bits & table_bits);
+
+        return (fixed (result_bits, 35));
 
         end crc_update_byte;
 
