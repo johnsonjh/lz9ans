@@ -12,6 +12,15 @@
 
 ---
 
+**LZ9ANS** is a **9‑bit**
+[**LZ77**](https://en.wikipedia.org/wiki/LZ77_and_LZ78) +
+[**tANS**](https://en.wikipedia.org/wiki/Asymmetric_numeral_systems) codec
+designed to efficiently compress **9‑bit** mainframe input data (*e.g.*,
+**Multics**, **OS2200**) to standard **8‑bit** portable output streams in
+hardware and software.
+
+---
+
 <!-- toc -->
 
 - [Overview](#overview)
@@ -32,18 +41,11 @@
 
 ## Overview
 
-**LZ9ANS** is a **9‑bit**
-[**LZ77**](https://en.wikipedia.org/wiki/LZ77_and_LZ78) +
-[**tANS**](https://en.wikipedia.org/wiki/Asymmetric_numeral_systems) codec
-designed to efficiently compress **9‑bit** mainframe input data (*e.g.*,
-**Multics**, **OS2200**) to standard **8‑bit** portable output streams in
-hardware and software.
-
-It features two window sizes (32&nbsp;KiB and 64&nbsp;KiB), deterministic
-runtime memory usage (with one thread, compressing in 663&nbsp;KiB or
-855&nbsp;KiB, and decompressing in 209&nbsp;KiB or 273&nbsp;KiB), 8‑bit data
-compatibility, word‑aligned offset optimizations for data with 36‑bit
-boundaries, and fast decompression speeds.
+**LZ9ANS*(* features two window sizes (32&nbsp;KiB and 64&nbsp;KiB),
+deterministic runtime memory usage (with one thread, compressing in
+663&nbsp;KiB or 855&nbsp;KiB, and decompressing in 209&nbsp;KiB or
+273&nbsp;KiB), 8‑bit data compatibility, word‑aligned offset optimizations for
+data with 36‑bit boundaries, and fast decompression speeds.
 
 **LZ9ANS** uses a custom table‑based asymmetric numeral system (tANS)
 implementation.  Its state transitions and decoding‑table organization follow
