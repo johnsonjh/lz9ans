@@ -1189,7 +1189,6 @@ crc_block:
         declare crc_out		bit (32) aligned;
         declare crc			bit (32) aligned;
         declare ix			fixed bin (35);
-        declare jx			fixed bin (35);
         declare at			fixed bin (35);
         declare bits_used		fixed bin (35);
         declare octet_pos		fixed bin (35);
@@ -1237,10 +1236,15 @@ crc_block:
 	      if at >= window_n then
 		    at = at - window_n;
 
-	      do jx = 1 to 9;
-		    crc_alm_octets (jx) =
-		        substr (packed_bits, (jx - 1) * 8 + 1, 8);
-	      end;
+	      crc_alm_octets (1) = substr (packed_bits, 1, 8);
+	      crc_alm_octets (2) = substr (packed_bits, 9, 8);
+	      crc_alm_octets (3) = substr (packed_bits, 17, 8);
+	      crc_alm_octets (4) = substr (packed_bits, 25, 8);
+	      crc_alm_octets (5) = substr (packed_bits, 33, 8);
+	      crc_alm_octets (6) = substr (packed_bits, 41, 8);
+	      crc_alm_octets (7) = substr (packed_bits, 49, 8);
+	      crc_alm_octets (8) = substr (packed_bits, 57, 8);
+	      crc_alm_octets (9) = substr (packed_bits, 65, 8);
 
 	      if ^crc_update_octets (crc, addr (crc_alm_octets), 9) then
 		    return ("0"b);
