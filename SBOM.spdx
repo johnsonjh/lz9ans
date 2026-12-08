@@ -2,17 +2,17 @@ SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
 SPDXID: SPDXRef-DOCUMENT
 DocumentName: lz9ans
-DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-5b6b2269-2981-498e-8e7b-1bcccb78acbb
+DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-b6066ca8-e00c-421e-9d19-09d794793ab8
 Creator: Person: DPS8M Development Team (build automation)
 Creator: Organization: DPS8M Development Team (https://gitlab.com/johnsonjh/lz9ans)
 Creator: Tool: reuse-6.3.0
-Created: 2026-12-08T14:12:03Z
+Created: 2026-12-08T15:27:39Z
 CreatorComment: <text>This document was created automatically using available reuse information consistent with REUSE.</text>
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-dc3b1886858c21a0406712941b31ddfa
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-63537467dfc998a66589a439d547ea19
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-6a3e35b811973e979e4421f6e84d0cec
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-66595ce444c6ac3ff2b177ef8b805f78
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-141eb7924e9003b557c13f00f30380bf
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-cc72f23defd5bc3cc58ba49cf0b2d8b3
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-3c89a4623daecc278a33dad59f12e926
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-df317f85adcbc9516af12042e8302d8a
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-efee73b9805a221fa33f6a01a02db9e9
@@ -22,9 +22,9 @@ Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-5c079c471109b1029d9e50f52f65008
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-bf92554b39fda705b070efd2b67cedce
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-dc2cf9bbdc87477639ff7a6447ef1e80
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-86d6bd335809114c492d4d16cb0d04a5
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-007b63a72b4670f9ae55a98dee20268e
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-7710064773526b069b2fd3eae3250448
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-6e2937bb9bc0b28029cc9717c85f7628
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-d1b9748a1d3368b3ead646d1d56f9c61
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-32c2a6afaed937b897085e0344d15947
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-97c042d3ade52e8f0fc3a45b3b627395
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-cefe1eac4787a45802ded69d104348a2
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-496ae755578c76213ed7bb3bb1b547ec
@@ -100,8 +100,8 @@ FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.d
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./README.md
-SPDXID: SPDXRef-141eb7924e9003b557c13f00f30380bf
-FileChecksum: SHA1: 0bf02d77d484932aff958bef3c27fef1253b1f74
+SPDXID: SPDXRef-cc72f23defd5bc3cc58ba49cf0b2d8b3
+FileChecksum: SHA1: 9a24218ff04bc0eafeef099dd2313afecd1f1cf6
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
@@ -181,8 +181,8 @@ FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson - johnsonjh.
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./multics/Makefile
-SPDXID: SPDXRef-007b63a72b4670f9ae55a98dee20268e
-FileChecksum: SHA1: 1f616d791972c00713f271affb43c779f5399930
+SPDXID: SPDXRef-7710064773526b069b2fd3eae3250448
+FileChecksum: SHA1: 0411c2cdcc0d47b612a6e9f05c159cf882eb7365
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
@@ -197,8 +197,8 @@ FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.d
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./multics/lz9ans_.pl1
-SPDXID: SPDXRef-d1b9748a1d3368b3ead646d1d56f9c61
-FileChecksum: SHA1: 1117bdd71d124a6848f2bae4af1348daa506626a
+SPDXID: SPDXRef-32c2a6afaed937b897085e0344d15947
+FileChecksum: SHA1: 33a3b22ee71dd8cee998f92c023642736e36357f
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
