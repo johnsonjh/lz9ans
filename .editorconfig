@@ -54,3 +54,30 @@ indent_size = unset
 indent_style = unset
 insert_final_newline = unset
 trim_trailing_whitespace = unset
+
+#############################################################################
+
+[multics/Makefile]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+max_line_length = 78
+trim_trailing_whitespace = true
+
+#############################################################################
+
+[multics/*.{alm,bind}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+max_line_length = 78
+trim_trailing_whitespace = true
+
+#############################################################################
+
+[multics/*.{pl1,alm,bind}]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+max_line_length = 122
+trim_trailing_whitespace = true
