@@ -17,7 +17,7 @@
 [**tANS**](https://en.wikipedia.org/wiki/Asymmetric_numeral_systems) codec
 designed to efficiently compress **9‑bit** mainframe input data (*e.g.*,
 **Multics**, **OS2200**) to standard **8‑bit** portable output streams in
-hardware and software.
+hardware and&nbsp;software.
 
 ---
 
@@ -45,22 +45,22 @@ The **LZ9ANS** codec features two window sizes (32&nbsp;KiB and 64&nbsp;KiB),
 deterministic runtime memory usage (with one thread, compressing in
 663&nbsp;KiB or 855&nbsp;KiB, and decompressing in 209&nbsp;KiB or
 273&nbsp;KiB), 8‑bit data compatibility, word‑aligned offset optimizations for
-data with 36‑bit boundaries, and fast decompression speeds.
+data with 36‑bit boundaries, and fast decompression&nbsp;speeds.
 
 **LZ9ANS** uses a custom table‑based asymmetric numeral system (tANS)
 implementation.  Its state transitions and decoding‑table organization follow
 the same general approach used by **Finite State Entropy** (FSE), but its
 descriptor encoding, table conventions, and output bitstream representation are
 original and specific to **LZ9ANS**, with frequency normalization based on
-K.&nbsp;Szewczyk’s Linear KL‑Optimal method.
+K.&nbsp;Szewczyk’s Linear KL‑Optimal&nbsp;method.
 
 The algorithm may be tuned to favor saving time or space, with the ANSI C89
 reference implementation offering nine different compression profiles: four
-*fast*, four *tight*, and one *maximum*.
+*fast*, four *tight*, and one&nbsp;*maximum*.
 
 **LZ9ANS** is capable of highly parallel compression and modestly parallel
 decompression, with the reference implementation providing single‑threaded and
-multi‑threaded encoder and decoder variants.
+multi‑threaded encoder and decoder&nbsp;variants.
 
 The overall codec architecture was deliberately engineered with both
 performance and hardware friendliness in mind, sometimes to the detriment of
@@ -68,13 +68,14 @@ compression ratio: memory usage is deterministic, all per‑block lengths and
 storage requirements are explicitly bounded (symbols per block, payload and
 descriptor sizes, and window sizes), ANS state is reset independently for each
 block, decode tables change only through explicit descriptors, `LIT` symbol
-decoding is independent of history and previously emitted output, etc.
+decoding is independent of history and previously
+emitted&nbsp;output,&nbsp;etc.
 
 These intentional design choices provide a predictable resource envelope and
 explicit block‑level control, making **LZ9ANS** well suited to efficient
 hardware implementations in ASIC and FPGA environments.  Achieving high
 throughput will still require careful handling of the sequential dependencies
-in entropy decoding and LZ match processing.
+in entropy decoding and LZ match&nbsp;processing.
 
 ## Specification
 
@@ -84,10 +85,10 @@ in entropy decoding and LZ match processing.
   [GitLab](https://gitlab.com/johnsonjh/lz9ans/-/raw/master/docs/lz9ans_wp/lz9ans_wp.pdf?inline=true),
   [GitHub](https://raw.githubusercontent.com/johnsonjh/lz9ans/master/docs/lz9ans_wp/lz9ans_wp.pdf)),
   details the codec design, with a focus on the features that are most valuable
-  when developing independent, compatible production implementations.
+  when developing independent, compatible production&nbsp;implementations.
 
-* See the [`docs/FORMAT.md`](docs/FORMAT.md) document for the complete
-  specification.
+* See the [`docs/FORMAT.md`](docs/FORMAT.md) document for the
+  complete&nbsp;specification.
 
 ## Building
 
@@ -97,23 +98,23 @@ in entropy decoding and LZ match processing.
 **Make**) to build on essentially any UNIX‑like platform.  It is **highly**
 **recommended** to use **GNU GCC**, **LLVM Clang**, or the **Microsoft Visual**
 **Studio C/C++ compiler** for the best overall experience and performance, but
-any C89‑conforming compiler should suffice.
+any C89‑conforming compiler should&nbsp;suffice.
 
 * When building the default target with `make`, a multithreaded build (using
   POSIX threads) is tried first, and if that fails, a non‑threaded build is
-  attempted.  To build a native binary, just run `make` (or `gmake`):
+  attempted.  To build a native binary, just run `make` (or&nbsp;`gmake`):
 
   ```sh
   make
   ```
 
-  * To explicitly build **without** threads:
+  * To explicitly build **without**&nbsp;threads:
 
     ```sh
     make lz9ans THREADS="none"
     ```
 
-  * To explicitly build **with** POSIX threads:
+  * To explicitly build **with** POSIX&nbsp;threads:
 
     ```sh
     make lz9ans THREADS="pthreads"
@@ -121,23 +122,23 @@ any C89‑conforming compiler should suffice.
 
 * The `CC` variable can be used to specify a compiler, and various other
   environment variables (*i.e.*, `THREAD_CFLAGS`, `THREAD_LDFLAGS`,
-  `EXTRA_CFLAGS`, `EXTRA_LDFLAGS`) can be set to influence the build, for
-  example:
+  `EXTRA_CFLAGS`, `EXTRA_LDFLAGS`) can be set to influence the build,
+  for&nbsp;example:
 
-  * To build using Oracle Studio C/C++ 12.6 on 64‑bit Solaris 11.4:
+  * To build using Oracle Studio C/C++ 12.6 on 64‑bit Solaris&nbsp;11.4:
 
     ```sh
     env CC="suncc" THREAD_CFLAGS= THREAD_LDFLAGS= EXTRA_CFLAGS="-m64" gmake
     ```
 
-  * To build using IBM XL C/C++ V16.1 on 64‑bit IBM AIX 7.1 TL4 and later:
+  * To build using IBM XL C/C++ V16.1 on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
 
     ```sh
     env OBJECT_MODE="64" THREAD_CFLAGS= THREAD_LDFLAGS= \
         EXTRA_CFLAGS="-q64" CC="xlc_r" gmake
     ```
 
-  * To build using GNU GCC on 64‑bit IBM AIX 7.1 TL4 and later:
+  * To build using GNU GCC on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
 
     ```sh
     env OBJECT_MODE="64" CC="gcc" EXTRA_CFLAGS="-maix64" gmake
@@ -145,16 +146,16 @@ any C89‑conforming compiler should suffice.
 
 * The CRC‑32/ISO‑HDLC hardware acceleration code is *not* strictly
   C89‑conforming.  If it causes you issues when compiling, you should define
-  `LZ9ANS_NO_CRC32_HW` to exclude it.
+  `LZ9ANS_NO_CRC32_HW` to exclude&nbsp;it.
 
 * MS‑DOS (non‑threaded) builds using recent versions of
-  [DJGPP](https://www.delorie.com/djgpp/) *are* supported.
+  [DJGPP](https://www.delorie.com/djgpp/) *are*&nbsp;supported.
 
 * Advanced users should review the [`GNUmakefile`](GNUmakefile) to see all
-  available targets and options.
+  available targets and&nbsp;options.
 
 * *Most users don’t need to do any of this*, and can simply run `make`
-  (or `gmake`) to build **LZ9ANS**.
+  (or `gmake`) to build&nbsp;**LZ9ANS**.
 
 ### Microsoft Windows
 
@@ -162,7 +163,7 @@ any C89‑conforming compiler should suffice.
 
 * To build a “*Winthread*”‑enabled binary for Windows using a recent version of
   the Microsoft Visual Studio C/C++ compiler, from a **Developer Command Prompt
-  for Visual Studio** window, run:
+  for Visual Studio**&nbsp;window,&nbsp;run:
 
   ```sh
   msvcbuild.bat
@@ -171,53 +172,54 @@ any C89‑conforming compiler should suffice.
 #### MinGW‑w64
 
 * To build a “*WinPthread*”‑enabled binary for Windows using a recent version
-  of the GCC MinGW‑w64 compiler (64‑bit and 32‑bit are both supported), run:
+  of the GCC MinGW‑w64 compiler (64‑bit and 32‑bit are
+  both&nbsp;supported),&nbsp;run:
 
   ```sh
   env CC="x86_64-w64-mingw32ucrt-gcc" make
   ```
 
   **NB**: Your MinGW‑w64 compiler may be named differently (*e.g.*,
-  `x86_64-w64-mingw32-gcc`, `i686-w64-mingw32-gcc`).
+  `x86_64‑w64‑mingw32‑gcc`, `i686‑w64‑mingw32‑gcc`).
 
 ### Multics PL/1
 
 An *experimental* [work‑in‑progress decoder](multics/) is available for
 **Multics**, written in Multics&nbsp;PL/1.  It is being developed on
-Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1 compiler.
+Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1&nbsp;compiler.
 
-* To build the experimental Multics PL/1 decoder, run:
+* To build the experimental Multics&nbsp;PL/1&nbsp;decoder,&nbsp;run:
 
   ```
   >sl3p>cc>e>make
   ```
 
-  * Use `>sl3p>cc>e>make profile` to build a `profile`‑enabled build.
-  * The normal build enables optimization (`-ot`) with the symbol table (`-tb`)
+  * Use `>sl3p>cc>e>make profile` to build a `profile`‑enabled&nbsp;build.
+  * The normal build enables optimization (`‑ot`) with the symbol table (`‑tb`)
     generation enabled; it is recommended that release builds disable symbol
-    table generation.
-  * See the [`multics/Makefile`](multics/Makefile) for more information.
+    table&nbsp;generation.
+  * See the [`multics/Makefile`](multics/Makefile) for more&nbsp;information.
 
 ## Contributing
 
 * Do **not** open unsolicited pull requests with large amounts of
-  LLM‑generated code.  These will be immediately rejected.
+  LLM‑generated code.  These will be immediately&nbsp;rejected.
 
 * Usage of AI (artificial intelligence) tools by contributors *is* currently
   permitted, subject to the same terms and conditions as the
   [LLVM AI Tool Use Policy](https://llvm.org/docs/AIToolPolicy.html), but
-  this permission may be withdrawn at any time and without notice.
+  this permission may be withdrawn at any time and without&nbsp;notice.
 
 ## Notes
 
 The author gratefully acknowledges the use of the **REDUCE Computer Algebra
 System**, which was instrumental in the prototyping, design evaluation, and
-early testing phases of this work.
+early testing phases of this&nbsp;work.
 
 ## Code statistics
 
-Code statistics (*table excludes tests*) 📈 generated by
-[`scc`](https://github.com/boyter/scc):
+Code statistics (*table excludes tests*) 📈 generated
+by&nbsp;[`scc`](https://github.com/boyter/scc):
 
 <!-- scc-start -->
 <table id="scc-table">
@@ -373,4 +375,5 @@ Code statistics (*table excludes tests*) 📈 generated by
 
 ## License
 
-**LZ9ANS** is made available under the terms of the [MIT License](LICENSE).
+**LZ9ANS** is made available under the terms of the
+  [MIT&nbsp;License](LICENSE).
