@@ -43,7 +43,7 @@ bound_lz9ans: lz9ans_ lz9ans_crc_ bound_lz9ans.bind
 ##############################################################################
 
 lz9ans: bound_lz9ans
-	an bound_lz9ans lz9ans
+	an bound_lz9ans lz9ans -bf
 
 ##############################################################################
 

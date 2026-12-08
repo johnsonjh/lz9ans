@@ -12,6 +12,7 @@
 
 Objectname: bound_lz9ans;
 Global: delete;
+Addname: lz9ans;
 
 /* ------------------------------------------------------------------------- */
 
