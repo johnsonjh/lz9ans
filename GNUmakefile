@@ -239,6 +239,7 @@ scc: README.md
 		print; system("scc \
 			--count-as-pattern '*.pl1:PL/1:C' \
 			--count-as-pattern '*.alm:ALM:Vim' \
+			--count-as-pattern '*.bind:Bindfile:c' \
 			--exclude-file LICENSE,README.md,README.awk,log.pvs \
 			--exclude-file SBOM.spdx,compile_commands.json,REUSE.toml \
 			--exclude-dir tests,LICENSES,.git,pvsreport,corpus,vectors \
