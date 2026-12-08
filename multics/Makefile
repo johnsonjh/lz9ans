@@ -38,7 +38,7 @@ lz9ans_crc_: lz9ans_crc_.alm
 ##############################################################################
 
 bound_lz9ans: lz9ans_ lz9ans_crc_ bound_lz9ans.bind
-	bind -sm bound_lz9ans.bind lz9ans_ lz9ans_crc_ -bdf bound_lz9ans
+	bd -sm bound_lz9ans.bind lz9ans_ lz9ans_crc_ -bdf bound_lz9ans
 
 ##############################################################################
 
