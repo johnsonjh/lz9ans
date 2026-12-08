@@ -188,7 +188,7 @@ Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1 compiler.
 
 * To build the experimental Multics PL/1 decoder, run:
 
-  ```sh
+  ```
   >sl3p>cc>e>make
   ```
 
@@ -196,7 +196,7 @@ Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1 compiler.
   * The normal build enables optimization (`-ot`) with the symbol table (`-tb`)
     generation enabled; it is recommended that release builds disable symbol
     table generation.
-  * See the [`Makefile`](multics/Makefile) for more information.
+  * See the [`multics/Makefile`](multics/Makefile) for more information.
 
 ## Contributing
 
