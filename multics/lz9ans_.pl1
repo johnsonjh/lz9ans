@@ -884,25 +884,57 @@ emit_block_output:
 
         declare start_index		fixed bin (35);
         declare count		fixed bin (35);
-        declare ix			fixed bin (35);
+        declare remaining		fixed bin (35);
+        declare copy_n		fixed bin (35);
         declare at			fixed bin (35);
+        declare ring_bits_ptr	ptr;
+        declare ring_bits		bit (589824) unaligned based (ring_bits_ptr);
+        declare output_bits	bit (36864) unaligned based (out_chars_ptr);
+
+/*
+   ring_bits overlays 65,536 BIT(9) elements.  output_bits overlays the
+   existing CHAR(4096) buffer (9 * IO_N bits).  Keep these extents synchronized
+   with the ring and output-buffer declarations if either size changes.
+*/
 
         if count <= 0 then
 	      return ("1"b);
 
         at = mod (start_index, window_n) + 1;
+        remaining = count;
+        ring_bits_ptr = addr (ring);
 
-        do ix = 0 to count - 1;
-	      out_used = out_used + 1;
-	      out_symbols (out_used) = ring (at);
+/*
+   Copy contiguous runs of native 9-bit symbols directly between the ring
+   and output buffer.  Each chunk stops at either the physical ring boundary
+   or the remaining output-buffer capacity.  The based overlays describe
+   existing storage; they allocate no additional ring or output buffer.
+*/
+
+        do while (remaining > 0);
+	      copy_n = remaining;
+
+	      if copy_n > window_n - at + 1 then
+		    copy_n = window_n - at + 1;
+
+	      if copy_n > IO_N - out_used then
+		    copy_n = IO_N - out_used;
+
+	      if copy_n <= 0 then
+		    return ("0"b);
+
+	      substr (output_bits, out_used * 9 + 1, copy_n * 9) =
+		    substr (ring_bits, (at - 1) * 9 + 1, copy_n * 9);
+
+	      out_used = out_used + copy_n;
+	      remaining = remaining - copy_n;
+	      at = at + copy_n;
+	      if at > window_n then
+		    at = 1;
 
 	      if out_used = IO_N then
 		    if ^flush_output () then
 			  return ("0"b);
-
-	      at = at + 1;
-	      if at > window_n then
-		    at = 1;
         end;
 
         return ("1"b);
