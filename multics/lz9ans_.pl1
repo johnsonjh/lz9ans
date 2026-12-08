@@ -13,6 +13,11 @@
 /* format: style5 */
 
 /* ------------------------------------------------------------------------- */
+/*
+   This Multics PL/1 source code uses Multics format_pl1 style5 formatting.
+   Set your editor to 10-column tab stops and do not expand tabs to spaces.
+/*
+/* ------------------------------------------------------------------------- */
 
 lz9ans:
         procedure;
