@@ -905,9 +905,11 @@ emit_block_output:
         declare remaining		fixed bin (35);
         declare copy_n		fixed bin (35);
         declare at			fixed bin (35);
-        declare ring_bits_ptr	ptr;
-        declare ring_bits		bit (589824) unaligned based (ring_bits_ptr);
-        declare output_bits	bit (36864) unaligned based (out_chars_ptr);
+        declare ring_bits_ptr		ptr;
+        declare ring_bits		bit (589824) unaligned
+				based (ring_bits_ptr);
+        declare output_bits		bit (36864) unaligned
+				based (out_chars_ptr);
 
 /*
    ring_bits overlays 65,536 BIT(9) elements.  output_bits overlays the
@@ -942,7 +944,7 @@ emit_block_output:
 		    return ("0"b);
 
 	      substr (output_bits, out_used * 9 + 1, copy_n * 9) =
-		    substr (ring_bits, (at - 1) * 9 + 1, copy_n * 9);
+		substr (ring_bits, (at - 1) * 9 + 1, copy_n * 9);
 
 	      out_used = out_used + copy_n;
 	      remaining = remaining - copy_n;
@@ -979,7 +981,7 @@ get_bits:
         declare bit_offset		fixed bin (35);
         declare data_index		fixed bin (35);
         declare source_bits		bit (24) aligned;
-        declare answer_bits	bit (17) aligned;
+        declare answer_bits		bit (17) aligned;
         declare answer		fixed bin (35);
 
         answer = 0;
@@ -1220,8 +1222,9 @@ crc_block:
    The overlay adds no second ring buffer and assumes no PL/I storage offset.
 */
 
-        declare ring_bits_ptr	ptr;
-        declare ring_bits		bit (589824) unaligned based (ring_bits_ptr);
+        declare ring_bits_ptr		ptr;
+        declare ring_bits		bit (589824) unaligned
+				based (ring_bits_ptr);
 
         if count < 0 | count > window_n then
 	      return ("0"b);
@@ -1245,9 +1248,9 @@ crc_block:
 		    do;
 		    first_bits = (window_n - at) * 9;
 		    substr (packed_bits, 1, first_bits) =
-			  substr (ring_bits, at * 9 + 1, first_bits);
+		        substr (ring_bits, at * 9 + 1, first_bits);
 		    substr (packed_bits, first_bits + 1, 72 - first_bits) =
-			  substr (ring_bits, 1, 72 - first_bits);
+		        substr (ring_bits, 1, 72 - first_bits);
 		    end;
 
 	      at = at + 8;
@@ -2174,11 +2177,28 @@ copy_match:
         declare copied_n		fixed bin (35);
         declare src_index		fixed bin (35);
         declare dst_index		fixed bin (35);
-        declare ring_bits_ptr	ptr;
-        declare ring_bits	bit (589824) unaligned based (ring_bits_ptr);
+        declare ring_bits_ptr		ptr;
+        declare ring_bits		bit (589824) unaligned
+				based (ring_bits_ptr);
+        declare produced_bits		bit (35) aligned;
 
-        src_base = mod (produced - d, window_n);
-        dst_base = mod (produced, window_n);
+/*
+   The caller has already checked 1 <= D <= MIN (PRODUCED, WINDOW_N).
+   WINDOW_N is always 32K or 64K, so its modulus is the corresponding low
+   15 or 16 bits.  Derive the destination once, then obtain the source by
+   subtracting D and applying one wrap.
+*/
+
+        produced_bits = bit (fixed (produced, 35), 35);
+
+        if window_n = WINDOW_64 then
+	      dst_base = fixed (substr (produced_bits, 20, 16), 17);
+        else
+	      dst_base = fixed (substr (produced_bits, 21, 15), 17);
+
+        src_base = dst_base - d;
+        if src_base < 0 then
+	      src_base = src_base + window_n;
 
         if d = 1 then
 	      do;
@@ -2216,7 +2236,7 @@ copy_match:
 			  copy_n = window_n - dst_index;
 
 		    substr (ring_bits, dst_index * 9 + 1, copy_n * 9) =
-			  substr (ring_bits, src_index * 9 + 1, copy_n * 9);
+		        substr (ring_bits, src_index * 9 + 1, copy_n * 9);
 
 		    copied_n = copied_n + copy_n;
 		    src_index = src_index + copy_n;
