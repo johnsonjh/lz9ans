@@ -31,6 +31,11 @@ lz9ans:
         declare iox_$close		entry (ptr, fixed bin (35));
         declare iox_$detach_iocb	entry (ptr, fixed bin (35));
         declare com_err_		entry options (variable);
+        declare lz9ans_crc_$update_v1	entry (bit (32) aligned,
+				bit (32) aligned, bit (8) aligned,
+				fixed bin (35) aligned,
+				fixed bin (35) aligned,
+				fixed bin (35) aligned);
         declare error_table_$end_of_info
 				fixed bin (35) external;
         declare error_table_$short_record
@@ -413,22 +418,19 @@ decode_frame:
         declare frequencies		(512) fixed bin (35);
         declare spread		(1024) fixed bin (35);
         declare crc_table		(256) bit (32) aligned;
-/*
-   Keep the 2,048-entry lookup table in static storage rather than the
-   automatic work area.  PL/I 33f limits automatic storage to 60,000 words;
-   this table alone requires 2,048 words.  decode_frame rebuilds every
-   entry before any call to floor_log2, so no static initial value is needed.
-*/
-        declare log2_table	(2048) fixed bin (35) int static;
-/* Fixed powers used by build_table for its bounded 0..10 exponent. */
-        declare ans_pow2	(0:10) fixed bin (35) int static options (constant)
-				init (1, 2, 4, 8, 16, 32, 64, 128, 256, 512,
-				1024);
+        declare crc_alm_octets	(9) bit (8) aligned;
+        declare log2_table		(2048) fixed bin (35) int static;
+        declare ans_pow2		(0:10) fixed bin (35) int static
+				options (constant)
+				init (1, 2, 4, 8, 16, 32, 64, 128, 256,
+				512, 1024);
         declare crc_entry		bit (32) aligned;
-        declare CRC_POLY		bit (32) aligned int static options (constant)
-				init ("11101101101110001000001100100000"b);
-        declare CRC_XOR		bit (4) aligned int static options (constant)
-				init ("0110"b);
+        declare CRC_POLY		bit (32) aligned int static
+				options (constant)
+				init (
+				"11101101101110001000001100100000"b);
+        declare CRC_XOR		bit (4) aligned int static
+				options (constant) init ("0110"b);
         declare counter		fixed bin (35);
         declare log_count		fixed bin (35);
         declare base_value		fixed bin (35);
@@ -494,21 +496,14 @@ decode_frame:
         table_valid (4) = "0"b;
         table_valid (5) = "1"b;
 
-/*
-   Build the reflected CRC-32 table once per decoder invocation.  This
-   follows the native Multics PL/I bit-string technique used by the gzip
-   utility: BOOL with the XOR truth table performs the polynomial steps
-   without arithmetic division or modulo.  CRC values remain canonical
-   reflected CRC-32 values, and packed-9 input is unchanged.
-*/
-
         do i = 0 to 255;
 	      crc_entry = (32)"0"b;
 	      substr (crc_entry, 25, 8) = substr (unspec (i), 29, 8);
 
 	      do j = 1 to 8;
 		    if substr (crc_entry, 32, 1) = "1"b then
-			  crc_entry = bool ("0"b || substr (crc_entry, 1, 31),
+			  crc_entry =
+			      bool ("0"b || substr (crc_entry, 1, 31),
 			      CRC_POLY, CRC_XOR);
 		    else
 			  crc_entry = "0"b || substr (crc_entry, 1, 31);
@@ -585,16 +580,13 @@ decode_frame:
 	      return;
 
         frame_crc = (32)"0"b;
-        substr (frame_crc, 25, 8) =
-	  substr (header (header_length - 3), 2, 8);
-        substr (frame_crc, 17, 8) =
-	  substr (header (header_length - 2), 2, 8);
-        substr (frame_crc, 9, 8) =
-	  substr (header (header_length - 1), 2, 8);
-        substr (frame_crc, 1, 8) =
-	  substr (header (header_length), 2, 8);
+        substr (frame_crc, 25, 8) = substr (header (header_length - 3), 2, 8);
+        substr (frame_crc, 17, 8) = substr (header (header_length - 2), 2, 8);
+        substr (frame_crc, 9, 8) = substr (header (header_length - 1), 2, 8);
+        substr (frame_crc, 1, 8) = substr (header (header_length), 2, 8);
 
-        calculated_crc = crc_array (addr (header), header_length - 4);
+        if ^crc_array (addr (header), header_length - 4, calculated_crc) then
+	      return;
 
         if calculated_crc ^= frame_crc then
 	      return;
@@ -929,15 +921,15 @@ get_bits:
         declare position		fixed bin (35);
         declare number		fixed bin (35);
         declare direction		fixed bin (35);
-        declare data			(81920) bit (9) unaligned
+        declare data		(81920) bit (9) unaligned
 				based (data_ptr);
-        declare start			fixed bin (35);
+        declare start		fixed bin (35);
         declare start_bits		bit (35) aligned;
-        declare octno			fixed bin (35);
+        declare octno		fixed bin (35);
         declare bit_offset		fixed bin (35);
         declare data_index		fixed bin (35);
         declare source_bits		bit (24) aligned;
-        declare answer			fixed bin (35);
+        declare answer		fixed bin (35);
 
         answer = 0;
 
@@ -956,7 +948,8 @@ get_bits:
 /*
    Convert the absolute bit position to an octet index and an intra-octet
    offset by taking the corresponding fields from its binary representation.
-   This avoids the general FLOOR(start / 8) and MOD(start, 8) operations.
+
+   This avoids general FLOOR(start / 8) and MOD(start, 8) operations.
 
    Compressed octets occupy bits 2..9 of each native 9-bit input character.
    A request contained within one octet is extracted directly from that
@@ -977,24 +970,25 @@ get_bits:
         data_index = data_offset + octno;
 
         if bit_offset + number <= 8 then
-	      answer = fixed (substr (data (data_index),
-		  bit_offset + 2, number), 17);
+	      answer =
+		fixed (substr (data (data_index), bit_offset + 2, number),
+		17);
         else
 	      do;
 
 	      if bit_offset + number > 16 then
 		    source_bits =
-			  substr (data (data_index), 2, 8) ||
-			  substr (data (data_index + 1), 2, 8) ||
-			  substr (data (data_index + 2), 2, 8);
+		        substr (data (data_index), 2, 8)
+		        || substr (data (data_index + 1), 2, 8)
+		        || substr (data (data_index + 2), 2, 8);
 	      else
 		    source_bits =
-			  substr (data (data_index), 2, 8) ||
-			  substr (data (data_index + 1), 2, 8) ||
-			  "00000000"b;
+		        substr (data (data_index), 2, 8)
+		        || substr (data (data_index + 1), 2, 8)
+		        || "00000000"b;
 
-	      answer = fixed (substr (source_bits, bit_offset + 1, number),
-		  17);
+	      answer =
+		fixed (substr (source_bits, bit_offset + 1, number), 17);
 	      end;
 
         position = position + number;
@@ -1068,73 +1062,100 @@ floor_log2:
 
 /* ------------------------------------------------------------------------- */
 
-crc_update_byte:
-        procedure (crc_in, octet_bits) returns (bit (32));
+crc_update_octets:
+        procedure (crc_state, octets_ptr, octet_count) returns (bit (1));
 
-        declare crc_in		bit (32) aligned;
-        declare octet_bits	bit (8) aligned;
-        declare index_bits	bit (8) aligned;
-        declare shifted_bits	bit (32) aligned;
-        declare result_bits	bit (32) aligned;
-        declare table_index	fixed bin (35);
+        declare crc_state		bit (32) aligned;
+        declare octets_ptr		ptr;
+        declare octet_count		fixed bin (35) aligned;
+        declare octet_data		(9) bit (8) aligned based (octets_ptr);
+        declare saved_crc		bit (32) aligned;
+        declare alm_scratch		fixed bin (35) aligned;
+        declare alm_status		fixed bin (35) aligned;
 
-/*
-   Reflected CRC-32 table update.  The accumulator remains BIT(32) from
-   initialization through final complement; it is never converted to an
-   arithmetic FIXED BIN value.  The octet is passed as an eight-bit string,
-   so the update path requires no numeric conversion.  This follows the
-   BOOL/XOR technique used by the Multics gzip implementation.
-*/
+        if octet_count < 0 | octet_count > 9 then
+	      return ("0"b);
 
-        index_bits = bool (substr (crc_in, 25, 8), octet_bits, CRC_XOR);
-        table_index = fixed (index_bits, 9) + 1;
+        if octet_count = 0 then
+	      return ("1"b);
 
-        shifted_bits = (8)"0"b || substr (crc_in, 1, 24);
-        result_bits = bool (crc_table (table_index), shifted_bits, CRC_XOR);
+        saved_crc = crc_state;
+        alm_scratch = 0;
+        alm_status = -1;
 
-        return (result_bits);
+        call lz9ans_crc_$update_v1 (crc_state, crc_table (1), octet_data (1),
+	  octet_count, alm_scratch, alm_status);
 
-        end crc_update_byte;
+        if alm_status ^= 0 then
+	      do;
+	      crc_state = saved_crc;
+	      return ("0"b);
+	      end;
+
+        return ("1"b);
+
+        end crc_update_octets;
 
 /* ------------------------------------------------------------------------- */
 
 crc_array:
-        procedure (data_ptr, count) returns (bit (32));
+        procedure (data_ptr, count, crc_out) returns (bit (1));
 
         declare data_ptr		ptr;
         declare count		fixed bin (35);
+        declare crc_out		bit (32) aligned;
         declare data		(81920) bit (9) unaligned
-				 based (data_ptr);
+				based (data_ptr);
         declare crc			bit (32) aligned;
-        declare octet_bits	bit (8) aligned;
         declare ix			fixed bin (35);
+        declare jx			fixed bin (35);
+        declare batch_count		fixed bin (35) aligned;
+
+        if count < 0 | count > 81920 then
+	      return ("0"b);
 
         crc = (32)"1"b;
+        ix = 1;
 
-        do ix = 1 to count;
-	      octet_bits = substr (data (ix), 2, 8);
-	      crc = crc_update_byte (crc, octet_bits);
+        do while (ix <= count);
+	      batch_count = min (9, count - ix + 1);
+
+	      do jx = 1 to batch_count;
+		    crc_alm_octets (jx) = substr (data (ix + jx - 1), 2, 8);
+	      end;
+
+	      if ^crc_update_octets (crc, addr (crc_alm_octets), batch_count)
+		then
+		    return ("0"b);
+
+	      ix = ix + batch_count;
         end;
 
-        return (bool (crc, (32)"1"b, CRC_XOR));
+        crc_out = bool (crc, (32)"1"b, CRC_XOR);
+
+        return ("1"b);
 
         end crc_array;
 
 /* ------------------------------------------------------------------------- */
 
 crc_block:
-        procedure (start_index, count) returns (bit (32));
+        procedure (start_index, count, crc_out) returns (bit (1));
 
-        declare start_index	fixed bin (35);
+        declare start_index		fixed bin (35);
         declare count		fixed bin (35);
+        declare crc_out		bit (32) aligned;
         declare crc			bit (32) aligned;
         declare ix			fixed bin (35);
         declare jx			fixed bin (35);
         declare at			fixed bin (35);
         declare bits_used		fixed bin (35);
         declare octet_pos		fixed bin (35);
-        declare packed_bits	bit (72) aligned;
-        declare packed_octet	bit (8) aligned;
+        declare packed_bits		bit (72) aligned;
+        declare octet_count		fixed bin (35) aligned;
+
+        if count < 0 | count > window_n then
+	      return ("0"b);
 
         crc = (32)"1"b;
         ix = 0;
@@ -1152,7 +1173,7 @@ crc_block:
 
 	      do jx = 1 to 8;
 		    substr (packed_bits, (jx - 1) * 9 + 1, 9) =
-			ring (at + 1);
+		        ring (at + 1);
 
 		    at = at + 1;
 		    if at = window_n then
@@ -1160,9 +1181,12 @@ crc_block:
 	      end;
 
 	      do jx = 1 to 9;
-		    packed_octet = substr (packed_bits, (jx - 1) * 8 + 1, 8);
-		    crc = crc_update_byte (crc, packed_octet);
+		    crc_alm_octets (jx) =
+		        substr (packed_bits, (jx - 1) * 8 + 1, 8);
 	      end;
+
+	      if ^crc_update_octets (crc, addr (crc_alm_octets), 9) then
+		    return ("0"b);
 
 	      ix = ix + 8;
         end;
@@ -1186,24 +1210,32 @@ crc_block:
 	      end;
 
 	      octet_pos = 1;
+	      octet_count = 0;
 
 	      do while (bits_used >= 8);
-		    packed_octet = substr (packed_bits, octet_pos, 8);
-		    crc = crc_update_byte (crc, packed_octet);
+		    octet_count = octet_count + 1;
+		    crc_alm_octets (octet_count) =
+		        substr (packed_bits, octet_pos, 8);
 		    octet_pos = octet_pos + 8;
 		    bits_used = bits_used - 8;
 	      end;
 
 	      if bits_used > 0 then
 		    do;
-		    packed_octet = (8)"0"b;
-		    substr (packed_octet, 1, bits_used) =
-			  substr (packed_bits, octet_pos, bits_used);
-		    crc = crc_update_byte (crc, packed_octet);
+		    octet_count = octet_count + 1;
+		    crc_alm_octets (octet_count) = (8)"0"b;
+		    substr (crc_alm_octets (octet_count), 1, bits_used) =
+		        substr (packed_bits, octet_pos, bits_used);
 		    end;
+
+	      if ^crc_update_octets (crc, addr (crc_alm_octets), octet_count)
+		then
+		    return ("0"b);
 	      end;
 
-        return (bool (crc, (32)"1"b, CRC_XOR));
+        crc_out = bool (crc, (32)"1"b, CRC_XOR);
+
+        return ("1"b);
 
         end crc_block;
 
@@ -1221,7 +1253,7 @@ build_table:
         declare count_value		fixed bin (35);
         declare log_value		fixed bin (35);
         declare ebase		fixed bin (35);
-        declare state_span	fixed bin (35);
+        declare state_span		fixed bin (35);
         pos = 0;
 
         cumulative = 0;
@@ -2125,10 +2157,10 @@ copy_match:
 			  ring (dst_index + 1) = ring (src_index + 1);
 			  src_index = src_index + 1;
 			  if src_index = window_n then
-				 src_index = 0;
+				src_index = 0;
 			  dst_index = dst_index + 1;
 			  if dst_index = window_n then
-				 dst_index = 0;
+				dst_index = 0;
 		    end;
 
 		    copied_n = copied_n + copy_n;
@@ -2192,7 +2224,7 @@ decode_block:
         declare stored_value		fixed bin (35);
         declare lit_mode_empty	bit (1) aligned;
         declare crc_result		bit (32) aligned;
-        declare crc_byte_word	bit (9) aligned;
+        declare crc_byte_word		bit (9) aligned;
 
         fail_stage = "block prefix";
         fail_stream = 0;
@@ -2283,8 +2315,10 @@ decode_block:
 
 	      block_start = produced - n;
 	      fail_stage = "STORED CRC";
-	      crc_result = crc_block (block_start, n);
 	      fail_expected_crc = fixed (block_crc, 35);
+	      fail_actual_crc = -1;
+	      if ^crc_block (block_start, n, crc_result) then
+		    return ("0"b);
 	      fail_actual_crc = fixed (crc_result, 35);
 
 	      if crc_result ^= block_crc then
@@ -2563,8 +2597,10 @@ decode_block:
 
         block_start = produced - n;
         fail_stage = "LZ block CRC";
-        crc_result = crc_block (block_start, n);
         fail_expected_crc = fixed (block_crc, 35);
+        fail_actual_crc = -1;
+        if ^crc_block (block_start, n, crc_result) then
+	      return ("0"b);
         fail_actual_crc = fixed (crc_result, 35);
 
         if crc_result ^= block_crc then
@@ -2654,7 +2690,7 @@ decode_end:
         declare value_len		fixed bin (35);
         declare slot		fixed bin (35);
         declare expected		bit (32) aligned;
-        declare crc_byte_word	bit (9) aligned;
+        declare crc_byte_word		bit (9) aligned;
         declare got			fixed bin (35);
         declare trunc_bits		fixed bin (35);
         declare final_slot		fixed bin (35);
@@ -2701,10 +2737,11 @@ decode_end:
 
 	      crc_byte_word = bit (fixed (got, 9), 9);
 	      substr (expected, 25 - 8 * (i - 1), 8) =
-		    substr (crc_byte_word, 2, 8);
+		substr (crc_byte_word, 2, 8);
         end;
 
-        calculated_crc = crc_array (addr (end_record), len + 3);
+        if ^crc_array (addr (end_record), len + 3, calculated_crc) then
+	      return ("0"b);
 
         if calculated_crc ^= expected then
 	      return ("0"b);

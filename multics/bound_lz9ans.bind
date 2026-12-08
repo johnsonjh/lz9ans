@@ -1,0 +1,6 @@
+Objectname: bound_lz9ans;
+Global: delete;
+
+Order: lz9ans_, lz9ans_crc_;
+objectname: lz9ans_;
+retain: lz9ans;

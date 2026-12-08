@@ -1,0 +1,54 @@
+##############################################################################
+# LZ9ANS - Makefile - Multics decoder
+# Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+# Copyright (c) 2025-2026 The DPS8M Development Team
+# SPDX-License-Identifier: MIT
+# scspell-id: 4139fa02-f2e3-11f1-b626-80ee73e9b8e7
+##############################################################################
+
+all: lz9ans
+
+##############################################################################
+
+lz9ans_: lz9ans_.pl1
+	pl1 -ls -ot lz9ans_
+
+##############################################################################
+
+lz9ans_crc_: lz9ans_crc_.alm
+	alm -ls lz9ans_crc_
+
+##############################################################################
+
+bound_lz9ans: lz9ans_ lz9ans_crc_ bound_lz9ans.bind
+	bind -sm bound_lz9ans.bind lz9ans_ lz9ans_crc_ -bdf bound_lz9ans
+
+##############################################################################
+
+lz9ans: bound_lz9ans
+	an bound_lz9ans lz9ans
+
+##############################################################################
+
+clean:
+	dl lz9ans bound_lz9ans lz9ans_crc_ lz9ans_ *.list
+
+##############################################################################
+# Local Variables:
+# mode: makefile
+# indent-tabs-mode: t
+# tab-width: 4
+# whitespace-style: (tabs tab-mark)
+# whitespace-display-mappings: ((tab-mark 9 [45] [45]))
+# fill-column: 78
+# eval: (setq-local whitespace-display-mappings
+#                   '((tab-mark 9
+#                               [45 45 62]
+#                               [45 45 62])))
+# eval: (whitespace-mode 1)
+# eval: (setq-local display-fill-column-indicator-column 78)
+# eval: (display-fill-column-indicator-mode 1)
+# End:
+##############################################################################
+# vim: set ft=make ts=4 ai noexpandtab list listchars=tab\:\>\- cc=78 :
+##############################################################################

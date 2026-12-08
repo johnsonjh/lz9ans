@@ -1,0 +1,61 @@
+        name    lz9ans_crc_
+        entry   update_v1
+        even
+
+update_v1:
+        epp1    ap|2,*          " CRC accumulator
+        epp2    ap|4,*          " CRC table base
+        epp3    ap|6,*          " canonical octet array base
+
+        szn     ap|8,*          " reject a negative count
+        tmi     invalid
+        lda     ap|8,*
+        sba     nine            " count - 9
+        tmi     valid_count     " count is 0..8
+        tze     valid_count     " count is exactly 9
+        tra     invalid         " count is greater than 9
+
+valid_count:
+        szn     ap|8,*
+        tze     success         " zero count: no-op
+        lxl6    ap|8,*          " remaining octets
+        lxl7    zero            " current octet offset = 0
+
+crc_loop:
+        lda     pr1|0           " load BIT(32) CRC, left justified
+        arl     4               " right-justify the 32-bit CRC
+        sta     ap|10,*         " save CRC low byte in scratch
+
+        lda     pr3|0,x7        " load aligned BIT(8) octet
+        arl     28              " right-justify the octet
+        era     ap|10,*         " XOR, low byte is the table index
+        ana     byte_mask       " isolate the low eight-bit table index
+        sta     ap|10,*
+        lxl0    ap|10,*         " table index, 0..255
+
+        lda     pr1|0           " reload original CRC
+        arl     12              " shift out low CRC byte and 4 pad bits
+        als     4               " left-align CRC >> 8, clear low 4 pad bits
+        era     pr2|0,x0        " XOR with CRC table entry
+        sta     pr1|0           " store BIT(32) with zero low pad bits
+
+        adlx7   ix_one          " next octet word
+        sblx6   ix_one          " one fewer octets
+        tnz     crc_loop
+
+success:
+        stz     ap|12,*         " status = 0
+        short_return
+
+invalid:
+        lda     one
+        sta     ap|12,*         " status = 1, CRC remains unchanged
+        short_return
+
+zero:   dec     0
+one:    dec     1
+nine:   dec     9
+byte_mask: dec  255
+ix_one: vfd     18/1,18/0       " logical one in the high half for ADLX/SBLX
+
+        end
