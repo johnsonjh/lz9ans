@@ -48,7 +48,8 @@ lz9ans: bound_lz9ans
 ##############################################################################
 
 clean: .FORCE
-	dl lz9ans bound_lz9ans lz9ans_crc_ lz9ans_ *.list -bf -fc
+	dn lz9ans -bf
+	dl bound_lz9ans lz9ans_crc_ lz9ans_ *.list -bf -fc
 
 ##############################################################################
 
