@@ -10,8 +10,10 @@
 
 ##############################################################################
 
+TABLEF=-tb
 LISTCF=-ls
-PFLAGS=$(LISTCF) -tb -ot $(EXTRA_PFLAGS)
+OPTIMF=-ot
+PFLAGS=$(LISTCF) $(TABLEF) $(OPTIMF) $(EXTRA_PFLAGS)
 AFLAGS=$(LISTCF) $(EXTRA_AFLAGS)
 
 ##############################################################################
