@@ -2,17 +2,17 @@ SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
 SPDXID: SPDXRef-DOCUMENT
 DocumentName: lz9ans
-DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-d7e2cef2-54f8-41ae-9672-beb093833e72
+DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-4495134c-ad14-4643-9b35-d26f2cbbd3bb
 Creator: Person: DPS8M Development Team (build automation)
 Creator: Organization: DPS8M Development Team (https://gitlab.com/johnsonjh/lz9ans)
 Creator: Tool: reuse-6.3.0
-Created: 2026-12-08T15:36:12Z
+Created: 2026-12-08T16:09:08Z
 CreatorComment: <text>This document was created automatically using available reuse information consistent with REUSE.</text>
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-dc3b1886858c21a0406712941b31ddfa
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-63537467dfc998a66589a439d547ea19
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-6a3e35b811973e979e4421f6e84d0cec
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-66595ce444c6ac3ff2b177ef8b805f78
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-9b88c8e3056e7e637a4cc4e7c5a74e99
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-5c73d9c0ab1f0c7393685133fc30b1e0
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-13bd8c0be8ad879b02a3b10b71abca89
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-3c89a4623daecc278a33dad59f12e926
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-df317f85adcbc9516af12042e8302d8a
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-efee73b9805a221fa33f6a01a02db9e9
@@ -92,16 +92,16 @@ FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.d
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./GNUmakefile
-SPDXID: SPDXRef-66595ce444c6ac3ff2b177ef8b805f78
-FileChecksum: SHA1: d360da75c9307fa9ecafd4e3571bbb1ceea42df1
+SPDXID: SPDXRef-5c73d9c0ab1f0c7393685133fc30b1e0
+FileChecksum: SHA1: 1d0b3dae01217751cee0b927af95d6b9afc77c02
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./README.md
-SPDXID: SPDXRef-9b88c8e3056e7e637a4cc4e7c5a74e99
-FileChecksum: SHA1: 7816efc6dcbb40d3ec87d19413cc5a07b3a7df63
+SPDXID: SPDXRef-13bd8c0be8ad879b02a3b10b71abca89
+FileChecksum: SHA1: a952ac3536c15fe7c3f35bdfdce8605fb90e8392
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
