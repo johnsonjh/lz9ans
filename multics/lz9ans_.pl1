@@ -2144,6 +2144,8 @@ copy_match:
         declare copied_n		fixed bin (35);
         declare src_index		fixed bin (35);
         declare dst_index		fixed bin (35);
+        declare ring_bits_ptr	ptr;
+        declare ring_bits	bit (589824) unaligned based (ring_bits_ptr);
 
         src_base = mod (produced - d, window_n);
         dst_base = mod (produced, window_n);
@@ -2163,17 +2165,35 @@ copy_match:
         else if d >= match_len & d <= window_n - match_len then
 	      do;
 
-/* Disjoint source/destination ranges: increment and wrap each ring index. */
+/*
+   The distance/length condition makes the complete source and destination
+   ranges disjoint in the circular ring.  Copy contiguous runs as native
+   9-bit symbols, stopping at either ring boundary.  The based overlay spans
+   the physical 65,536-element ring and allocates no additional buffer.
+*/
 
+	      ring_bits_ptr = addr (ring);
+	      copied_n = 0;
 	      src_index = src_base;
 	      dst_index = dst_base;
 
-	      do x = 0 to match_len - 1;
-		    ring (dst_index + 1) = ring (src_index + 1);
-		    src_index = src_index + 1;
+	      do while (copied_n < match_len);
+		    copy_n = match_len - copied_n;
+
+		    if copy_n > window_n - src_index then
+			  copy_n = window_n - src_index;
+		    if copy_n > window_n - dst_index then
+			  copy_n = window_n - dst_index;
+
+		    substr (ring_bits, dst_index * 9 + 1, copy_n * 9) =
+			  substr (ring_bits, src_index * 9 + 1, copy_n * 9);
+
+		    copied_n = copied_n + copy_n;
+		    src_index = src_index + copy_n;
+		    dst_index = dst_index + copy_n;
+
 		    if src_index = window_n then
 			  src_index = 0;
-		    dst_index = dst_index + 1;
 		    if dst_index = window_n then
 			  dst_index = 0;
 	      end;
