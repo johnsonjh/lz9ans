@@ -1153,8 +1153,18 @@ crc_block:
         declare at			fixed bin (35);
         declare bits_used		fixed bin (35);
         declare octet_pos		fixed bin (35);
+        declare first_bits		fixed bin (35);
         declare packed_bits		bit (72) aligned;
         declare octet_count		fixed bin (35) aligned;
+
+/*
+   This based overlay spans the physical ring: 65,536 nine-bit elements.
+   Keep its 589,824-bit extent synchronized with the ring declaration.
+   The overlay adds no second ring buffer and assumes no PL/I storage offset.
+*/
+
+        declare ring_bits_ptr	ptr;
+        declare ring_bits		bit (589824) unaligned based (ring_bits_ptr);
 
         if count < 0 | count > window_n then
 	      return ("0"b);
@@ -1162,6 +1172,7 @@ crc_block:
         crc = (32)"1"b;
         ix = 0;
         at = mod (start_index, window_n);
+        ring_bits_ptr = addr (ring);
 
 /*
    Eight native 9-bit symbols are exactly 72 bits (two Multics words).
@@ -1171,16 +1182,20 @@ crc_block:
 */
 
         do while (count - ix >= 8);
-	      packed_bits = (72)"0"b;
+	      if at <= window_n - 8 then
+		    packed_bits = substr (ring_bits, at * 9 + 1, 72);
+	      else
+		    do;
+		    first_bits = (window_n - at) * 9;
+		    substr (packed_bits, 1, first_bits) =
+			  substr (ring_bits, at * 9 + 1, first_bits);
+		    substr (packed_bits, first_bits + 1, 72 - first_bits) =
+			  substr (ring_bits, 1, 72 - first_bits);
+		    end;
 
-	      do jx = 1 to 8;
-		    substr (packed_bits, (jx - 1) * 9 + 1, 9) =
-		        ring (at + 1);
-
-		    at = at + 1;
-		    if at = window_n then
-			  at = 0;
-	      end;
+	      at = at + 8;
+	      if at >= window_n then
+		    at = at - window_n;
 
 	      do jx = 1 to 9;
 		    crc_alm_octets (jx) =
