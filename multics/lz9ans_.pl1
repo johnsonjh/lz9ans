@@ -1045,8 +1045,10 @@ floor_log2:
         if x <= 2047 then
 	      return (log2_table (x + 1));
 
-/* Preserve the original general behavior outside the decoder's normal
-   0..2047 domain. */
+/*
+   Preserve the original general behavior outside the decoder's normal
+   0..2047 domain.
+*/
 
         result = 0;
         y = x;
@@ -1191,8 +1193,10 @@ crc_block:
 	      ix = ix + 8;
         end;
 
-/* Pack the final one through seven symbols.  Any remaining bits in the
-   final CRC octet are zero, as required by canonical packed-9 framing. */
+/*
+   Pack the final one through seven symbols.  Any remaining bits in the
+   final CRC octet are zero, as required by canonical packed-9 framing.
+*/
 
         if ix < count then
 	      do;
@@ -2113,6 +2117,7 @@ copy_match:
 	      do;
 
 /* Disjoint source/destination ranges: increment and wrap each ring index. */
+
 	      src_index = src_base;
 	      dst_index = dst_base;
 
@@ -2129,9 +2134,12 @@ copy_match:
         else if d < match_len & d <= floor (window_n / 2) & match_len >= 8 then
 	      do;
 
-/* Copy one period, then double the materialized range.  Keep the exact
+/*
+   Copy one period, then double the materialized range.  Keep the exact
    forward-copy ordering while using increment/wrap indices instead of
-   computing MOD for each symbol. */
+   computing MOD for each symbol.
+*/
+
 	      copied_n = d;
 	      src_index = src_base;
 	      dst_index = dst_base;
@@ -2170,6 +2178,7 @@ copy_match:
 	      do;
 
 /* General forward copy, including overlap and ring wraparound. */
+
 	      src_index = src_base;
 	      dst_index = dst_base;
 

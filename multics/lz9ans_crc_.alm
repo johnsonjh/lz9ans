@@ -1,6 +1,18 @@
+" --------------------------------------------------------------------------- "
+
+" LZ9ANS
+" Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+" Copyright (c) 2025-2026 The DPS8M Development Team
+" SPDX-License-Identifier: MIT
+" scspell-id: 15b0b904-f304-11f1-b848-80ee73e9b8e7
+
+" --------------------------------------------------------------------------- "
+
         name    lz9ans_crc_
         entry   update_v1
         even
+
+" --------------------------------------------------------------------------- "
 
 update_v1:
         epp1    ap|2,*          " CRC accumulator
@@ -15,11 +27,15 @@ update_v1:
         tze     valid_count     " count is exactly 9
         tra     invalid         " count is greater than 9
 
+" --------------------------------------------------------------------------- "
+
 valid_count:
         szn     ap|8,*
         tze     success         " zero count: no-op
         lxl6    ap|8,*          " remaining octets
         lxl7    zero            " current octet offset = 0
+
+" --------------------------------------------------------------------------- "
 
 crc_loop:
         lda     pr1|0           " load BIT(32) CRC, left justified
@@ -43,14 +59,20 @@ crc_loop:
         sblx6   ix_one          " one fewer octets
         tnz     crc_loop
 
+" --------------------------------------------------------------------------- "
+
 success:
         stz     ap|12,*         " status = 0
         short_return
+
+" --------------------------------------------------------------------------- "
 
 invalid:
         lda     one
         sta     ap|12,*         " status = 1, CRC remains unchanged
         short_return
+
+" --------------------------------------------------------------------------- "
 
 zero:   dec     0
 one:    dec     1
@@ -58,4 +80,8 @@ nine:   dec     9
 byte_mask: dec  255
 ix_one: vfd     18/1,18/0       " logical one in the high half for ADLX/SBLX
 
+" --------------------------------------------------------------------------- "
+
         end
+
+" --------------------------------------------------------------------------- "

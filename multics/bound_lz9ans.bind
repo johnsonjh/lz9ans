@@ -1,6 +1,22 @@
+/* ------------------------------------------------------------------------- */
+
+/*
+   LZ9ANS
+   Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
+   Copyright (c) 2025-2026 The DPS8M Development Team
+   SPDX-License-Identifier: MIT
+   scspell-id: d0b2801c-f303-11f1-867f-80ee73e9b8e7
+*/
+
+/* ------------------------------------------------------------------------- */
+
 Objectname: bound_lz9ans;
 Global: delete;
+
+/* ------------------------------------------------------------------------- */
 
 Order: lz9ans_, lz9ans_crc_;
 objectname: lz9ans_;
 retain: lz9ans;
+
+/* ------------------------------------------------------------------------- */
