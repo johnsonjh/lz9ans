@@ -961,6 +961,7 @@ get_bits:
         declare bit_offset		fixed bin (35);
         declare data_index		fixed bin (35);
         declare source_bits		bit (24) aligned;
+        declare answer_bits	bit (17) aligned;
         declare answer		fixed bin (35);
 
         answer = 0;
@@ -1001,10 +1002,11 @@ get_bits:
         bit_offset = fixed (substr (start_bits, 33, 3), 17);
         data_index = data_offset + octno;
 
+        answer_bits = (17)"0"b;
+
         if bit_offset + number <= 8 then
-	      answer =
-		fixed (substr (data (data_index), bit_offset + 2, number),
-		17);
+	      substr (answer_bits, 18 - number, number) =
+		substr (data (data_index), bit_offset + 2, number);
         else
 	      do;
 
@@ -1019,9 +1021,15 @@ get_bits:
 		        || substr (data (data_index + 1), 2, 8)
 		        || "00000000"b;
 
-	      answer =
-		fixed (substr (source_bits, bit_offset + 1, number), 17);
+	      substr (answer_bits, 18 - number, number) =
+		substr (source_bits, bit_offset + 1, number);
 	      end;
+
+/* Convert one fixed-width, right-justified BIT(17) value.  Keeping the
+   numeric conversion independent of NUMBER avoids converting a variable-
+   length SUBSTR result directly to FIXED BIN on each call. */
+
+        answer = fixed (answer_bits, 17);
 
         position = position + number;
 
