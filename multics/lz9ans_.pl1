@@ -420,6 +420,11 @@ decode_frame:
         declare crc_table		(256) bit (32) aligned;
         declare crc_alm_octets	(9) bit (8) aligned;
         declare log2_table		(2048) fixed bin (35) int static;
+        declare ans_symbol_base	(512) fixed bin (35) int static;
+        declare ans_nbits_base	(0:10) fixed bin (35) int static
+				options (constant)
+				init (0, 1024, 2048, 3072, 4096, 5120,
+				6144, 7168, 8192, 9216, 10240);
         declare ans_pow2		(0:10) fixed bin (35) int static
 				options (constant)
 				init (1, 2, 4, 8, 16, 32, 64, 128, 256,
@@ -531,6 +536,19 @@ decode_frame:
 		    end;
 
 	      log2_table (i + 1) = log_count;
+        end;
+
+/*
+   The decoded-table entry packs its symbol and NBITS contributions at fixed
+   binary positions.  Precompute both terms so BUILD_TABLE does not multiply
+   them for every state.  BASE_VALUE advances by addition; the lookup is static
+   storage and does not enlarge the automatic procedure frame.
+*/
+
+        base_value = 0;
+        do i = 1 to 512;
+	      ans_symbol_base (i) = base_value;
+	      base_value = base_value + 16384;
         end;
 
         do i = 1 to WINDOW_64;
@@ -1364,7 +1382,7 @@ build_table:
 		    return ("0"b);
 
 	      dec_table (which, x + 1) =
-		ebase + nbits * 1024 + (s - 1) * 16384;
+		ebase + ans_nbits_base (nbits) + ans_symbol_base (s);
         end;
 
         table_alpha (which) = alphabet;
