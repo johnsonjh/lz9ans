@@ -332,7 +332,8 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
 
 * J. Ziv and A. Lempel,
   “**A Universal Algorithm for Sequential Data Compression**,”
-  *IEEE Trans. Inf. Theory*, vol. 23, no. 3, pp. 337–343, May 1977,
+  *IEEE Trans. Inf. Theory*, vol.&nbsp;23, no.&nbsp;3, pp.&nbsp;337–343,
+  May 1977,
   [doi:&nbsp;10.1109/TIT.1977.1055714](http://dx.doi.org/10.1109/TIT.1977.1055714).
 
 * J. Duda,
@@ -366,12 +367,12 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
 * E. L. Glaser, J. F. Couleur, and G. A. Oliver,
   “**System design of a computer for time–sharing applications**,” in
   *Proceedings of the November 30–December 1, 1965, Fall Joint Computer
-  Conference, Part I* (AFIPS ’65), pp. 197–202,
+  Conference, Part&nbsp;I* (AFIPS&nbsp;’65), pp.&nbsp;197–202,
   [doi:&nbsp;10.1145/1463891.1463913](http://dx.doi.org/10.1145/1463891.1463913).
 
-* A. C. Hearn, A. C. Norman, *et al*.,
+* A. C. Hearn, A. C. Norman, *et&nbsp;al*.,
   “**REDUCE Computer Algebra System**,” 1968–2026,
-  [Reduce Algebra Project](https://reduce-algebra.sourceforge.io/).
+  [Reduce Algebra&nbsp;Project](https://reduce-algebra.sourceforge.io/).
 
 ## License
 
