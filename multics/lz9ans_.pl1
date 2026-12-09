@@ -430,10 +430,10 @@ decode_frame:
 				options (constant)
 				init (0, 1024, 2048, 3072, 4096, 5120,
 				6144, 7168, 8192, 9216, 10240);
-        declare ans_pow2		(0:10) fixed bin (35) int static
+        declare pow2_table		(0:15) fixed bin (35) int static
 				options (constant)
 				init (1, 2, 4, 8, 16, 32, 64, 128, 256,
-				512, 1024);
+				512, 1024, 2048, 4096, 8192, 16384, 32768);
         declare crc_entry		bit (32) aligned;
         declare CRC_POLY		bit (32) aligned int static
 				options (constant)
@@ -1386,7 +1386,7 @@ build_table:
 	      if nbits < 0 | nbits > 10 then
 		    return ("0"b);
 
-	      state_span = ans_pow2 (nbits);
+	      state_span = pow2_table (nbits);
 	      ebase = count_value * state_span - 1024;
 
 	      if ebase < 0 | ebase >= 1024 | ebase + state_span > 1024 then
@@ -2011,7 +2011,7 @@ decode_length:
         if e < 0 then
 	      return (0);
 
-        return (bias + 15 + (2 ** k_value) + e);
+        return (bias + 15 + pow2_table (k_value) + e);
 
         end decode_length;
 
@@ -2144,12 +2144,12 @@ decode_distance:
 	      if flag_value = 1 then
 		    do;
 		    e = get_extra (bucket - 2);
-		    d = (2 ** bucket) + e * 4;
+		    d = pow2_table (bucket) + e * 4;
 		    end;
 	      else
 		    do;
 		    e = get_extra (bucket);
-		    d = (2 ** bucket) + e;
+		    d = pow2_table (bucket) + e;
 
 		    if mod (d, 4) = 0 then
 			  extra_failed = "1"b;
@@ -2159,7 +2159,7 @@ decode_distance:
         else
 	      do;
 	      e = get_extra (bucket);
-	      d = (2 ** bucket) + e;
+	      d = pow2_table (bucket) + e;
 	      end;
 
         if d > window_n then
