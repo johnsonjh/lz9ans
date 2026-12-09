@@ -887,6 +887,7 @@ emit_symbol:
         procedure (sym) returns (bit (1));
 
         declare sym			fixed bin (35);
+        declare produced_bits	bit (36) aligned;
 
         if out_mode = 8 & sym > 255 then
 	      return ("0"b);
@@ -894,7 +895,15 @@ emit_symbol:
         if sym < 0 | sym > 511 then
 	      return ("0"b);
 
-        ring (mod (produced, window_n) + 1) = bit (fixed (sym, 9), 9);
+        produced_bits = unspec (produced);
+
+        if window_n = WINDOW_64 then
+            ring (fixed (substr (produced_bits, 21, 16), 17) + 1) =
+                bit (fixed (sym, 9), 9);
+        else
+            ring (fixed (substr (produced_bits, 22, 15), 17) + 1) =
+                bit (fixed (sym, 9), 9);
+
         produced = produced + 1;
         in_block = in_block + 1;
 
