@@ -13,10 +13,12 @@
 /* format: style5 */
 
 /* ------------------------------------------------------------------------- */
+
 /*
    This Multics PL/1 source code uses Multics format_pl1 style5 formatting.
    Set your editor to 10-column tab stops and do not expand tabs to spaces.
-/*
+*/
+
 /* ------------------------------------------------------------------------- */
 
 lz9ans:
@@ -436,7 +438,8 @@ decode_frame:
         declare pow2_table		(0:15) fixed bin (35) int static
 				options (constant)
 				init (1, 2, 4, 8, 16, 32, 64, 128, 256,
-				512, 1024, 2048, 4096, 8192, 16384, 32768);
+				512, 1024, 2048, 4096, 8192, 16384,
+				32768);
         declare crc_entry		bit (32) aligned;
         declare CRC_POLY		bit (32) aligned int static
 				options (constant)
@@ -769,8 +772,8 @@ read_input_buffer:
         in_code = 0;
         in_request = IO_N;
 
-        call iox_$get_chars (input_iocb, in_chars_ptr, in_request,
-	      in_got, in_code);
+        call iox_$get_chars (input_iocb, in_chars_ptr, in_request, in_got,
+	  in_code);
 
         in_last_code = in_code;
         in_last_got = in_got;
@@ -854,11 +857,13 @@ read_exact:
    These BASED declarations describe existing storage and allocate no buffer.
 */
 
-        declare input_bits	bit (36864) unaligned based (in_chars_ptr);
-        declare target_bits	bit (737280) unaligned based (target_ptr);
+        declare input_bits		bit (36864) unaligned
+				based (in_chars_ptr);
+        declare target_bits		bit (737280) unaligned
+				based (target_ptr);
         declare ix			fixed bin (35);
-        declare input_start	fixed bin (35);
-        declare target_start	fixed bin (35);
+        declare input_start		fixed bin (35);
+        declare target_start		fixed bin (35);
         declare copy_n		fixed bin (35);
         declare check_ix		fixed bin (35);
 
@@ -883,14 +888,16 @@ read_exact:
 
 	      do check_ix = 0 to copy_n - 1;
 		    if substr (in_octets (input_start + check_ix), 1, 1)
-			= "1"b then
+		        = "1"b then
 			  do;
 
 			  if check_ix > 0 then
 				substr (target_bits,
-				(target_start - 1) * 9 + 1, check_ix * 9) =
+				    (target_start - 1) * 9 + 1,
+				    check_ix * 9) =
 				    substr (input_bits,
-				    (input_start - 1) * 9 + 1, check_ix * 9);
+				    (input_start - 1) * 9 + 1,
+				    check_ix * 9);
 
 			  in_pos = input_start + check_ix + 1;
 			  in_total = in_total + check_ix;
@@ -902,12 +909,12 @@ read_exact:
 	      end;
 
 	      substr (target_bits, (target_start - 1) * 9 + 1, copy_n * 9) =
-		    substr (input_bits, (input_start - 1) * 9 + 1, copy_n * 9);
+		substr (input_bits, (input_start - 1) * 9 + 1, copy_n * 9);
 
 	      in_pos = input_start + copy_n;
 	      in_total = in_total + copy_n;
 	      ix = target_start + copy_n;
-	      end;
+        end;
 
         return ("1"b);
 
@@ -944,7 +951,7 @@ emit_symbol:
         procedure (sym) returns (bit (1));
 
         declare sym			fixed bin (35);
-        declare produced_bits	bit (36) aligned;
+        declare produced_bits		bit (36) aligned;
 
         if out_mode = 8 & sym > 255 then
 	      return ("0"b);
@@ -955,11 +962,11 @@ emit_symbol:
         produced_bits = unspec (produced);
 
         if window_n = WINDOW_64 then
-            ring (fixed (substr (produced_bits, 21, 16), 17) + 1) =
-                bit (fixed (sym, 9), 9);
+	      ring (fixed (substr (produced_bits, 21, 16), 17) + 1) =
+		bit (fixed (sym, 9), 9);
         else
-            ring (fixed (substr (produced_bits, 22, 15), 17) + 1) =
-                bit (fixed (sym, 9), 9);
+	      ring (fixed (substr (produced_bits, 22, 15), 17) + 1) =
+		bit (fixed (sym, 9), 9);
 
         produced = produced + 1;
         in_block = in_block + 1;
@@ -1434,6 +1441,7 @@ build_table:
 	      do x = 1 to frequencies (s);
 		    spread (pos + 1) = s - 1;
 		    pos = pos + 643;
+
 		    if pos >= 1024 then
 			  pos = pos - 1024;
 	      end;
@@ -1949,16 +1957,22 @@ ans_symbol:
 		    if extra_bit_offset + nb > 16 then
 			  extra_source_bits =
 			      substr (payload (extra_data_index), 2, 8)
-			      || substr (payload (extra_data_index + 1), 2, 8)
-			      || substr (payload (extra_data_index + 2), 2, 8);
+			      ||
+			      substr (payload (extra_data_index + 1), 2,
+			      8)
+			      ||
+			      substr (payload (extra_data_index + 2), 2,
+			      8);
 		    else
 			  extra_source_bits =
 			      substr (payload (extra_data_index), 2, 8)
-			      || substr (payload (extra_data_index + 1), 2, 8)
-			      || "00000000"b;
+			      ||
+			      substr (payload (extra_data_index + 1), 2,
+			      8) || "00000000"b;
 
 		    substr (extra_answer_bits, 18 - nb, nb) =
-		        substr (extra_source_bits, extra_bit_offset + 1, nb);
+		        substr (extra_source_bits, extra_bit_offset + 1, nb)
+		        ;
 		    end;
 
 	      extra_value = fixed (extra_answer_bits, 17);
@@ -2029,8 +2043,10 @@ decode_phased_literals:
 
         do ix = 1 to 4;
 	      phase_no = first_phase + ix;
+
 	      if phase_no > 4 then
 		    phase_no = phase_no - 4;
+
 	      phase_tables_local (ix) = stream_phase_table (1, phase_no);
         end;
 
@@ -2049,8 +2065,10 @@ decode_phased_literals:
 
         do ix = 1 to remaining;
 	      phase_no = first_phase + ix;
+
 	      if phase_no > 4 then
 		    phase_no = phase_no - 4;
+
 	      table_no = phase_tables_local (ix);
 	      sym = ans_symbol (1, table_no);
 
@@ -2794,8 +2812,7 @@ decode_block:
 			  phase = fixed (substr (phase_bits, 35, 2), 17);
 			  sym = get_stream_symbol (1, phase);
 
-			  if ^emit_symbol (sym)
-			      then
+			  if ^emit_symbol (sym) then
 				return ("0"b);
 
 		    end;
