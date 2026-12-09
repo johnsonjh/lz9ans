@@ -993,7 +993,7 @@ get_bits:
         declare data		(81920) bit (9) unaligned
 				based (data_ptr);
         declare start		fixed bin (35);
-        declare start_bits		bit (35) aligned;
+        declare start_bits		bit (36) aligned;
         declare octno		fixed bin (35);
         declare bit_offset		fixed bin (35);
         declare data_index		fixed bin (35);
@@ -1034,9 +1034,9 @@ get_bits:
    implementation have changed.
 */
 
-        start_bits = bit (fixed (start, 35), 35);
-        octno = fixed (substr (start_bits, 1, 32), 35);
-        bit_offset = fixed (substr (start_bits, 33, 3), 17);
+        start_bits = unspec (start);
+        octno = fixed (substr (start_bits, 2, 32), 35);
+        bit_offset = fixed (substr (start_bits, 34, 3), 17);
         data_index = data_offset + octno;
 
         answer_bits = (17)"0"b;
@@ -2252,7 +2252,7 @@ copy_match:
         declare ring_bits_ptr		ptr;
         declare ring_bits		bit (589824) unaligned
 				based (ring_bits_ptr);
-        declare produced_bits		bit (35) aligned;
+        declare produced_bits		bit (36) aligned;
 
 /*
    The caller has already checked 1 <= D <= MIN (PRODUCED, WINDOW_N).
@@ -2261,12 +2261,12 @@ copy_match:
    subtracting D and applying one wrap.
 */
 
-        produced_bits = bit (fixed (produced, 35), 35);
+        produced_bits = unspec (produced);
 
         if window_n = WINDOW_64 then
-	      dst_base = fixed (substr (produced_bits, 20, 16), 17);
+	      dst_base = fixed (substr (produced_bits, 21, 16), 17);
         else
-	      dst_base = fixed (substr (produced_bits, 21, 15), 17);
+	      dst_base = fixed (substr (produced_bits, 22, 15), 17);
 
         src_base = dst_base - d;
 
