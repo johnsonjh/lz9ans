@@ -2040,7 +2040,7 @@ decode_phased_literals:
 	      do ix = 1 to 4;
 		    sym = ans_symbol (1, phase_tables_local (ix));
 
-		    if sym < 0 | sym > 511 | ^emit_symbol (sym) then
+		    if ^emit_symbol (sym) then
 			  return ("0"b);
 	      end;
 
@@ -2054,7 +2054,7 @@ decode_phased_literals:
 	      table_no = phase_tables_local (ix);
 	      sym = ans_symbol (1, table_no);
 
-	      if sym < 0 | sym > 511 | ^emit_symbol (sym) then
+	      if ^emit_symbol (sym) then
 		    return ("0"b);
         end;
 
@@ -2794,7 +2794,7 @@ decode_block:
 			  phase = fixed (substr (phase_bits, 35, 2), 17);
 			  sym = get_stream_symbol (1, phase);
 
-			  if sym < 0 | sym >= 512 | ^emit_symbol (sym)
+			  if ^emit_symbol (sym)
 			      then
 				return ("0"b);
 
@@ -2846,7 +2846,7 @@ decode_block:
 		    phase = fixed (substr (phase_bits, 35, 2), 17);
 		    sym = get_stream_symbol (1, phase);
 
-		    if sym < 0 | sym >= 512 | ^emit_symbol (sym) then
+		    if ^emit_symbol (sym) then
 			  return ("0"b);
 
 		    block_symbols = block_symbols + 1;
