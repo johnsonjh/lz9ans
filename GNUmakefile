@@ -167,7 +167,8 @@ oracle: lz9ans.c crc32_hw.h
 
 ##############################################################################
 
-lint: lz9ans.c crc32_hw.h README.md
+lint: lz9ans.c crc32_hw.h README.md LICENSE LICENSES/MIT.txt
+	$(MAKE) clean
 	diff LICENSE LICENSES/MIT.txt
 	markdown-toc -i README.md || :
 	editorconfig-checker
