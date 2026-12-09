@@ -1376,7 +1376,9 @@ build_table:
         do s = 1 to alphabet;
 	      do x = 1 to frequencies (s);
 		    spread (pos + 1) = s - 1;
-		    pos = mod (pos + 643, 1024);
+		    pos = pos + 643;
+		    if pos >= 1024 then
+			  pos = pos - 1024;
 	      end;
         end;
 
