@@ -1954,6 +1954,7 @@ decode_phased_literals:
 
         declare count		fixed bin (35);
         declare first_phase		fixed bin (35);
+        declare phase_bits		bit (36) aligned;
         declare phase_no		fixed bin (35);
         declare table_no		fixed bin (35);
         declare sym			fixed bin (35);
@@ -1964,10 +1965,13 @@ decode_phased_literals:
         if stream_mode (1) ^= MODE_PHASED then
 	      return ("0"b);
 
-        first_phase = mod (produced, 4);
+        phase_bits = unspec (produced);
+        first_phase = fixed (substr (phase_bits, 35, 2), 17);
 
         do ix = 1 to 4;
-	      phase_no = mod (first_phase + ix - 1, 4) + 1;
+	      phase_no = first_phase + ix;
+	      if phase_no > 4 then
+		    phase_no = phase_no - 4;
 	      phase_tables_local (ix) = stream_phase_table (1, phase_no);
         end;
 
@@ -1985,7 +1989,9 @@ decode_phased_literals:
         end;
 
         do ix = 1 to remaining;
-	      phase_no = mod (first_phase + ix - 1, 4) + 1;
+	      phase_no = first_phase + ix;
+	      if phase_no > 4 then
+		    phase_no = phase_no - 4;
 	      table_no = phase_tables_local (ix);
 	      sym = ans_symbol (1, table_no);
 
@@ -2429,6 +2435,7 @@ decode_block:
         declare lit_mode_empty	bit (1) aligned;
         declare crc_result		bit (32) aligned;
         declare crc_byte_word		bit (9) aligned;
+        declare phase_bits		bit (36) aligned;
 
         fail_stage = "block prefix";
         fail_stream = 0;
@@ -2705,7 +2712,8 @@ decode_block:
         do match_no = 1 to q_count;
 	      fail_sequence = match_no;
 	      fail_stream = 2;
-	      phase = mod (produced, 4);
+	      phase_bits = unspec (produced);
+	      phase = fixed (substr (phase_bits, 35, 2), 17);
 	      code_value = get_stream_symbol (2, phase);
 	      literal_run = decode_length (code_value, 0);
 
@@ -2723,7 +2731,8 @@ decode_block:
 		    end;
 	      else
 		    do j = 1 to literal_run;
-			  phase = mod (produced, 4);
+			  phase_bits = unspec (produced);
+			  phase = fixed (substr (phase_bits, 35, 2), 17);
 			  sym = get_stream_symbol (1, phase);
 
 			  if sym < 0 | sym >= 512 | ^emit_symbol (sym)
@@ -2736,7 +2745,8 @@ decode_block:
 	      literals = literals + literal_run;
 
 	      fail_stream = 3;
-	      phase = mod (produced, 4);
+	      phase_bits = unspec (produced);
+	      phase = fixed (substr (phase_bits, 35, 2), 17);
 	      code_value = get_stream_symbol (3, phase);
 	      match_length = decode_length (code_value, min_match);
 	      fail_stream = 4;
@@ -2773,7 +2783,8 @@ decode_block:
 	      end;
         else
 	      do while (block_symbols < n);
-		    phase = mod (produced, 4);
+		    phase_bits = unspec (produced);
+		    phase = fixed (substr (phase_bits, 35, 2), 17);
 		    sym = get_stream_symbol (1, phase);
 
 		    if sym < 0 | sym >= 512 | ^emit_symbol (sym) then
