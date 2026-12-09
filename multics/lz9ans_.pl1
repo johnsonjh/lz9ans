@@ -351,6 +351,9 @@ decode_frame:
         declare descriptor		(8192) bit (9) unaligned;
         declare payload		(81920) bit (9) unaligned;
         declare ring		(65536) bit (9) unaligned;
+        declare ring_clear_ptr	ptr;
+        declare ring_clear_bits	bit (589824) unaligned
+				based (ring_clear_ptr);
         declare reps		(3) fixed bin (35) initial (0, 0, 0);
 
 /*
@@ -556,9 +559,8 @@ decode_frame:
 	      base_value = base_value + 16384;
         end;
 
-        do i = 1 to WINDOW_64;
-	      ring (i) = "000000000"b;
-        end;
+        ring_clear_ptr = addr (ring);
+        ring_clear_bits = "0"b;
 
         do i = 1 to 1024;
 	      dec_table (5, i) = 1023 * 16384;
