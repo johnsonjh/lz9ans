@@ -287,13 +287,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>ALM</th>
                 <th>1</th>
-                <th>150</th>
-                <th>36</th>
+                <th>152</th>
+                <th>38</th>
                 <th>22</th>
                 <th>92</th>
                 <th>0</th>
-                <th>5566</th>
-                <th>90</th>
+                <th>5578</th>
+                <th>89</th>
         </tr><tr>
                 <th>Bindfile</th>
                 <th>1</th>
@@ -318,13 +318,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>20618</th>
-                <th>3909</th>
+                <th>20620</th>
+                <th>3911</th>
                 <th>739</th>
                 <th>15970</th>
                 <th>2713</th>
-                <th>632672</th>
-                <th>10648</th>
+                <th>632684</th>
+                <th>10647</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 
