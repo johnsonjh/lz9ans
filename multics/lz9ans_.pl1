@@ -1823,7 +1823,7 @@ ans_symbol:
         declare kind		fixed bin (35);
         declare which		fixed bin (35);
         declare ent			fixed bin (35);
-        declare ent_bits		bit (35) aligned;
+        declare ent_bits		bit (36) aligned;
         declare nb			fixed bin (35);
         declare bas			fixed bin (35);
         declare sym			fixed bin (35);
@@ -1840,10 +1840,10 @@ ans_symbol:
 	      return (-1);
 
         ent = dec_table (which, stream_state (kind) + 1);
-        ent_bits = bit (fixed (ent, 35), 35);
-        bas = fixed (substr (ent_bits, 26, 10), 17);
-        nb = fixed (substr (ent_bits, 22, 4), 17);
-        sym = fixed (substr (ent_bits, 13, 9), 17);
+        ent_bits = unspec (ent);
+        bas = fixed (substr (ent_bits, 27, 10), 17);
+        nb = fixed (substr (ent_bits, 23, 4), 17);
+        sym = fixed (substr (ent_bits, 14, 9), 17);
 
         if sym >= table_alpha (which) then
 	      return (-1);
@@ -1863,9 +1863,9 @@ ans_symbol:
 		    return (-1);
 
 	      extra_start = stream_bits (kind) - stream_pos (kind) - nb;
-	      ent_bits = bit (fixed (extra_start, 35), 35);
-	      extra_octno = fixed (substr (ent_bits, 1, 32), 35);
-	      extra_bit_offset = fixed (substr (ent_bits, 33, 3), 17);
+	      ent_bits = unspec (extra_start);
+	      extra_octno = fixed (substr (ent_bits, 2, 32), 35);
+	      extra_bit_offset = fixed (substr (ent_bits, 34, 3), 17);
 	      extra_data_index = stream_offset (kind) + extra_octno;
 	      extra_answer_bits = (17)"0"b;
 
