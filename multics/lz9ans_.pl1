@@ -1826,6 +1826,12 @@ ans_symbol:
         declare bas			fixed bin (35);
         declare sym			fixed bin (35);
         declare extra_value		fixed bin (35);
+        declare extra_start		fixed bin (35);
+        declare extra_octno		fixed bin (35);
+        declare extra_bit_offset	fixed bin (35);
+        declare extra_data_index	fixed bin (35);
+        declare extra_source_bits	bit (24) aligned;
+        declare extra_answer_bits	bit (17) aligned;
 
         if stream_state (kind) < 0 | stream_state (kind) > 1023
 	  | ^table_valid (which) then
@@ -1843,12 +1849,48 @@ ans_symbol:
         if nb > 0 then
 	      do;
 
-	      extra_value =
-		get_bits (addr (payload), stream_offset (kind),
-		stream_bits (kind), stream_pos (kind), nb, 1);
+/*
+   ANS extra bits are always read in reverse stream order, and the table
+   builder limits NB to 0..10.  Inline the reverse extraction used by
+   GET_BITS so this hot path avoids a procedure call and argument setup.
+   Retain GET_BITS' complete 1..16-bit range and its bounds behavior.
+*/
 
-	      if extra_value < 0 then
+	      if nb > 16 | stream_pos (kind) > stream_bits (kind)
+		| nb > stream_bits (kind) - stream_pos (kind) then
 		    return (-1);
+
+	      extra_start = stream_bits (kind) - stream_pos (kind) - nb;
+	      ent_bits = bit (fixed (extra_start, 35), 35);
+	      extra_octno = fixed (substr (ent_bits, 1, 32), 35);
+	      extra_bit_offset = fixed (substr (ent_bits, 33, 3), 17);
+	      extra_data_index = stream_offset (kind) + extra_octno;
+	      extra_answer_bits = (17)"0"b;
+
+	      if extra_bit_offset + nb <= 8 then
+		    substr (extra_answer_bits, 18 - nb, nb) =
+		        substr (payload (extra_data_index),
+		        extra_bit_offset + 2, nb);
+	      else
+		    do;
+
+		    if extra_bit_offset + nb > 16 then
+			  extra_source_bits =
+			      substr (payload (extra_data_index), 2, 8)
+			      || substr (payload (extra_data_index + 1), 2, 8)
+			      || substr (payload (extra_data_index + 2), 2, 8);
+		    else
+			  extra_source_bits =
+			      substr (payload (extra_data_index), 2, 8)
+			      || substr (payload (extra_data_index + 1), 2, 8)
+			      || "00000000"b;
+
+		    substr (extra_answer_bits, 18 - nb, nb) =
+		        substr (extra_source_bits, extra_bit_offset + 1, nb);
+		    end;
+
+	      extra_value = fixed (extra_answer_bits, 17);
+	      stream_pos (kind) = stream_pos (kind) + nb;
 
 	      end;
         else
