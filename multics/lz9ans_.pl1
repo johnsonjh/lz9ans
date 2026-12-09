@@ -759,62 +759,71 @@ decode_frame:
 
 /* ------------------------------------------------------------------------- */
 
+read_input_buffer:
+        procedure returns (bit (1));
+
+        if in_eof | in_error then
+	      return ("0"b);
+
+        in_got = 0;
+        in_code = 0;
+        in_request = IO_N;
+
+        call iox_$get_chars (input_iocb, in_chars_ptr, in_request,
+	      in_got, in_code);
+
+        in_last_code = in_code;
+        in_last_got = in_got;
+
+        if in_got <= 0 then
+	      do;
+
+	      if in_code = error_table_$end_of_info then
+		    in_eof = "1"b;
+	      else
+		    in_error = "1"b;
+
+	      return ("0"b);
+
+	      end;
+
+        if in_code = error_table_$end_of_info then
+	      in_eof = "1"b;
+        else if in_code ^= 0 & in_code ^= error_table_$short_record then
+	      do;
+
+	      in_error = "1"b;
+
+	      return ("0"b);
+
+	      end;
+
+        if in_got > IO_N then
+	      do;
+
+	      in_error = "1"b;
+
+	      return ("0"b);
+
+	      end;
+
+        in_pos = 1;
+        in_avail = in_got;
+
+        return ("1"b);
+
+        end read_input_buffer;
+
+/* ------------------------------------------------------------------------- */
+
 read_octet:
         procedure returns (fixed bin (35));
 
         declare result		fixed bin (35);
 
         if in_pos > in_avail then
-	      do;
-
-	      if in_eof | in_error then
+	      if ^read_input_buffer () then
 		    return (-1);
-
-	      in_got = 0;
-	      in_code = 0;
-	      in_request = IO_N;
-
-	      call iox_$get_chars (input_iocb, in_chars_ptr, in_request,
-		in_got, in_code);
-
-	      in_last_code = in_code;
-	      in_last_got = in_got;
-
-	      if in_got <= 0 then
-		    do;
-
-		    if in_code = error_table_$end_of_info then
-			  in_eof = "1"b;
-		    else
-			  in_error = "1"b;
-
-		    return (-1);
-
-		    end;
-
-	      if in_code = error_table_$end_of_info then
-		    in_eof = "1"b;
-	      else if in_code ^= 0 & in_code ^= error_table_$short_record then
-		    do;
-
-		    in_error = "1"b;
-
-		    return (-1);
-
-		    end;
-
-	      if in_got > IO_N then
-		    do;
-
-		    in_error = "1"b;
-
-		    return (-1);
-
-		    end;
-
-	      in_pos = 1;
-	      in_avail = in_got;
-	      end;
 
         result = fixed (in_octets (in_pos), 17);
         in_pos = in_pos + 1;
@@ -838,19 +847,67 @@ read_exact:
 
         declare target_ptr		ptr;
         declare count		fixed bin (35);
-        declare target		(count) bit (9) unaligned
-				based (target_ptr);
+
+/*
+   INPUT_BITS overlays the existing 4096-character input buffer. TARGET_BITS
+   overlays the largest READ_EXACT destination (PAYLOAD, 81920 9-bit chars).
+   These BASED declarations describe existing storage and allocate no buffer.
+*/
+
+        declare input_bits	bit (36864) unaligned based (in_chars_ptr);
+        declare target_bits	bit (737280) unaligned based (target_ptr);
         declare ix			fixed bin (35);
-        declare b			fixed bin (35);
+        declare input_start	fixed bin (35);
+        declare target_start	fixed bin (35);
+        declare copy_n		fixed bin (35);
+        declare check_ix		fixed bin (35);
 
-        do ix = 1 to count;
-	      b = read_octet ();
+        ix = 1;
 
-	      if b < 0 then
+        do while (ix <= count);
+	      if in_pos > in_avail then
+		    if ^read_input_buffer () then
+			  return ("0"b);
+
+	      if in_error then
+		    do;
+		    in_pos = in_pos + 1;
 		    return ("0"b);
+		    end;
 
-	      target (ix) = bit (fixed (b, 9), 9);
-        end;
+	      input_start = in_pos;
+	      target_start = ix;
+	      copy_n = min (count - ix + 1, in_avail - in_pos + 1);
+
+/* Validate each 9-bit character before copying its contiguous run. */
+
+	      do check_ix = 0 to copy_n - 1;
+		    if substr (in_octets (input_start + check_ix), 1, 1)
+			= "1"b then
+			  do;
+
+			  if check_ix > 0 then
+				substr (target_bits,
+				(target_start - 1) * 9 + 1, check_ix * 9) =
+				    substr (input_bits,
+				    (input_start - 1) * 9 + 1, check_ix * 9);
+
+			  in_pos = input_start + check_ix + 1;
+			  in_total = in_total + check_ix;
+			  in_error = "1"b;
+
+			  return ("0"b);
+
+			  end;
+	      end;
+
+	      substr (target_bits, (target_start - 1) * 9 + 1, copy_n * 9) =
+		    substr (input_bits, (input_start - 1) * 9 + 1, copy_n * 9);
+
+	      in_pos = input_start + copy_n;
+	      in_total = in_total + copy_n;
+	      ix = target_start + copy_n;
+	      end;
 
         return ("1"b);
 
