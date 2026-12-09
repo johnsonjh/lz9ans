@@ -1865,10 +1865,12 @@ ans_symbol:
    builder limits NB to 0..10.  Inline the reverse extraction used by
    GET_BITS so this hot path avoids a procedure call and argument setup.
    Retain GET_BITS' complete 1..16-bit range and its bounds behavior.
+   A valid decoded table has NB in 0..10 (enforced by BUILD_TABLE), and
+   STREAM_POS is nonnegative.  The sum comparison therefore combines the
+   former position and remaining-bit checks without changing their result.
 */
 
-	      if nb > 16 | stream_pos (kind) > stream_bits (kind)
-		| nb > stream_bits (kind) - stream_pos (kind) then
+	      if stream_pos (kind) + nb > stream_bits (kind) then
 		    return (-1);
 
 	      extra_start = stream_bits (kind) - stream_pos (kind) - nb;
