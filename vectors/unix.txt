@@ -1,0 +1,8 @@
+abc8.output                   CRC=FFB92226        # 84 bits (12 7-bit characters - padded)
+empty8.output                 CRC=00000000        # 0 bits (0 8-bit characters - empty)
+longdist16k.output            CRC=016FC70C        # 262144 bits (32768 8-bit characters)
+longdist32k.output            CRC=2C5CEFE8        # 524288 bits (65536 8-bit characters)
+mixed9.output                 CRC=BCACBDB6        # 1728 bits (216 8-bit characters)
+phased9.output                CRC=E01FC47E        # 716832 bits (89604 8-bit characters)
+run8.output                   CRC=AF9C2706        # 672 bits (96 7-bit characters)
+switch8.output                CRC=5893C638        # 8064 bits (1152 7-bit characters)
