@@ -43,6 +43,11 @@ lz9ans:
 				fixed bin (35) aligned,
 				fixed bin (35) aligned,
 				fixed bin (35) aligned);
+        declare lz9ans_crc_$update_v2	entry (bit (32) aligned,
+				bit (32) aligned, bit (8) aligned,
+				fixed bin (35) aligned,
+				fixed bin (35) aligned,
+				fixed bin (35) aligned);
         declare error_table_$end_of_info
 				fixed bin (35) external;
         declare error_table_$short_record
@@ -428,7 +433,7 @@ decode_frame:
         declare frequencies		(512) fixed bin (35);
         declare spread		(1024) fixed bin (35);
         declare crc_table		(256) bit (32) aligned;
-        declare crc_alm_octets	(9) bit (8) aligned;
+        declare crc_alm_octets	(72) bit (8) aligned;
         declare log2_table		(2048) fixed bin (35) int static;
         declare ans_symbol_base	(512) fixed bin (35) int static;
         declare ans_nbits_base	(0:10) fixed bin (35) int static
@@ -1211,12 +1216,12 @@ crc_update_octets:
         declare crc_state		bit (32) aligned;
         declare octets_ptr		ptr;
         declare octet_count		fixed bin (35) aligned;
-        declare octet_data		(9) bit (8) aligned based (octets_ptr);
+        declare octet_data		(72) bit (8) aligned based (octets_ptr);
         declare saved_crc		bit (32) aligned;
         declare alm_scratch		fixed bin (35) aligned;
         declare alm_status		fixed bin (35) aligned;
 
-        if octet_count < 0 | octet_count > 9 then
+        if octet_count < 0 | octet_count > 72 then
 	      return ("0"b);
 
         if octet_count = 0 then
@@ -1226,7 +1231,7 @@ crc_update_octets:
         alm_scratch = 0;
         alm_status = -1;
 
-        call lz9ans_crc_$update_v1 (crc_state, crc_table (1), octet_data (1),
+        call lz9ans_crc_$update_v2 (crc_state, crc_table (1), octet_data (1),
 	  octet_count, alm_scratch, alm_status);
 
         if alm_status ^= 0 then
@@ -1261,7 +1266,7 @@ crc_array:
         ix = 1;
 
         do while (ix <= count);
-	      batch_count = min (9, count - ix + 1);
+	      batch_count = min (72, count - ix + 1);
 
 	      do jx = 1 to batch_count;
 		    crc_alm_octets (jx) = substr (data (ix + jx - 1), 2, 8);
@@ -1294,7 +1299,7 @@ crc_block:
         declare bits_used		fixed bin (35);
         declare octet_pos		fixed bin (35);
         declare first_bits		fixed bin (35);
-        declare packed_bits		bit (72) aligned;
+        declare packed_bits		bit (576) aligned;
         declare octet_count		fixed bin (35) aligned;
 
 /*
@@ -1316,25 +1321,25 @@ crc_block:
         ring_bits_ptr = addr (ring);
 
 /*
-   Eight native 9-bit symbols are exactly 72 bits (two Multics words).
-   Concatenate the symbols in stream order, then present the resulting
-   72-bit string as nine consecutive canonical CRC octets.  The CRC
-   accumulator remains BIT(32) throughout the conversion and update path.
+   Sixty-four native 9-bit symbols are exactly 576 bits (72 CRC octets).
+   Concatenate symbols in stream order, then present the resulting bit
+   string as canonical CRC octets.  Complete batches end on an octet
+   boundary.  The CRC accumulator remains BIT(32) throughout the update.
 */
 
-        do while (count - ix >= 8);
-	      if at <= window_n - 8 then
-		    packed_bits = substr (ring_bits, at * 9 + 1, 72);
+        do while (count - ix >= 64);
+	      if at <= window_n - 64 then
+		    packed_bits = substr (ring_bits, at * 9 + 1, 576);
 	      else
 		    do;
 		    first_bits = (window_n - at) * 9;
 		    substr (packed_bits, 1, first_bits) =
 		        substr (ring_bits, at * 9 + 1, first_bits);
-		    substr (packed_bits, first_bits + 1, 72 - first_bits) =
-		        substr (ring_bits, 1, 72 - first_bits);
+		    substr (packed_bits, first_bits + 1, 576 - first_bits) =
+		        substr (ring_bits, 1, 576 - first_bits);
 		    end;
 
-	      at = at + 8;
+	      at = at + 64;
 
 	      if at >= window_n then
 		    at = at - window_n;
@@ -1348,21 +1353,84 @@ crc_block:
 	      crc_alm_octets (7) = substr (packed_bits, 49, 8);
 	      crc_alm_octets (8) = substr (packed_bits, 57, 8);
 	      crc_alm_octets (9) = substr (packed_bits, 65, 8);
+	      crc_alm_octets (10) = substr (packed_bits, 73, 8);
+	      crc_alm_octets (11) = substr (packed_bits, 81, 8);
+	      crc_alm_octets (12) = substr (packed_bits, 89, 8);
+	      crc_alm_octets (13) = substr (packed_bits, 97, 8);
+	      crc_alm_octets (14) = substr (packed_bits, 105, 8);
+	      crc_alm_octets (15) = substr (packed_bits, 113, 8);
+	      crc_alm_octets (16) = substr (packed_bits, 121, 8);
+	      crc_alm_octets (17) = substr (packed_bits, 129, 8);
+	      crc_alm_octets (18) = substr (packed_bits, 137, 8);
+	      crc_alm_octets (19) = substr (packed_bits, 145, 8);
+	      crc_alm_octets (20) = substr (packed_bits, 153, 8);
+	      crc_alm_octets (21) = substr (packed_bits, 161, 8);
+	      crc_alm_octets (22) = substr (packed_bits, 169, 8);
+	      crc_alm_octets (23) = substr (packed_bits, 177, 8);
+	      crc_alm_octets (24) = substr (packed_bits, 185, 8);
+	      crc_alm_octets (25) = substr (packed_bits, 193, 8);
+	      crc_alm_octets (26) = substr (packed_bits, 201, 8);
+	      crc_alm_octets (27) = substr (packed_bits, 209, 8);
+	      crc_alm_octets (28) = substr (packed_bits, 217, 8);
+	      crc_alm_octets (29) = substr (packed_bits, 225, 8);
+	      crc_alm_octets (30) = substr (packed_bits, 233, 8);
+	      crc_alm_octets (31) = substr (packed_bits, 241, 8);
+	      crc_alm_octets (32) = substr (packed_bits, 249, 8);
+	      crc_alm_octets (33) = substr (packed_bits, 257, 8);
+	      crc_alm_octets (34) = substr (packed_bits, 265, 8);
+	      crc_alm_octets (35) = substr (packed_bits, 273, 8);
+	      crc_alm_octets (36) = substr (packed_bits, 281, 8);
+	      crc_alm_octets (37) = substr (packed_bits, 289, 8);
+	      crc_alm_octets (38) = substr (packed_bits, 297, 8);
+	      crc_alm_octets (39) = substr (packed_bits, 305, 8);
+	      crc_alm_octets (40) = substr (packed_bits, 313, 8);
+	      crc_alm_octets (41) = substr (packed_bits, 321, 8);
+	      crc_alm_octets (42) = substr (packed_bits, 329, 8);
+	      crc_alm_octets (43) = substr (packed_bits, 337, 8);
+	      crc_alm_octets (44) = substr (packed_bits, 345, 8);
+	      crc_alm_octets (45) = substr (packed_bits, 353, 8);
+	      crc_alm_octets (46) = substr (packed_bits, 361, 8);
+	      crc_alm_octets (47) = substr (packed_bits, 369, 8);
+	      crc_alm_octets (48) = substr (packed_bits, 377, 8);
+	      crc_alm_octets (49) = substr (packed_bits, 385, 8);
+	      crc_alm_octets (50) = substr (packed_bits, 393, 8);
+	      crc_alm_octets (51) = substr (packed_bits, 401, 8);
+	      crc_alm_octets (52) = substr (packed_bits, 409, 8);
+	      crc_alm_octets (53) = substr (packed_bits, 417, 8);
+	      crc_alm_octets (54) = substr (packed_bits, 425, 8);
+	      crc_alm_octets (55) = substr (packed_bits, 433, 8);
+	      crc_alm_octets (56) = substr (packed_bits, 441, 8);
+	      crc_alm_octets (57) = substr (packed_bits, 449, 8);
+	      crc_alm_octets (58) = substr (packed_bits, 457, 8);
+	      crc_alm_octets (59) = substr (packed_bits, 465, 8);
+	      crc_alm_octets (60) = substr (packed_bits, 473, 8);
+	      crc_alm_octets (61) = substr (packed_bits, 481, 8);
+	      crc_alm_octets (62) = substr (packed_bits, 489, 8);
+	      crc_alm_octets (63) = substr (packed_bits, 497, 8);
+	      crc_alm_octets (64) = substr (packed_bits, 505, 8);
+	      crc_alm_octets (65) = substr (packed_bits, 513, 8);
+	      crc_alm_octets (66) = substr (packed_bits, 521, 8);
+	      crc_alm_octets (67) = substr (packed_bits, 529, 8);
+	      crc_alm_octets (68) = substr (packed_bits, 537, 8);
+	      crc_alm_octets (69) = substr (packed_bits, 545, 8);
+	      crc_alm_octets (70) = substr (packed_bits, 553, 8);
+	      crc_alm_octets (71) = substr (packed_bits, 561, 8);
+	      crc_alm_octets (72) = substr (packed_bits, 569, 8);
 
-	      if ^crc_update_octets (crc, addr (crc_alm_octets), 9) then
+	      if ^crc_update_octets (crc, addr (crc_alm_octets), 72) then
 		    return ("0"b);
 
-	      ix = ix + 8;
+	      ix = ix + 64;
         end;
 
 /*
-   Pack the final one through seven symbols.  Any remaining bits in the
-   final CRC octet are zero, as required by canonical packed-9 framing.
+   Pack the final one through 63 symbols.  Any remaining bits in the final
+   CRC octet are zero, as required by canonical packed-9 framing.
 */
 
         if ix < count then
 	      do;
-	      packed_bits = (72)"0"b;
+	      packed_bits = "0"b;
 	      bits_used = 0;
 
 	      do while (ix < count);
