@@ -171,6 +171,9 @@ lint: lz9ans.c crc32_hw.h README.md
 	diff LICENSE LICENSES/MIT.txt
 	markdown-toc -i README.md || :
 	editorconfig-checker
+	black --check $$(find -name '*.py')
+	shfmt -bn -sr -fn -i 2 -s -d $$(find -name '*.sh')
+	shellcheck -o any,all $$(find -name '*.sh')
 	cppi -ac ./lz9ans.c ./crc32_hw.h
 	codespell --skip=".git,./docs/lz9ans_wp/lz9ans_wp.pdf" .
 	reuse lint -q || reuse lint
