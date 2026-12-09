@@ -8,9 +8,11 @@
 
 " --------------------------------------------------------------------------- "
 
+" NOTE: AI/LLM code generation was used for this file.
+
+" --------------------------------------------------------------------------- "
+
         name    lz9ans_crc_
-" update_v1 retains the original nine-octet interface.
-" update_v2 has the same argument layout and accepts up to 72 octets.
         entry   update_v1,update_v2
         even
 
