@@ -64,6 +64,15 @@ lz9ans: lz9ans.c crc32_hw.h .build-config
 
 ##############################################################################
 
+dmd: lz9ans.c crc32_hw.h
+	dmd -inline -betterC -nothrow -fPIC -fPIE -O -release -check=off \
+		-boundscheck=off -verrors=0 lz9ans.c -P-DLZ9ANS_PTHREAD || \
+	dmd -inline -betterC -nothrow -fPIC -fPIE -O -release -check=off \
+		-boundscheck=off -verrors=0 lz9ans.c
+	rm -f lz9ans.o
+
+##############################################################################
+
 strip:
 	strip lz9ans 2> /dev/null || :
 	sstrip -z lz9ans 2> /dev/null || :
@@ -288,7 +297,7 @@ printvars printenv:
 
 .PHONY: all test test-threads thread-sanitizer sanitizers cppcheck oracle \
 	lint pvs pvs-studio clean distclean FORCE test-auto-block-threads \
-	test-winthreads spdx SBOM.spdx toc printvars printenv
+	test-winthreads spdx SBOM.spdx toc printvars printenv dmd
 
 ##############################################################################
 # Local Variables:
