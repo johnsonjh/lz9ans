@@ -954,6 +954,7 @@ emit_block_output:
 	      out_used = out_used + copy_n;
 	      remaining = remaining - copy_n;
 	      at = at + copy_n;
+
 	      if at > window_n then
 		    at = 1;
 
@@ -1259,6 +1260,7 @@ crc_block:
 		    end;
 
 	      at = at + 8;
+
 	      if at >= window_n then
 		    at = at - window_n;
 
@@ -1294,6 +1296,7 @@ crc_block:
 		    ix = ix + 1;
 
 		    at = at + 1;
+
 		    if at = window_n then
 			  at = 0;
 	      end;
@@ -1751,6 +1754,7 @@ parse_descriptor:
 
 		    if group_no < 1 | group_no > partition_count then
 			  return ("0"b);
+
 		    if group_empty (group_no) then
 			  stream_phase_table (kind, phase_no) = 5;
 		    else
@@ -2202,6 +2206,7 @@ copy_match:
 	      dst_base = fixed (substr (produced_bits, 21, 15), 17);
 
         src_base = dst_base - d;
+
         if src_base < 0 then
 	      src_base = src_base + window_n;
 
@@ -2213,6 +2218,7 @@ copy_match:
 	      do x = 0 to match_len - 1;
 		    ring (dst_index + 1) = bit (fixed (value, 9), 9);
 		    dst_index = dst_index + 1;
+
 		    if dst_index = window_n then
 			  dst_index = 0;
 	      end;
@@ -2237,6 +2243,7 @@ copy_match:
 
 		    if copy_n > window_n - src_index then
 			  copy_n = window_n - src_index;
+
 		    if copy_n > window_n - dst_index then
 			  copy_n = window_n - dst_index;
 
@@ -2249,6 +2256,7 @@ copy_match:
 
 		    if src_index = window_n then
 			  src_index = 0;
+
 		    if dst_index = window_n then
 			  dst_index = 0;
 	      end;
@@ -2269,9 +2277,12 @@ copy_match:
 	      do x = 0 to d - 1;
 		    ring (dst_index + 1) = ring (src_index + 1);
 		    src_index = src_index + 1;
+
 		    if src_index = window_n then
 			  src_index = 0;
+
 		    dst_index = dst_index + 1;
+
 		    if dst_index = window_n then
 			  dst_index = 0;
 	      end;
@@ -2280,15 +2291,19 @@ copy_match:
 		    copy_n = min (copied_n, match_len - copied_n);
 		    src_index = dst_base;
 		    dst_index = dst_base + copied_n;
+
 		    if dst_index >= window_n then
 			  dst_index = dst_index - window_n;
 
 		    do x = 0 to copy_n - 1;
 			  ring (dst_index + 1) = ring (src_index + 1);
 			  src_index = src_index + 1;
+
 			  if src_index = window_n then
 				src_index = 0;
+
 			  dst_index = dst_index + 1;
+
 			  if dst_index = window_n then
 				dst_index = 0;
 		    end;
@@ -2307,9 +2322,12 @@ copy_match:
 	      do x = 0 to match_len - 1;
 		    ring (dst_index + 1) = ring (src_index + 1);
 		    src_index = src_index + 1;
+
 		    if src_index = window_n then
 			  src_index = 0;
+
 		    dst_index = dst_index + 1;
+
 		    if dst_index = window_n then
 			  dst_index = 0;
 	      end;
@@ -2448,8 +2466,10 @@ decode_block:
 	      fail_stage = "STORED CRC";
 	      fail_expected_crc = fixed (block_crc, 35);
 	      fail_actual_crc = -1;
+
 	      if ^crc_block (block_start, n, crc_result) then
 		    return ("0"b);
+
 	      fail_actual_crc = fixed (crc_result, 35);
 
 	      if crc_result ^= block_crc then
@@ -2730,8 +2750,10 @@ decode_block:
         fail_stage = "LZ block CRC";
         fail_expected_crc = fixed (block_crc, 35);
         fail_actual_crc = -1;
+
         if ^crc_block (block_start, n, crc_result) then
 	      return ("0"b);
+
         fail_actual_crc = fixed (crc_result, 35);
 
         if crc_result ^= block_crc then
