@@ -2244,13 +2244,62 @@ get_extra:
 
         declare number		fixed bin (35);
         declare result		fixed bin (35);
+        declare start		fixed bin (35);
+        declare start_bits	bit (36) aligned;
+        declare octno		fixed bin (35);
+        declare bit_offset	fixed bin (35);
+        declare data_index	fixed bin (35);
+        declare source_bits	bit (24) aligned;
+        declare answer_bits	bit (17) aligned;
 
-        result =
-	  get_bits (addr (payload), extra_offset, extra_length, extra_pos,
-	  number, 0);
+/*
+   GET_EXTRA is the forward-only payload specialization of GET_BITS.  Keep
+   the same request validation, MSB-first bit numbering, native 9-bit input
+   character layout, and position update, but access PAYLOAD directly.  This
+   removes the nested GET_BITS call and its data-pointer/direction arguments.
+   GET_BITS remains the general implementation for every other caller.
+*/
 
-        if result < 0 then
+        if number < 0 | number > 16 | extra_pos > extra_length
+	  | number > extra_length - extra_pos then
+	      do;
 	      extra_failed = "1"b;
+	      return (-1);
+	      end;
+
+        if number = 0 then
+	      return (0);
+
+        start = extra_pos;
+        start_bits = unspec (start);
+        octno = fixed (substr (start_bits, 2, 32), 35);
+        bit_offset = fixed (substr (start_bits, 34, 3), 17);
+        data_index = extra_offset + octno;
+        answer_bits = (17)"0"b;
+
+        if bit_offset + number <= 8 then
+	      substr (answer_bits, 18 - number, number) =
+		  substr (payload (data_index), bit_offset + 2, number);
+        else
+	      do;
+
+	      if bit_offset + number > 16 then
+		    source_bits =
+		        substr (payload (data_index), 2, 8)
+		        || substr (payload (data_index + 1), 2, 8)
+		        || substr (payload (data_index + 2), 2, 8);
+	      else
+		    source_bits =
+		        substr (payload (data_index), 2, 8)
+		        || substr (payload (data_index + 1), 2, 8)
+		        || "00000000"b;
+
+	      substr (answer_bits, 18 - number, number) =
+		  substr (source_bits, bit_offset + 1, number);
+	      end;
+
+        result = fixed (answer_bits, 17);
+        extra_pos = extra_pos + number;
 
         return (result);
 
