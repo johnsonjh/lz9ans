@@ -1238,7 +1238,7 @@ get_varint:
 
 	      b = fixed (descriptor (offset), 17);
 	      offset = offset + 1;
-	      answer = answer + mod (b, 128) * (2 ** shift);
+	      answer = answer + mod (b, 128) * pow2_table (shift);
 
 	      if b < 128 then
 		    return ("1"b);
@@ -1702,7 +1702,7 @@ parse_tans_model:
 
 	      b = fixed (descriptor (bitmap_pos + bitmap_bytes - 1), 17);
 
-	      if mod (b, 2 ** (8 - mod (alphabet, 8))) ^= 0 then
+	      if mod (b, pow2_table (8 - mod (alphabet, 8))) ^= 0 then
 		    return ("0"b);
 
 	      end;
@@ -1753,7 +1753,7 @@ parse_tans_model:
 			  if bitread < 0 then
 				return ("0"b);
 
-			  f = (2 ** zeros) + bitread;
+			  f = pow2_table (zeros) + bitread;
 			  end;
 		    else
 			  do;
@@ -1764,7 +1764,7 @@ parse_tans_model:
 				return ("0"b);
 
 			  bits_needed = floor_log2 (range_value);
-			  cutoff = (2 ** (bits_needed + 1)) - range_value;
+			  cutoff = (pow2_table (bits_needed + 1)) - range_value;
 			  v = get_bits (addr (descriptor), offset, bitlen,
 			      bitpos, bits_needed, 0);
 
@@ -2889,7 +2889,7 @@ decode_block:
 		    pad = 8 - mod (stored_bits, 8);
 		    sym = fixed (payload (stored_bytes), 17);
 
-		    if mod (sym, 2 ** pad) ^= 0 then
+		    if mod (sym, pow2_table (pad)) ^= 0 then
 			  return ("0"b);
 
 		    end;
@@ -2989,7 +2989,7 @@ decode_block:
 	      stream_lengths (stream_no) =
 		h (6 + 2 * stream_no) + 256 * h (7 + 2 * stream_no);
 	      stream_padding (stream_no) =
-		mod (floor (padding_field / (2 ** (3 * (stream_no - 1)))),
+		mod (floor (padding_field / (pow2_table (3 * (stream_no - 1)))),
 		8);
 
 	      if stream_lengths (stream_no) = 0
@@ -3043,7 +3043,7 @@ decode_block:
 		        payload (position + stream_lengths (stream_no) - 1),
 		        17);
 
-		    if mod (sym, 2 ** pad) ^= 0 then
+		    if mod (sym, pow2_table (pad)) ^= 0 then
 			  return ("0"b);
 
 		    end;
@@ -3476,7 +3476,7 @@ decode_end:
 			      mod (frame_total - 1, window_n) + 1;
 			  final_symbol = fixed (ring (final_slot), 17);
 
-			  if mod (final_symbol, 2 ** trunc_bits) ^= 0 then
+			  if mod (final_symbol, pow2_table (trunc_bits)) ^= 0 then
 				return ("0"b);
 
 			  end;
