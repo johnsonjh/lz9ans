@@ -320,6 +320,12 @@ decode_frame:
         declare done		fixed bin (35) initial (0);
         declare total_symbols		fixed bin (35) initial (0);
         declare produced		fixed bin (35) initial (0);
+/*
+   RING_WRITE_POS is the next ring slot and equals PRODUCED modulo WINDOW_N.
+   EMIT_SYMBOL and COPY_MATCH are the only procedures that advance PRODUCED;
+   both maintain this cursor whenever they write the corresponding ring data.
+*/
+        declare ring_write_pos	fixed bin (35) initial (0);
         declare in_block		fixed bin (35) initial (0);
         declare window_n		fixed bin (35) initial (32768);
         declare min_match		fixed bin (35) initial (3);
@@ -511,6 +517,7 @@ decode_frame:
         in_last_got = 0;
         out_used = 0;
         produced = 0;
+        ring_write_pos = 0;
         done = 0;
         reps (1) = 0;
         reps (2) = 0;
@@ -1032,7 +1039,6 @@ emit_symbol:
         procedure (sym) returns (bit (1));
 
         declare sym			fixed bin (35);
-        declare produced_bits		bit (36) aligned;
 
         if out_mode = 8 & sym > 255 then
 	      return ("0"b);
@@ -1040,14 +1046,13 @@ emit_symbol:
         if sym < 0 | sym > 511 then
 	      return ("0"b);
 
-        produced_bits = unspec (produced);
+        ring (ring_write_pos + 1) = bit (fixed (sym, 9), 9);
 
-        if window_n = WINDOW_64 then
-	      ring (fixed (substr (produced_bits, 21, 16), 17) + 1) =
-		bit (fixed (sym, 9), 9);
-        else
-	      ring (fixed (substr (produced_bits, 22, 15), 17) + 1) =
-		bit (fixed (sym, 9), 9);
+/* Advance the cached modulo-WINDOW_N destination for the next symbol. */
+        ring_write_pos = ring_write_pos + 1;
+
+        if ring_write_pos = window_n then
+	      ring_write_pos = 0;
 
         produced = produced + 1;
         in_block = in_block + 1;
@@ -2597,21 +2602,15 @@ copy_match:
         declare ring_bits_ptr		ptr;
         declare ring_bits		bit (589824) unaligned
 				based (ring_bits_ptr);
-        declare produced_bits		bit (36) aligned;
 
 /*
    The caller has already checked 1 <= D <= MIN (PRODUCED, WINDOW_N).
-   WINDOW_N is always 32K or 64K, so its modulus is the corresponding low
-   15 or 16 bits.  Derive the destination once, then obtain the source by
-   subtracting D and applying one wrap.
+   RING_WRITE_POS is maintained as PRODUCED modulo WINDOW_N by EMIT_SYMBOL
+   and by every completed COPY_MATCH.  Use that cached destination, then
+   obtain the source by subtracting D and applying one wrap.
 */
 
-        produced_bits = unspec (produced);
-
-        if window_n = WINDOW_64 then
-	      dst_base = fixed (substr (produced_bits, 21, 16), 17);
-        else
-	      dst_base = fixed (substr (produced_bits, 22, 15), 17);
+        dst_base = ring_write_pos;
 
         src_base = dst_base - d;
 
@@ -2784,6 +2783,16 @@ copy_match:
 			  dst_index = 0;
 	      end;
 	      end;
+
+/*
+   MATCH_LEN is at most BLOCK_N (32768), while WINDOW_N is 32768 or
+   65536.  Since RING_WRITE_POS is already below WINDOW_N, adding the
+   match length can cross the ring boundary at most once.
+*/
+        ring_write_pos = ring_write_pos + match_len;
+
+        if ring_write_pos >= window_n then
+	      ring_write_pos = ring_write_pos - window_n;
 
         produced = produced + match_len;
         in_block = in_block + match_len;
