@@ -27,8 +27,8 @@ profile: .FORCE
 
 ##############################################################################
 
-# Assumes a profiled build with "vectors" and a "lz9ans.lz9a" test file!
-# This target is probably only of use to developers, not users!
+# Assumes a profiled build with "vectors" and a (currently non-public!)
+# "lz9ans.lz9a" test file!  This target is likely only useful to developers!
 
 run-profile:
 	-dl lz9ans.txt phased9.txt -bf -fc

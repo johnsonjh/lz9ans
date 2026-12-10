@@ -272,7 +272,7 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
                 <th>115</th>
                 <th>254</th>
                 <th>30</th>
-                <th>16386</th>
+                <th>16398</th>
                 <th>242</th>
         </tr><tr>
                 <th>C Header</th>
@@ -323,7 +323,7 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
                 <th>742</th>
                 <th>15977</th>
                 <th>2713</th>
-                <th>633120</th>
+                <th>633132</th>
                 <th>10656</th>
         </tr></tfoot></table>
 <!-- scc-end -->
