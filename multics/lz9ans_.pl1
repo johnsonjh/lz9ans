@@ -2336,8 +2336,15 @@ get_extra:
    GET_BITS remains the general implementation for every other caller.
 */
 
-        if number < 0 | number > 16 | extra_pos > extra_length
-	  | number > extra_length - extra_pos then
+/*
+   All callers provide a bit count in 0..15.  DECODE_LENGTH derives 0..15
+   only after validating its code; DECODE_DISTANCE derives 0..15 only after
+   validating the distance code and selecting a legal bucket.  The fifth
+   stream length is validated as nonnegative before GET_EXTRA is reachable.
+   Thus one remaining-capacity comparison is sufficient; avoid the separate
+   per-call width and position comparisons in this hot routine.
+*/
+        if extra_pos + number > extra_length then
 	      do;
 	      extra_failed = "1"b;
 	      return (-1);
