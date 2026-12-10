@@ -867,6 +867,8 @@ read_exact:
 
         declare input_bits		bit (36864) unaligned
 				based (in_chars_ptr);
+        declare input_words		(1024) bit (36) aligned
+				based (in_chars_ptr);
         declare target_bits		bit (737280) unaligned
 				based (target_ptr);
         declare ix			fixed bin (35);
@@ -874,6 +876,10 @@ read_exact:
         declare target_start		fixed bin (35);
         declare copy_n		fixed bin (35);
         declare check_ix		fixed bin (35);
+        declare leading_count		fixed bin (35);
+        declare word_ix			fixed bin (35);
+        declare scan_ix			fixed bin (35);
+        declare bad_ix			fixed bin (35);
 
         ix = 1;
 
@@ -895,29 +901,91 @@ read_exact:
 	      target_start = ix;
 	      copy_n = min (count - ix + 1, in_avail - in_pos + 1);
 
-/* Validate each 9-bit character before copying its contiguous run. */
+/*
+   Validate four 9-bit characters at a time.  IN_CHARS is CHAR(4096) ALIGNED,
+   so INPUT_WORDS overlays its 1024 existing 36-bit words without allocating
+   storage.  Each word contains four consecutive 9-bit characters; their
+   high bits are word bits 1, 10, 19, and 28.  The mask detects any invalid
+   character in the group.  Only a group with a set mask bit is rescanned
+   character-by-character to identify the first invalid input position.
+*/
 
-	      do check_ix = 0 to copy_n - 1;
+	      leading_count =
+		  mod (4 - mod (input_start - 1, 4), 4);
+
+	      if leading_count > copy_n then
+		    leading_count = copy_n;
+
+	      check_ix = 0;
+	      bad_ix = -1;
+
+/* Reach the next 36-bit boundary, or finish a short unaligned run. */
+
+	      do while (check_ix < leading_count & bad_ix < 0);
 		    if substr (in_octets (input_start + check_ix), 1, 1)
 		        = "1"b then
-			  do;
-
-			  if check_ix > 0 then
-				substr (target_bits,
-				    (target_start - 1) * 9 + 1,
-				    check_ix * 9) =
-				    substr (input_bits,
-				    (input_start - 1) * 9 + 1,
-				    check_ix * 9);
-
-			  in_pos = input_start + check_ix + 1;
-			  in_total = in_total + check_ix;
-			  in_error = "1"b;
-
-			  return ("0"b);
-
-			  end;
+			  bad_ix = check_ix;
+		    check_ix = check_ix + 1;
 	      end;
+
+	      if bad_ix < 0 then
+		    do;
+		    word_ix = (input_start + check_ix - 1) / 4 + 1;
+
+/* Scan complete aligned groups using one 36-bit bit-string AND. */
+
+		    do while (check_ix + 3 < copy_n & bad_ix < 0);
+			  if (input_words (word_ix) &
+			      "100000000100000000100000000100000000"b)
+			      ^= (36)"0"b then
+				do;
+				scan_ix = 0;
+				do while (scan_ix < 4 & bad_ix < 0);
+				    if substr (in_octets (
+				        input_start + check_ix + scan_ix), 1, 1)
+				        = "1"b then
+					  bad_ix = check_ix + scan_ix;
+				    scan_ix = scan_ix + 1;
+				end;
+				end;
+
+			  if bad_ix < 0 then
+				do;
+				check_ix = check_ix + 4;
+				word_ix = word_ix + 1;
+				end;
+		    end;
+
+/* Validate the final zero to three characters. */
+
+		    do while (check_ix < copy_n & bad_ix < 0);
+			  if substr (in_octets (input_start + check_ix), 1, 1)
+			      = "1"b then
+				bad_ix = check_ix;
+			  check_ix = check_ix + 1;
+		    end;
+		    end;
+
+/* Preserve the original first-invalid-character and prefix-copy behavior. */
+
+	      if bad_ix >= 0 then
+		    do;
+
+		    if bad_ix > 0 then
+			  substr (target_bits,
+			      (target_start - 1) * 9 + 1,
+			      bad_ix * 9) =
+			      substr (input_bits,
+			      (input_start - 1) * 9 + 1,
+			      bad_ix * 9);
+
+		    in_pos = input_start + bad_ix + 1;
+		    in_total = in_total + bad_ix;
+		    in_error = "1"b;
+
+		    return ("0"b);
+
+		    end;
 
 	      substr (target_bits, (target_start - 1) * 9 + 1, copy_n * 9) =
 		substr (input_bits, (input_start - 1) * 9 + 1, copy_n * 9);
