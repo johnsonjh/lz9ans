@@ -409,6 +409,8 @@ decode_frame:
         declare extra_pos		fixed bin (35);
         declare extra_offset		fixed bin (35);
         declare extra_length		fixed bin (35);
+        declare extra_cursor_octno	fixed bin (35);
+        declare extra_cursor_bit	fixed bin (35);
         declare crc_value		fixed bin (35);
         declare crc_used		fixed bin (35);
         declare header_length		fixed bin (35);
@@ -1575,7 +1577,7 @@ build_table:
 	      seen (s) = 0;
 
 	      if frequencies (s) > 0 then
-		    if floor_log2 (frequencies (s)) > 10 then
+		    if log2_table (frequencies (s) + 1) > 10 then
 			  return ("0"b);
         end;
 
@@ -1599,7 +1601,7 @@ build_table:
 	      s = spread (x + 1) + 1;
 	      count_value = frequencies (s) + seen (s);
 	      seen (s) = seen (s) + 1;
-	      log_value = floor_log2 (count_value);
+	      log_value = log2_table (count_value + 1);
 
 	      if log_value > 10 then
 		    return ("0"b);
@@ -2318,10 +2320,6 @@ get_extra:
 
         declare number		fixed bin (35);
         declare result		fixed bin (35);
-        declare start		fixed bin (35);
-        declare start_bits	bit (36) aligned;
-        declare octno		fixed bin (35);
-        declare bit_offset	fixed bin (35);
         declare data_index	fixed bin (35);
         declare answer_bits	bit (17) aligned;
 
@@ -2343,45 +2341,53 @@ get_extra:
         if number = 0 then
 	      return (0);
 
-        start = extra_pos;
-        start_bits = unspec (start);
-        octno = fixed (substr (start_bits, 2, 32), 35);
-        bit_offset = fixed (substr (start_bits, 34, 3), 17);
-        data_index = extra_offset + octno;
+        data_index = extra_offset + extra_cursor_octno;
         answer_bits = (17)"0"b;
 
-        if bit_offset + number <= 8 then
+        if extra_cursor_bit + number <= 8 then
 	      substr (answer_bits, 18 - number, number) =
-		  substr (payload (data_index), bit_offset + 2, number);
+		  substr (payload (data_index), extra_cursor_bit + 2, number);
         else
 	      do;
 
-	      if bit_offset + number > 16 then
+	      if extra_cursor_bit + number > 16 then
 		    do;
-		    substr (answer_bits, 18 - number, 8 - bit_offset) =
-		        substr (payload (data_index), bit_offset + 2,
-		        8 - bit_offset);
-		    substr (answer_bits, 26 - number - bit_offset, 8) =
+		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit) =
+		        substr (payload (data_index), extra_cursor_bit + 2,
+		        8 - extra_cursor_bit);
+		    substr (answer_bits, 26 - number - extra_cursor_bit, 8) =
 		        substr (payload (data_index + 1), 2, 8);
-		    substr (answer_bits, 34 - number - bit_offset,
-		        bit_offset + number - 16) =
+		    substr (answer_bits, 34 - number - extra_cursor_bit,
+		        extra_cursor_bit + number - 16) =
 		        substr (payload (data_index + 2), 2,
-		        bit_offset + number - 16);
+		        extra_cursor_bit + number - 16);
 		    end;
 	      else
 		    do;
-		    substr (answer_bits, 18 - number, 8 - bit_offset) =
-		        substr (payload (data_index), bit_offset + 2,
-		        8 - bit_offset);
-		    substr (answer_bits, 26 - number - bit_offset,
-		        bit_offset + number - 8) =
+		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit) =
+		        substr (payload (data_index), extra_cursor_bit + 2,
+		        8 - extra_cursor_bit);
+		    substr (answer_bits, 26 - number - extra_cursor_bit,
+		        extra_cursor_bit + number - 8) =
 		        substr (payload (data_index + 1), 2,
-		        bit_offset + number - 8);
+		        extra_cursor_bit + number - 8);
 		    end;
 	      end;
 
         result = fixed (answer_bits, 17);
         extra_pos = extra_pos + number;
+        extra_cursor_bit = extra_cursor_bit + number;
+
+        if extra_cursor_bit >= 16 then
+              do;
+              extra_cursor_octno = extra_cursor_octno + 2;
+              extra_cursor_bit = extra_cursor_bit - 16;
+              end;
+        else if extra_cursor_bit >= 8 then
+              do;
+              extra_cursor_octno = extra_cursor_octno + 1;
+              extra_cursor_bit = extra_cursor_bit - 8;
+              end;
 
         return (result);
 
@@ -3084,6 +3090,8 @@ decode_block:
         extra_offset = stream_offsets (5);
         extra_length = stream_bit_lengths (5);
         extra_pos = 0;
+        extra_cursor_octno = 0;
+        extra_cursor_bit = 0;
         extra_failed = "0"b;
 
         if ^begin_streams () then
