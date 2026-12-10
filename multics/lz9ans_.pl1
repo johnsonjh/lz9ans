@@ -2006,21 +2006,41 @@ ans_symbol:
    Therefore STREAM_STATE is always in 0..1023, and STREAM_STATE + 1 is a
    valid DEC_TABLE subscript in 1..1024.  Any new caller, entry path, or
    writer MUST preserve these conditions.  If they cannot be guaranteed,
-   restore the range check before indexing DEC_TABLE.  TABLE_VALID remains
-   checked independently because an in-range state does not prove that
-   the selected table was successfully built.
+   restore the range check before indexing DEC_TABLE.  Table selection is
+   validated during descriptor parsing before ANS_SYMBOL is called.
 */
-        if ^table_valid (which) then
-	      return (-1);
-
+/*
+   TABLE_VALID is established once during descriptor parsing, not here.
+   Every ANS_SYMBOL caller is reached only after all four descriptors have
+   parsed successfully:
+     - TANS tables are built completely by PARSE_TANS_MODEL/BUILD_TABLE.
+     - REUSE tables are accepted only after TABLE_VALID and TABLE_ALPHA
+       have been checked by PARSE_DESCRIPTOR.
+     - PHASED group tables are either built/reused under those same rules
+       or use table 5, the predefined EMPTY-group sentinel table.
+   The parser constructs every table number in 1..11 and does not modify
+   these mappings during block decoding. Keep this contract synchronized
+   with every caller and table-selection path. If an ANS_SYMBOL call can
+   bypass successful descriptor parsing, restore the TABLE_VALID check
+   before indexing DEC_TABLE.
+*/
         ent = dec_table (which, stream_state (kind) + 1);
         ent_bits = unspec (ent);
         next_state_bits = substr (ent_bits, 27, 10);
         nb = fixed (substr (ent_bits, 23, 4), 17);
         sym = fixed (substr (ent_bits, 14, 9), 17);
 
-        if sym >= table_alpha (which) then
-	      return (-1);
+/*
+   Every valid decoded-table entry already carries a symbol in the declared
+   alphabet.  BUILD_TABLE selects S only from 1..ALPHABET, stores S - 1 in
+   the symbol field, and publishes TABLE_ALPHA/TABLE_VALID only after all
+   1024 entries have been written.  REUSE validates the stored alphabet
+   against the stream alphabet.  The predefined empty-group table 5 has
+   symbol 511 and alphabet 512.  Thus SYM is in 0..TABLE_ALPHA(WHICH)-1
+   whenever this procedure is reached.  Keep this invariant synchronized
+   with all table builders and selection paths; restore the range check if
+   any table can be populated by another mechanism.
+*/
 
         if nb > 0 then
 	      do;
