@@ -2343,26 +2343,24 @@ promote_repeat:
         procedure (d);
 
         declare d			fixed bin (35);
-        declare slot		fixed bin (35);
-        declare x			fixed bin (35);
-        declare repeat_found		bit (1) aligned;
 
-        slot = 1;
-        repeat_found = "0"b;
+/*
+   The repeat list has exactly three entries.  Handle the three possible
+   matches explicitly instead of searching with a DO WHILE and shifting
+   through a variable subscript.  A missing match has the same update as a
+   match in slot 3: discard the old slot 3 and move slots 1 and 2 down.
+*/
 
-        do while (slot <= 3 & ^repeat_found);
-	      if reps (slot) = d then
-		    repeat_found = "1"b;
-	      else
-		    slot = slot + 1;
-        end;
+        if reps (1) = d then
+	      return;
 
-        if ^repeat_found then
-	      slot = 3;
-
-        do x = slot to 2 by -1;
-	      reps (x) = reps (x - 1);
-        end;
+        if reps (2) = d then
+	      reps (2) = reps (1);
+        else
+	      do;
+	      reps (3) = reps (2);
+	      reps (2) = reps (1);
+	      end;
 
         reps (1) = d;
 
