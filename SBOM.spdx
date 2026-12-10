@@ -2,17 +2,17 @@ SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
 SPDXID: SPDXRef-DOCUMENT
 DocumentName: lz9ans
-DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-53db2c70-80b5-4b64-9e38-68578d35f00b
+DocumentNamespace: http://spdx.org/spdxdocs/spdx-v2.1-cc8775eb-8ab0-46a9-ac1d-eb7af90e8b46
 Creator: Person: DPS8M Development Team (build automation)
 Creator: Organization: DPS8M Development Team (https://gitlab.com/johnsonjh/lz9ans)
 Creator: Tool: reuse-6.3.0
-Created: 2026-12-10T11:34:17Z
+Created: 2026-12-10T21:01:51Z
 CreatorComment: <text>This document was created automatically using available reuse information consistent with REUSE.</text>
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-987dc59d3b16138659115b38253b90c1
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-bcaf1d17b5c8876b6bb54fe8c43432cf
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-6a3e35b811973e979e4421f6e84d0cec
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-072dc15b21452138700fba50d4ecf02b
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-618cb918daff3443a971c320687c9108
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-28f2bc8d0f5a494e034d2ea62be73091
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-3c89a4623daecc278a33dad59f12e926
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-df317f85adcbc9516af12042e8302d8a
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-efee73b9805a221fa33f6a01a02db9e9
@@ -24,7 +24,7 @@ Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-dc2cf9bbdc87477639ff7a6447ef1e8
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-86d6bd335809114c492d4d16cb0d04a5
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-40ef8cf4eec34d264f40e1124c390c74
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-cc22cef87aec53a587f53f34296155db
-Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-51f75d697a99e9afdec3a13e1c0a1210
+Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-7a3a77a741ab3c754a30255ca011946f
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-0a88879d177f5834bbf3c0f945f7d2e8
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-cefe1eac4787a45802ded69d104348a2
 Relationship: SPDXRef-DOCUMENT DESCRIBES SPDXRef-496ae755578c76213ed7bb3bb1b547ec
@@ -103,8 +103,8 @@ FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.d
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./README.md
-SPDXID: SPDXRef-618cb918daff3443a971c320687c9108
-FileChecksum: SHA1: 7d91b8db71e7e462155f94bb75d2bc62a37de646
+SPDXID: SPDXRef-28f2bc8d0f5a494e034d2ea62be73091
+FileChecksum: SHA1: fa1854f74264fbcd35d6adb7c3bb7dd3d5cf49c5
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
@@ -200,8 +200,8 @@ FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.d
 Copyright (c) 2025-2026 The DPS8M Development Team</text>
 
 FileName: ./multics/lz9ans_.pl1
-SPDXID: SPDXRef-51f75d697a99e9afdec3a13e1c0a1210
-FileChecksum: SHA1: d5ec7bd1dc19ea19b3cf551b1f5651d3e157f3b4
+SPDXID: SPDXRef-7a3a77a741ab3c754a30255ca011946f
+FileChecksum: SHA1: ea959613d5454563ff5841b533ba9a98589f7cba
 LicenseConcluded: NOASSERTION
 LicenseInfoInFile: MIT
 FileCopyrightText: <text>Copyright (c) 2025-2026 Jeffrey H. Johnson <johnsonjh.dev@gmail.com>
