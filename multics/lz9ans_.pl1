@@ -320,11 +320,13 @@ decode_frame:
         declare done		fixed bin (35) initial (0);
         declare total_symbols		fixed bin (35) initial (0);
         declare produced		fixed bin (35) initial (0);
+
 /*
    RING_WRITE_POS is the next ring slot and equals PRODUCED modulo WINDOW_N.
    EMIT_SYMBOL and COPY_MATCH are the only procedures that advance PRODUCED;
    both maintain this cursor whenever they write the corresponding ring data.
 */
+
         declare ring_write_pos	fixed bin (35) initial (0);
         declare in_block		fixed bin (35) initial (0);
         declare window_n		fixed bin (35) initial (32768);
@@ -388,7 +390,9 @@ decode_frame:
         declare stream_bits		(4) fixed bin (35);
         declare stream_pos		(4) fixed bin (35);
         declare stream_rev_pos	(4) fixed bin (35);
+
 /* Remaining reverse-stream bits after the initial state has been read. */
+
         declare stream_state		(4) fixed bin (35);
         declare stream_offset		(4) fixed bin (35);
         declare stream_table		(4) fixed bin (35);
@@ -886,9 +890,9 @@ read_exact:
         declare copy_n		fixed bin (35);
         declare check_ix		fixed bin (35);
         declare leading_count		fixed bin (35);
-        declare word_ix			fixed bin (35);
-        declare scan_ix			fixed bin (35);
-        declare bad_ix			fixed bin (35);
+        declare word_ix		fixed bin (35);
+        declare scan_ix		fixed bin (35);
+        declare bad_ix		fixed bin (35);
 
         ix = 1;
 
@@ -919,8 +923,7 @@ read_exact:
    character-by-character to identify the first invalid input position.
 */
 
-	      leading_count =
-		  mod (4 - mod (input_start - 1, 4), 4);
+	      leading_count = mod (4 - mod (input_start - 1, 4), 4);
 
 	      if leading_count > copy_n then
 		    leading_count = copy_n;
@@ -934,6 +937,7 @@ read_exact:
 		    if substr (in_octets (input_start + check_ix), 1, 1)
 		        = "1"b then
 			  bad_ix = check_ix;
+
 		    check_ix = check_ix + 1;
 	      end;
 
@@ -944,18 +948,22 @@ read_exact:
 /* Scan complete aligned groups using one 36-bit bit-string AND. */
 
 		    do while (check_ix + 3 < copy_n & bad_ix < 0);
-			  if (input_words (word_ix) &
-			      "100000000100000000100000000100000000"b)
+			  if (input_words (word_ix)
+			      & "100000000100000000100000000100000000"b)
 			      ^= (36)"0"b then
 				do;
 				scan_ix = 0;
+
 				do while (scan_ix < 4 & bad_ix < 0);
-				    if substr (in_octets (
-				        input_start + check_ix + scan_ix), 1, 1)
-				        = "1"b then
-					  bad_ix = check_ix + scan_ix;
-				    scan_ix = scan_ix + 1;
+				        if substr (
+					  in_octets (input_start
+					  + check_ix + scan_ix), 1, 1)
+					  = "1"b then
+					      bad_ix =
+						check_ix + scan_ix;
+				        scan_ix = scan_ix + 1;
 				end;
+
 				end;
 
 			  if bad_ix < 0 then
@@ -968,9 +976,10 @@ read_exact:
 /* Validate the final zero to three characters. */
 
 		    do while (check_ix < copy_n & bad_ix < 0);
-			  if substr (in_octets (input_start + check_ix), 1, 1)
-			      = "1"b then
+			  if substr (in_octets (input_start + check_ix),
+			      1, 1) = "1"b then
 				bad_ix = check_ix;
+
 			  check_ix = check_ix + 1;
 		    end;
 		    end;
@@ -981,12 +990,10 @@ read_exact:
 		    do;
 
 		    if bad_ix > 0 then
-			  substr (target_bits,
-			      (target_start - 1) * 9 + 1,
+			  substr (target_bits, (target_start - 1) * 9 + 1,
 			      bad_ix * 9) =
 			      substr (input_bits,
-			      (input_start - 1) * 9 + 1,
-			      bad_ix * 9);
+			      (input_start - 1) * 9 + 1, bad_ix * 9);
 
 		    in_pos = input_start + bad_ix + 1;
 		    in_total = in_total + bad_ix;
@@ -1647,7 +1654,7 @@ parse_tans_model:
         declare bitmap_pos		fixed bin (35);
         declare b			fixed bin (35);
         declare bitmap_byte_no	fixed bin (35);
-        declare bitmap_bit_no	fixed bin (35);
+        declare bitmap_bit_no		fixed bin (35);
         declare bitmap_octet_bits	bit (8) aligned;
         declare bitpos		fixed bin (35);
         declare bitlen		fixed bin (35);
@@ -1771,7 +1778,9 @@ parse_tans_model:
 				return ("0"b);
 
 			  bits_needed = floor_log2 (range_value);
-			  cutoff = (pow2_table (bits_needed + 1)) - range_value;
+			  cutoff =
+			      (pow2_table (bits_needed + 1))
+			      - range_value;
 			  v = get_bits (addr (descriptor), offset, bitlen,
 			      bitpos, bits_needed, 0);
 
@@ -2108,13 +2117,13 @@ ans_symbol:
    relies on every caller and state writer preserving the following
    invariant:
 
-     - KIND is in 1..4, WHICH is in 1..11, and BEGIN_STREAMS has completed
-       successfully before the first ANS_SYMBOL call for this block.
-     - BEGIN_STREAMS initializes an ANS state only from a successful
-       10-bit GET_BITS result.  GET_BITS rejects a failed/short read and
-       returns a value represented by exactly ten data bits.
-     - After initialization, ANS_SYMBOL is the only writer of STREAM_STATE
-       and stores only NEXT_STATE_BITS, which is declared BIT(10).
+   - KIND is in 1..4, WHICH is in 1..11, and BEGIN_STREAMS has completed
+   successfully before the first ANS_SYMBOL call for this block.
+   - BEGIN_STREAMS initializes an ANS state only from a successful
+   10-bit GET_BITS result.  GET_BITS rejects a failed/short read and
+   returns a value represented by exactly ten data bits.
+   - After initialization, ANS_SYMBOL is the only writer of STREAM_STATE
+   and stores only NEXT_STATE_BITS, which is declared BIT(10).
 
    Therefore STREAM_STATE is always in 0..1023, and STREAM_STATE + 1 is a
    valid DEC_TABLE subscript in 1..1024.  Any new caller, entry path, or
@@ -2122,21 +2131,23 @@ ans_symbol:
    restore the range check before indexing DEC_TABLE.  Table selection is
    validated during descriptor parsing before ANS_SYMBOL is called.
 */
+
 /*
    TABLE_VALID is established once during descriptor parsing, not here.
    Every ANS_SYMBOL caller is reached only after all four descriptors have
    parsed successfully:
-     - TANS tables are built completely by PARSE_TANS_MODEL/BUILD_TABLE.
-     - REUSE tables are accepted only after TABLE_VALID and TABLE_ALPHA
-       have been checked by PARSE_DESCRIPTOR.
-     - PHASED group tables are either built/reused under those same rules
-       or use table 5, the predefined EMPTY-group sentinel table.
+   - TANS tables are built completely by PARSE_TANS_MODEL/BUILD_TABLE.
+   - REUSE tables are accepted only after TABLE_VALID and TABLE_ALPHA
+   have been checked by PARSE_DESCRIPTOR.
+   - PHASED group tables are either built/reused under those same rules
+   or use table 5, the predefined EMPTY-group sentinel table.
    The parser constructs every table number in 1..11 and does not modify
    these mappings during block decoding. Keep this contract synchronized
    with every caller and table-selection path. If an ANS_SYMBOL call can
    bypass successful descriptor parsing, restore the TABLE_VALID check
    before indexing DEC_TABLE.
 */
+
         ent = dec_table (which, stream_state (kind) + 1);
         ent_bits = unspec (ent);
         next_state_bits = substr (ent_bits, 27, 10);
@@ -2195,12 +2206,14 @@ ans_symbol:
 
 		    if extra_bit_offset + nb > 16 then
 			  do;
-			  substr (next_state_bits, 11 - nb, 8 - extra_bit_offset) =
+			  substr (next_state_bits, 11 - nb,
+			      8 - extra_bit_offset) =
 			      substr (payload (extra_data_index),
 			      extra_bit_offset + 2, 8 - extra_bit_offset);
 			  substr (next_state_bits,
 			      19 - nb - extra_bit_offset, 8) =
-			      substr (payload (extra_data_index + 1), 2, 8);
+			      substr (payload (extra_data_index + 1), 2,
+			      8);
 			  substr (next_state_bits,
 			      27 - nb - extra_bit_offset,
 			      extra_bit_offset + nb - 16) =
@@ -2209,7 +2222,8 @@ ans_symbol:
 			  end;
 		    else
 			  do;
-			  substr (next_state_bits, 11 - nb, 8 - extra_bit_offset) =
+			  substr (next_state_bits, 11 - nb,
+			      8 - extra_bit_offset) =
 			      substr (payload (extra_data_index),
 			      extra_bit_offset + 2, 8 - extra_bit_offset);
 			  substr (next_state_bits,
@@ -2325,8 +2339,8 @@ get_extra:
 
         declare number		fixed bin (35);
         declare result		fixed bin (35);
-        declare data_index	fixed bin (35);
-        declare answer_bits	bit (17) aligned;
+        declare data_index		fixed bin (35);
+        declare answer_bits		bit (17) aligned;
 
 /*
    GET_EXTRA is the forward-only payload specialization of GET_BITS.  Keep
@@ -2344,10 +2358,14 @@ get_extra:
    Thus one remaining-capacity comparison is sufficient; avoid the separate
    per-call width and position comparisons in this hot routine.
 */
+
         if extra_pos + number > extra_length then
 	      do;
+
 	      extra_failed = "1"b;
+
 	      return (-1);
+
 	      end;
 
         if number = 0 then
@@ -2358,17 +2376,18 @@ get_extra:
 
         if extra_cursor_bit + number <= 8 then
 	      substr (answer_bits, 18 - number, number) =
-		  substr (payload (data_index), extra_cursor_bit + 2, number);
+		substr (payload (data_index), extra_cursor_bit + 2, number);
         else
 	      do;
 
 	      if extra_cursor_bit + number > 16 then
 		    do;
-		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit) =
+		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit)
+		        =
 		        substr (payload (data_index), extra_cursor_bit + 2,
 		        8 - extra_cursor_bit);
-		    substr (answer_bits, 26 - number - extra_cursor_bit, 8) =
-		        substr (payload (data_index + 1), 2, 8);
+		    substr (answer_bits, 26 - number - extra_cursor_bit, 8)
+		        = substr (payload (data_index + 1), 2, 8);
 		    substr (answer_bits, 34 - number - extra_cursor_bit,
 		        extra_cursor_bit + number - 16) =
 		        substr (payload (data_index + 2), 2,
@@ -2376,7 +2395,8 @@ get_extra:
 		    end;
 	      else
 		    do;
-		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit) =
+		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit)
+		        =
 		        substr (payload (data_index), extra_cursor_bit + 2,
 		        8 - extra_cursor_bit);
 		    substr (answer_bits, 26 - number - extra_cursor_bit,
@@ -2391,15 +2411,15 @@ get_extra:
         extra_cursor_bit = extra_cursor_bit + number;
 
         if extra_cursor_bit >= 16 then
-              do;
-              extra_cursor_octno = extra_cursor_octno + 2;
-              extra_cursor_bit = extra_cursor_bit - 16;
-              end;
+	      do;
+	      extra_cursor_octno = extra_cursor_octno + 2;
+	      extra_cursor_bit = extra_cursor_bit - 16;
+	      end;
         else if extra_cursor_bit >= 8 then
-              do;
-              extra_cursor_octno = extra_cursor_octno + 1;
-              extra_cursor_bit = extra_cursor_bit - 8;
-              end;
+	      do;
+	      extra_cursor_octno = extra_cursor_octno + 1;
+	      extra_cursor_bit = extra_cursor_bit - 8;
+	      end;
 
         return (result);
 
@@ -2473,6 +2493,7 @@ decode_distance:
 
 	      if reps (1) ^= d then
 		    do;
+
 		    if reps (2) = d then
 			  reps (2) = reps (1);
 		    else
@@ -2480,7 +2501,9 @@ decode_distance:
 			  reps (3) = reps (2);
 			  reps (2) = reps (1);
 			  end;
+
 		    reps (1) = d;
+
 		    end;
 
 	      return (d);
@@ -2495,6 +2518,7 @@ decode_distance:
 
 	      if reps (1) ^= 32768 then
 		    do;
+
 		    if reps (2) = 32768 then
 			  reps (2) = reps (1);
 		    else
@@ -2502,7 +2526,9 @@ decode_distance:
 			  reps (3) = reps (2);
 			  reps (2) = reps (1);
 			  end;
+
 		    reps (1) = 32768;
+
 		    end;
 
 	      return (32768);
@@ -2542,6 +2568,7 @@ decode_distance:
 
 	      if reps (1) ^= d then
 		    do;
+
 		    if reps (2) = d then
 			  reps (2) = reps (1);
 		    else
@@ -2549,7 +2576,9 @@ decode_distance:
 			  reps (3) = reps (2);
 			  reps (2) = reps (1);
 			  end;
+
 		    reps (1) = d;
+
 		    end;
 
 	      return (d);
@@ -2587,16 +2616,19 @@ decode_distance:
 	      extra_failed = "1"b;
 
         if reps (1) ^= d then
+	      do;
+
+	      if reps (2) = d then
+		    reps (2) = reps (1);
+	      else
 		    do;
-		    if reps (2) = d then
-			  reps (2) = reps (1);
-		    else
-			  do;
-			  reps (3) = reps (2);
-			  reps (2) = reps (1);
-			  end;
-		    reps (1) = d;
+		    reps (3) = reps (2);
+		    reps (2) = reps (1);
 		    end;
+
+	      reps (1) = d;
+
+	      end;
 
         return (d);
 
@@ -2678,7 +2710,7 @@ copy_match:
 		    copy_n = window_n - dst_index;
 
 	      substr (ring_bits, dst_index * 9 + 1, copy_n * 9) =
-	          substr (ring_bits, src_index * 9 + 1, copy_n * 9);
+		substr (ring_bits, src_index * 9 + 1, copy_n * 9);
 
 	      copied_n = copy_n;
 
@@ -2712,21 +2744,23 @@ copy_match:
 			  dst_index = dst_index + copy_n;
 
 			  if src_index = window_n then
-				    src_index = 0;
+				src_index = 0;
 
 			  if dst_index = window_n then
-				    dst_index = 0;
+				dst_index = 0;
 
 			  copy_n = match_len - copied_n;
 
 			  if copy_n > window_n - src_index then
-				    copy_n = window_n - src_index;
+				copy_n = window_n - src_index;
 
 			  if copy_n > window_n - dst_index then
-				    copy_n = window_n - dst_index;
+				copy_n = window_n - dst_index;
 
-			  substr (ring_bits, dst_index * 9 + 1, copy_n * 9) =
-			      substr (ring_bits, src_index * 9 + 1, copy_n * 9);
+			  substr (ring_bits, dst_index * 9 + 1,
+			      copy_n * 9) =
+			      substr (ring_bits, src_index * 9 + 1,
+			      copy_n * 9);
 			  end;
 		    end;
 	      end;
@@ -3022,7 +3056,8 @@ decode_block:
 	      stream_lengths (stream_no) =
 		h (6 + 2 * stream_no) + 256 * h (7 + 2 * stream_no);
 	      stream_padding (stream_no) =
-		mod (floor (padding_field / (pow2_table (3 * (stream_no - 1)))),
+		mod (
+		floor (padding_field / (pow2_table (3 * (stream_no - 1)))),
 		8);
 
 	      if stream_lengths (stream_no) = 0
@@ -3511,7 +3546,8 @@ decode_end:
 			      mod (frame_total - 1, window_n) + 1;
 			  final_symbol = fixed (ring (final_slot), 17);
 
-			  if mod (final_symbol, pow2_table (trunc_bits)) ^= 0 then
+			  if mod (final_symbol, pow2_table (trunc_bits))
+			      ^= 0 then
 				return ("0"b);
 
 			  end;
