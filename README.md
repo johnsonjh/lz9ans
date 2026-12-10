@@ -195,9 +195,9 @@ Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1&nbsp;compiler.
   ```
 
   * Use `>sl3p>cc>e>make profile` to build a `profile`‑enabled&nbsp;build.
-  * The normal build enables optimization (`‑ot`) with the symbol table (`‑tb`)
-    generation enabled; it is recommended that release builds disable symbol
-    table&nbsp;generation.
+  * The normal build enables optimization (`‑ot`), but with the symbol table
+    (`‑tb`) and debug data (`‑db`) options enabled; it is recommended that
+    release builds disable these&nbsp;options.
   * See the [`multics/Makefile`](multics/Makefile) for more&nbsp;information.
 
 ## Contributing

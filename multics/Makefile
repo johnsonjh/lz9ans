@@ -10,10 +10,10 @@
 
 ##############################################################################
 
-TABLEF=-tb
+DEBUGF=-tb -db
 LISTCF=-ls
 OPTIMF=-ot
-PFLAGS=$(LISTCF) $(TABLEF) $(OPTIMF) $(EXTRA_PFLAGS)
+PFLAGS=$(LISTCF) $(DEBUGF) $(OPTIMF) $(EXTRA_PFLAGS)
 AFLAGS=$(LISTCF) $(EXTRA_AFLAGS)
 
 ##############################################################################
@@ -48,8 +48,8 @@ lz9ans: bound_lz9ans
 ##############################################################################
 
 clean: .FORCE
-	dn lz9ans -bf
-	dl bound_lz9ans lz9ans_crc_ lz9ans_ *.list -bf -fc
+	-dn lz9ans -bf
+	-dl bound_lz9ans lz9ans_crc_ lz9ans_ *.list -bf -fc
 
 ##############################################################################
 
