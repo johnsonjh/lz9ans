@@ -2432,35 +2432,6 @@ decode_length:
 
 /* ------------------------------------------------------------------------- */
 
-promote_repeat:
-        procedure (d);
-
-        declare d			fixed bin (35);
-
-/*
-   The repeat list has exactly three entries.  Handle the three possible
-   matches explicitly instead of searching with a DO WHILE and shifting
-   through a variable subscript.  A missing match has the same update as a
-   match in slot 3: discard the old slot 3 and move slots 1 and 2 down.
-*/
-
-        if reps (1) = d then
-	      return;
-
-        if reps (2) = d then
-	      reps (2) = reps (1);
-        else
-	      do;
-	      reps (3) = reps (2);
-	      reps (2) = reps (1);
-	      end;
-
-        reps (1) = d;
-
-        end promote_repeat;
-
-/* ------------------------------------------------------------------------- */
-
 decode_distance:
         procedure (code_value) returns (fixed bin (35));
 
@@ -2493,7 +2464,17 @@ decode_distance:
 
 		    end;
 
-	      call promote_repeat (d);
+	      if reps (1) ^= d then
+		    do;
+		    if reps (2) = d then
+			  reps (2) = reps (1);
+		    else
+			  do;
+			  reps (3) = reps (2);
+			  reps (2) = reps (1);
+			  end;
+		    reps (1) = d;
+		    end;
 
 	      return (d);
 
@@ -2505,7 +2486,17 @@ decode_distance:
         if code_value = 19 then
 	      do;
 
-	      call promote_repeat (32768);
+	      if reps (1) ^= 32768 then
+		    do;
+		    if reps (2) = 32768 then
+			  reps (2) = reps (1);
+		    else
+			  do;
+			  reps (3) = reps (2);
+			  reps (2) = reps (1);
+			  end;
+		    reps (1) = 32768;
+		    end;
 
 	      return (32768);
 
@@ -2542,7 +2533,17 @@ decode_distance:
 	      if d > WINDOW_64 then
 		    extra_failed = "1"b;
 
-	      call promote_repeat (d);
+	      if reps (1) ^= d then
+		    do;
+		    if reps (2) = d then
+			  reps (2) = reps (1);
+		    else
+			  do;
+			  reps (3) = reps (2);
+			  reps (2) = reps (1);
+			  end;
+		    reps (1) = d;
+		    end;
 
 	      return (d);
 
@@ -2578,7 +2579,17 @@ decode_distance:
         if d > window_n then
 	      extra_failed = "1"b;
 
-        call promote_repeat (d);
+        if reps (1) ^= d then
+		    do;
+		    if reps (2) = d then
+			  reps (2) = reps (1);
+		    else
+			  do;
+			  reps (3) = reps (2);
+			  reps (2) = reps (1);
+			  end;
+		    reps (1) = d;
+		    end;
 
         return (d);
 
