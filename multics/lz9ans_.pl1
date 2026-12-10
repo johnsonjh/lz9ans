@@ -2026,7 +2026,6 @@ ans_symbol:
         declare extra_octno		fixed bin (35);
         declare extra_bit_offset	fixed bin (35);
         declare extra_data_index	fixed bin (35);
-        declare extra_source_bits	bit (24) aligned;
         declare next_state_bits	bit (10) aligned;
 
 /*
@@ -2120,23 +2119,30 @@ ans_symbol:
 		    do;
 
 		    if extra_bit_offset + nb > 16 then
-			  extra_source_bits =
-			      substr (payload (extra_data_index), 2, 8)
-			      ||
-			      substr (payload (extra_data_index + 1), 2,
-			      8)
-			      ||
+			  do;
+			  substr (next_state_bits, 11 - nb, 8 - extra_bit_offset) =
+			      substr (payload (extra_data_index),
+			      extra_bit_offset + 2, 8 - extra_bit_offset);
+			  substr (next_state_bits,
+			      19 - nb - extra_bit_offset, 8) =
+			      substr (payload (extra_data_index + 1), 2, 8);
+			  substr (next_state_bits,
+			      27 - nb - extra_bit_offset,
+			      extra_bit_offset + nb - 16) =
 			      substr (payload (extra_data_index + 2), 2,
-			      8);
+			      extra_bit_offset + nb - 16);
+			  end;
 		    else
-			  extra_source_bits =
-			      substr (payload (extra_data_index), 2, 8)
-			      ||
+			  do;
+			  substr (next_state_bits, 11 - nb, 8 - extra_bit_offset) =
+			      substr (payload (extra_data_index),
+			      extra_bit_offset + 2, 8 - extra_bit_offset);
+			  substr (next_state_bits,
+			      19 - nb - extra_bit_offset,
+			      extra_bit_offset + nb - 8) =
 			      substr (payload (extra_data_index + 1), 2,
-			      8) || "00000000"b;
-
-		    substr (next_state_bits, 11 - nb, nb) =
-		        substr (extra_source_bits, extra_bit_offset + 1, nb);
+			      extra_bit_offset + nb - 8);
+			  end;
 		    end;
 
 	      stream_rev_pos (kind) = extra_start;
