@@ -267,13 +267,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>Makefile</th>
                 <th>3</th>
-                <th>441</th>
-                <th>82</th>
-                <th>112</th>
-                <th>247</th>
+                <th>454</th>
+                <th>85</th>
+                <th>115</th>
+                <th>254</th>
                 <th>30</th>
-                <th>15960</th>
-                <th>233</th>
+                <th>16386</th>
+                <th>242</th>
         </tr><tr>
                 <th>C Header</th>
                 <th>1</th>
@@ -318,13 +318,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>20630</th>
-                <th>3921</th>
-                <th>739</th>
-                <th>15970</th>
+                <th>20643</th>
+                <th>3924</th>
+                <th>742</th>
+                <th>15977</th>
                 <th>2713</th>
-                <th>632694</th>
-                <th>10647</th>
+                <th>633120</th>
+                <th>10656</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 
