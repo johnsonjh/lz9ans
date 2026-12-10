@@ -1571,7 +1571,9 @@ parse_tans_model:
         declare bitmap_bytes		fixed bin (35);
         declare bitmap_pos		fixed bin (35);
         declare b			fixed bin (35);
-        declare mask_value		fixed bin (35);
+        declare bitmap_byte_no	fixed bin (35);
+        declare bitmap_bit_no	fixed bin (35);
+        declare bitmap_octet_bits	bit (8) aligned;
         declare bitpos		fixed bin (35);
         declare bitlen		fixed bin (35);
         declare bitread		fixed bin (35);
@@ -1597,12 +1599,34 @@ parse_tans_model:
 
         bitmap_pos = offset;
 
-        do sym = 0 to alphabet - 1;
-	      b = fixed (descriptor (bitmap_pos + floor (sym / 8)), 17);
-	      mask_value = 2 ** (7 - mod (sym, 8));
+/*
+   The bitmap is a sequence of MSB-first bits in the eight data bits of each
+   native 9-bit descriptor octet.  Load each octet once, then advance a small
+   1..8 cursor.  This replaces per-symbol FLOOR, MOD, exponentiation, and
+   integer-division operations without changing the bitmap bit order.
+*/
 
-	      if mod (floor (b / mask_value), 2) = 1 then
+        bitmap_byte_no = bitmap_pos;
+        bitmap_bit_no = 1;
+        bitmap_octet_bits = substr (descriptor (bitmap_byte_no), 2, 8);
+
+        do sym = 0 to alphabet - 1;
+	      if substr (bitmap_octet_bits, bitmap_bit_no, 1) = "1"b then
 		    used = used + 1;
+
+	      if bitmap_bit_no = 8 then
+		    do;
+		    bitmap_bit_no = 1;
+
+		    if sym < alphabet - 1 then
+			  do;
+			  bitmap_byte_no = bitmap_byte_no + 1;
+			  bitmap_octet_bits =
+			      substr (descriptor (bitmap_byte_no), 2, 8);
+			  end;
+		    end;
+	      else
+		    bitmap_bit_no = bitmap_bit_no + 1;
         end;
 
         if mod (alphabet, 8) ^= 0 then
@@ -1622,11 +1646,12 @@ parse_tans_model:
         bitlen = (limit - offset + 1) * 8;
         rem = used;
 
-        do sym = 0 to alphabet - 1;
-	      b = fixed (descriptor (bitmap_pos + floor (sym / 8)), 17);
-	      mask_value = 2 ** (7 - mod (sym, 8));
+        bitmap_byte_no = bitmap_pos;
+        bitmap_bit_no = 1;
+        bitmap_octet_bits = substr (descriptor (bitmap_byte_no), 2, 8);
 
-	      if mod (floor (b / mask_value), 2) = 1 then
+        do sym = 0 to alphabet - 1;
+	      if substr (bitmap_octet_bits, bitmap_bit_no, 1) = "1"b then
 		    do;
 
 		    if kind = 1 then
@@ -1699,6 +1724,20 @@ parse_tans_model:
 		    frequencies (sym + 1) = f;
 		    sum_value = sum_value + f;
 		    end;
+
+	      if bitmap_bit_no = 8 then
+		    do;
+		    bitmap_bit_no = 1;
+
+		    if sym < alphabet - 1 then
+			  do;
+			  bitmap_byte_no = bitmap_byte_no + 1;
+			  bitmap_octet_bits =
+			      substr (descriptor (bitmap_byte_no), 2, 8);
+			  end;
+		    end;
+	      else
+		    bitmap_bit_no = bitmap_bit_no + 1;
         end;
 
         if sum_value ^= 1024 then
