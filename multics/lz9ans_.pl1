@@ -381,6 +381,8 @@ decode_frame:
         declare stream_rle		(4) fixed bin (35);
         declare stream_bits		(4) fixed bin (35);
         declare stream_pos		(4) fixed bin (35);
+        declare stream_rev_pos	(4) fixed bin (35);
+/* Remaining reverse-stream bits after the initial state has been read. */
         declare stream_state		(4) fixed bin (35);
         declare stream_offset		(4) fixed bin (35);
         declare stream_table		(4) fixed bin (35);
@@ -1933,6 +1935,7 @@ begin_streams:
 
         do kind = 1 to 4;
 	      stream_pos (kind) = 0;
+	      stream_rev_pos (kind) = 0;
 	      stream_state (kind) = 0;
 
 	      if stream_mode (kind) = MODE_TANS
@@ -1951,6 +1954,8 @@ begin_streams:
 			  return ("0"b);
 
 		    stream_state (kind) = state_value;
+		    stream_rev_pos (kind) =
+		        stream_bits (kind) - stream_pos (kind);
 
 		    end;
 	      else if stream_mode (kind) = MODE_EMPTY
@@ -1977,23 +1982,40 @@ ans_symbol:
         declare ent			fixed bin (35);
         declare ent_bits		bit (36) aligned;
         declare nb			fixed bin (35);
-        declare bas			fixed bin (35);
         declare sym			fixed bin (35);
-        declare extra_value		fixed bin (35);
         declare extra_start		fixed bin (35);
         declare extra_octno		fixed bin (35);
         declare extra_bit_offset	fixed bin (35);
         declare extra_data_index	fixed bin (35);
         declare extra_source_bits	bit (24) aligned;
-        declare extra_answer_bits	bit (17) aligned;
+        declare next_state_bits	bit (10) aligned;
 
-        if stream_state (kind) < 0 | stream_state (kind) > 1023
-	  | ^table_valid (which) then
+/*
+   STREAM_STATE is deliberately not range-checked on this hot path.  This
+   relies on every caller and state writer preserving the following
+   invariant:
+
+     - KIND is in 1..4, WHICH is in 1..11, and BEGIN_STREAMS has completed
+       successfully before the first ANS_SYMBOL call for this block.
+     - BEGIN_STREAMS initializes an ANS state only from a successful
+       10-bit GET_BITS result.  GET_BITS rejects a failed/short read and
+       returns a value represented by exactly ten data bits.
+     - After initialization, ANS_SYMBOL is the only writer of STREAM_STATE
+       and stores only NEXT_STATE_BITS, which is declared BIT(10).
+
+   Therefore STREAM_STATE is always in 0..1023, and STREAM_STATE + 1 is a
+   valid DEC_TABLE subscript in 1..1024.  Any new caller, entry path, or
+   writer MUST preserve these conditions.  If they cannot be guaranteed,
+   restore the range check before indexing DEC_TABLE.  TABLE_VALID remains
+   checked independently because an in-range state does not prove that
+   the selected table was successfully built.
+*/
+        if ^table_valid (which) then
 	      return (-1);
 
         ent = dec_table (which, stream_state (kind) + 1);
         ent_bits = unspec (ent);
-        bas = fixed (substr (ent_bits, 27, 10), 17);
+        next_state_bits = substr (ent_bits, 27, 10);
         nb = fixed (substr (ent_bits, 23, 4), 17);
         sym = fixed (substr (ent_bits, 14, 9), 17);
 
@@ -2007,24 +2029,32 @@ ans_symbol:
    ANS extra bits are always read in reverse stream order, and the table
    builder limits NB to 0..10.  Inline the reverse extraction used by
    GET_BITS so this hot path avoids a procedure call and argument setup.
-   Retain GET_BITS' complete 1..16-bit range and its bounds behavior.
-   A valid decoded table has NB in 0..10 (enforced by BUILD_TABLE), and
-   STREAM_POS is nonnegative.  The sum comparison therefore combines the
-   former position and remaining-bit checks without changing their result.
+
+   BUILD_TABLE computes BASE as COUNT_VALUE * 2**NB - 1024.  Since NB is
+   0..10, BASE is aligned to 2**NB; its low NB bits are zero.  The extra
+   bits are exactly the low NB bits of the next state.  Copy them directly
+   into NEXT_STATE_BITS instead of converting them to an integer and adding
+   BASE.  Keep this invariant synchronized with BUILD_TABLE's state-span
+   calculation and bounds checks.
+
+   STREAM_REV_POS is initialized to STREAM_BITS minus the initial-state
+   bits consumed by BEGIN_STREAMS.  Each successful symbol subtracts NB
+   from this remaining-bit cursor.  Therefore EXTRA_START is simply
+   STREAM_REV_POS minus NB, equivalent to the former calculation from
+   STREAM_BITS and STREAM_POS.
 */
 
-	      if stream_pos (kind) + nb > stream_bits (kind) then
+	      if nb > stream_rev_pos (kind) then
 		    return (-1);
 
-	      extra_start = stream_bits (kind) - stream_pos (kind) - nb;
+	      extra_start = stream_rev_pos (kind) - nb;
 	      ent_bits = unspec (extra_start);
 	      extra_octno = fixed (substr (ent_bits, 2, 32), 35);
 	      extra_bit_offset = fixed (substr (ent_bits, 34, 3), 17);
 	      extra_data_index = stream_offset (kind) + extra_octno;
-	      extra_answer_bits = (17)"0"b;
 
 	      if extra_bit_offset + nb <= 8 then
-		    substr (extra_answer_bits, 18 - nb, nb) =
+		    substr (next_state_bits, 11 - nb, nb) =
 		        substr (payload (extra_data_index),
 		        extra_bit_offset + 2, nb);
 	      else
@@ -2046,22 +2076,15 @@ ans_symbol:
 			      substr (payload (extra_data_index + 1), 2,
 			      8) || "00000000"b;
 
-		    substr (extra_answer_bits, 18 - nb, nb) =
-		        substr (extra_source_bits, extra_bit_offset + 1, nb)
-		        ;
+		    substr (next_state_bits, 11 - nb, nb) =
+		        substr (extra_source_bits, extra_bit_offset + 1, nb);
 		    end;
 
-	      extra_value = fixed (extra_answer_bits, 17);
-	      stream_pos (kind) = stream_pos (kind) + nb;
+	      stream_rev_pos (kind) = extra_start;
 
 	      end;
-        else
-	      extra_value = 0;
 
-        stream_state (kind) = bas + extra_value;
-
-        if stream_state (kind) > 1023 then
-	      return (-1);
+        stream_state (kind) = fixed (next_state_bits, 17);
 
         return (sym);
 
@@ -2135,14 +2158,20 @@ streams_at_end:
         declare kind		fixed bin (35);
 
         do kind = 1 to 4;
-	      if stream_pos (kind) ^= stream_bits (kind) then
-		    return ("0"b);
-
 	      if stream_mode (kind) = MODE_TANS
 		| stream_mode (kind) = MODE_REUSE
 		| stream_mode (kind) = MODE_PHASED then
+		    do;
+
+		    if stream_rev_pos (kind) ^= 0 then
+			  return ("0"b);
+
 		    if stream_state (kind) ^= 0 then
 			  return ("0"b);
+
+		    end;
+	      else if stream_pos (kind) ^= stream_bits (kind) then
+		    return ("0"b);
         end;
 
         return ("1"b);
