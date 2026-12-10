@@ -2554,11 +2554,40 @@ copy_match:
 */
 
 	      ring_bits_ptr = addr (ring);
-	      copied_n = 0;
 	      src_index = src_base;
 	      dst_index = dst_base;
 
-	      do while (copied_n < match_len);
+/*
+   A source or destination interval can cross the ring boundary at most
+   once because MATCH_LEN is no greater than WINDOW_N.  The two boundaries
+   can occur at different offsets, so at most three contiguous copies are
+   required.  Spell out those copies to avoid the per-chunk loop control.
+*/
+
+	      copy_n = match_len;
+
+	      if copy_n > window_n - src_index then
+		    copy_n = window_n - src_index;
+
+	      if copy_n > window_n - dst_index then
+		    copy_n = window_n - dst_index;
+
+	      substr (ring_bits, dst_index * 9 + 1, copy_n * 9) =
+	          substr (ring_bits, src_index * 9 + 1, copy_n * 9);
+
+	      copied_n = copy_n;
+
+	      if copied_n < match_len then
+		    do;
+		    src_index = src_index + copy_n;
+		    dst_index = dst_index + copy_n;
+
+		    if src_index = window_n then
+			  src_index = 0;
+
+		    if dst_index = window_n then
+			  dst_index = 0;
+
 		    copy_n = match_len - copied_n;
 
 		    if copy_n > window_n - src_index then
@@ -2571,15 +2600,30 @@ copy_match:
 		        substr (ring_bits, src_index * 9 + 1, copy_n * 9);
 
 		    copied_n = copied_n + copy_n;
-		    src_index = src_index + copy_n;
-		    dst_index = dst_index + copy_n;
 
-		    if src_index = window_n then
-			  src_index = 0;
+		    if copied_n < match_len then
+			  do;
+			  src_index = src_index + copy_n;
+			  dst_index = dst_index + copy_n;
 
-		    if dst_index = window_n then
-			  dst_index = 0;
-	      end;
+			  if src_index = window_n then
+				    src_index = 0;
+
+			  if dst_index = window_n then
+				    dst_index = 0;
+
+			  copy_n = match_len - copied_n;
+
+			  if copy_n > window_n - src_index then
+				    copy_n = window_n - src_index;
+
+			  if copy_n > window_n - dst_index then
+				    copy_n = window_n - dst_index;
+
+			  substr (ring_bits, dst_index * 9 + 1, copy_n * 9) =
+			      substr (ring_bits, src_index * 9 + 1, copy_n * 9);
+			  end;
+		    end;
 	      end;
         else if d < match_len & d <= floor (window_n / 2) & match_len >= 8 then
 	      do;
