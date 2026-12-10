@@ -2255,7 +2255,6 @@ get_extra:
         declare octno		fixed bin (35);
         declare bit_offset	fixed bin (35);
         declare data_index	fixed bin (35);
-        declare source_bits	bit (24) aligned;
         declare answer_bits	bit (17) aligned;
 
 /*
@@ -2290,18 +2289,27 @@ get_extra:
 	      do;
 
 	      if bit_offset + number > 16 then
-		    source_bits =
-		        substr (payload (data_index), 2, 8)
-		        || substr (payload (data_index + 1), 2, 8)
-		        || substr (payload (data_index + 2), 2, 8);
+		    do;
+		    substr (answer_bits, 18 - number, 8 - bit_offset) =
+		        substr (payload (data_index), bit_offset + 2,
+		        8 - bit_offset);
+		    substr (answer_bits, 26 - number - bit_offset, 8) =
+		        substr (payload (data_index + 1), 2, 8);
+		    substr (answer_bits, 34 - number - bit_offset,
+		        bit_offset + number - 16) =
+		        substr (payload (data_index + 2), 2,
+		        bit_offset + number - 16);
+		    end;
 	      else
-		    source_bits =
-		        substr (payload (data_index), 2, 8)
-		        || substr (payload (data_index + 1), 2, 8)
-		        || "00000000"b;
-
-	      substr (answer_bits, 18 - number, number) =
-		  substr (source_bits, bit_offset + 1, number);
+		    do;
+		    substr (answer_bits, 18 - number, 8 - bit_offset) =
+		        substr (payload (data_index), bit_offset + 2,
+		        8 - bit_offset);
+		    substr (answer_bits, 26 - number - bit_offset,
+		        bit_offset + number - 8) =
+		        substr (payload (data_index + 1), 2,
+		        bit_offset + number - 8);
+		    end;
 	      end;
 
         result = fixed (answer_bits, 17);
