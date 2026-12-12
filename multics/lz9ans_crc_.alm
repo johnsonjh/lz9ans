@@ -13,7 +13,7 @@
 " --------------------------------------------------------------------------- "
 
         name    lz9ans_crc_
-        entry   update_v1,update_v2
+        entry   update_v1,update_v2,update_v3
         even
 
 " --------------------------------------------------------------------------- "
@@ -138,12 +138,178 @@ invalid_v2:
 
 " --------------------------------------------------------------------------- "
 
+" update_v3 consumes exactly 576 aligned input bits as 72 consecutive CRC "
+" octets.  Each pair of 36-bit words contains nine octets.  The fifth octet "
+" crosses the word boundary; it is assembled from the low nibble of word 0 "
+" and the high nibble of word 1.  Eight groups process the complete block. "
+" ap|8 is the CRC/index scratch word; ap|10 is the crossing-nibble scratch. "
+
+update_v3:
+        epp1    ap|2,*          " CRC accumulator
+        epp2    ap|4,*          " CRC table base
+        epp3    ap|6,*          " packed 576-bit block
+        lxl6    eight           " exactly eight groups of nine octets
+        lxl7    zero            " packed word offset = 0
+
+" --------------------------------------------------------------------------- "
+
+crc_group:
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|0,x7
+        arl     28
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|0,x7
+        arl     20
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|0,x7
+        arl     12
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|0,x7
+        arl     4
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|0,x7
+        als     4
+        sta     ap|10,*
+        lda     pr3|1,x7
+        arl     32
+        era     ap|10,*
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|1,x7
+        arl     24
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|1,x7
+        arl     16
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|1,x7
+        arl     8
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        lda     pr1|0
+        arl     4
+        sta     ap|8,*
+        lda     pr3|1,x7
+        era     ap|8,*
+        ana     byte_mask
+        sta     ap|8,*
+        lxl0    ap|8,*
+        lda     pr1|0
+        arl     12
+        als     4
+        era     pr2|0,x0
+        sta     pr1|0
+
+        adlx7   two_words       " advance by the next two packed words
+        sblx6   ix_one          " one fewer nine-octet groups
+        tnz     crc_group
+
+success_v3:
+        stz     ap|12,*         " status = 0
+        short_return
+
+" --------------------------------------------------------------------------- "
+
 zero:   dec     0
 one:    dec     1
 nine:   dec     9
 seventy_two: dec 72
+eight:  dec     8
 byte_mask: dec  255
 ix_one: vfd     18/1,18/0       " logical one in the high half for ADLX/SBLX
+two_words: vfd 18/2,18/0       " logical two words for ADLX7
 
 " --------------------------------------------------------------------------- "
 
