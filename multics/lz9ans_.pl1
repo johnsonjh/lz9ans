@@ -37,6 +37,12 @@ lz9ans:
 				fixed bin (35));
         declare iox_$close		entry (ptr, fixed bin (35));
         declare iox_$detach_iocb	entry (ptr, fixed bin (35));
+        declare expand_path_	entry (ptr, fixed bin, ptr, ptr,
+				fixed bin (35));
+        declare hcs_$delentry_file	entry (char (*), char (*),
+				fixed bin (35));
+        declare get_pdir_		entry returns (char (168));
+        declare unique_chars_	entry (bit (*)) returns (char (15));
         declare com_err_		entry options (variable);
         declare lz9ans_crc_$update_v1	entry (bit (32) aligned,
 				bit (32) aligned, bit (8) aligned,
@@ -75,6 +81,7 @@ lz9ans:
         declare argl		fixed bin (21);
         declare code		fixed bin (35) initial (0);
         declare cleanup_code		fixed bin (35) initial (0);
+        declare storage		condition;
         declare in_path		char (512) initial ("");
         declare out_path		char (512) initial ("");
         declare in_path_len		fixed bin (21) initial (0);
@@ -89,6 +96,14 @@ lz9ans:
         declare in_open		bit (1) aligned initial ("0"b);
         declare out_open		bit (1) aligned initial ("0"b);
         declare okay		bit (1) aligned initial ("0"b);
+        declare operation_mode	fixed bin (35) initial (-1);
+        declare delete_output	bit (1) aligned initial ("0"b);
+        declare mode8_error	bit (1) aligned initial ("0"b);
+        declare output_directory	char (168) aligned;
+        declare output_entry	char (32) aligned;
+        declare delete_directory	char (168) unaligned;
+        declare delete_entry	char (32) unaligned;
+        declare resolved_path_len	fixed bin;
 
         declare (null, addr, substr)	builtin;
 
@@ -98,7 +113,7 @@ lz9ans:
 	      do;
 
 	      call com_err_ (0, "lz9ans",
-		"Usage: lz9ans d input_file output_file");
+		"Usage: lz9ans {d|c|c8|c9} input_file output_file");
 
 	      return;
 
@@ -118,21 +133,34 @@ lz9ans:
 
 	      end;
 
-        if argl ^= 1 then
+        if argl = 1 then
 	      do;
-
-	      call com_err_ (0, "lz9ans",
-		"Only the d (decompress) operation is supported.");
-
-	      return;
-
+	      if substr (argp -> arg_text, 1, 1) = "d" then
+		    operation_mode = -1;
+	      else if substr (argp -> arg_text, 1, 1) = "c" then
+		    operation_mode = 0;
+	      else
+		    operation_mode = -2;
 	      end;
+        else if argl = 2 then
+	      do;
+	      if substr (argp -> arg_text, 1, 1) ^= "c" then
+		    operation_mode = -2;
+	      else if substr (argp -> arg_text, 2, 1) = "8" then
+		    operation_mode = 8;
+	      else if substr (argp -> arg_text, 2, 1) = "9" then
+		    operation_mode = 9;
+	      else
+		    operation_mode = -2;
+	      end;
+        else
+	      operation_mode = -2;
 
-        if substr (argp -> arg_text, 1, 1) ^= "d" then
+        if operation_mode = -2 then
 	      do;
 
 	      call com_err_ (0, "lz9ans",
-		"Only the d (decompress) operation is supported.");
+		"Operation must be d, c, c8, or c9.");
 
 	      return;
 
@@ -169,6 +197,19 @@ lz9ans:
 
         out_path = argp -> arg_text;
         out_path_len = argl;
+
+        if operation_mode >= 0 then
+	      do;
+	      resolved_path_len = argl;
+	      call expand_path_ (argp, resolved_path_len,
+		addr (output_directory), addr (output_entry), code);
+	      if code ^= 0 then
+		    do;
+		    call com_err_ (code, "lz9ans",
+			"Cannot resolve output pathname for cleanup.");
+		    return;
+		    end;
+	      end;
 
         if in_path_len = out_path_len then
 	      if substr (in_path, 1, in_path_len)
@@ -233,21 +274,33 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
+	      if operation_mode >= 0 then
+		    delete_output = "1"b;
 	      call com_err_ (code, "lz9ans", "Cannot open output file ^a",
 		out_path);
-
 	      go to command_cleanup;
-
 	      end;
 
         out_open = "1"b;
 
-        call decode_frame (in_iocb, out_iocb, okay);
+        if operation_mode = -1 then
+	      call decode_frame (in_iocb, out_iocb, okay);
+        else
+	      call encode_frame (in_iocb, out_iocb, operation_mode, okay,
+		delete_output, mode8_error);
 
         if ^okay then
-	      call com_err_ (0, "lz9ans",
-		"Invalid, truncated, or unsupported LZ9ANS V9 frame.");
+	      do;
+	      if operation_mode = -1 then
+		    call com_err_ (0, "lz9ans",
+			"Invalid, truncated, or unsupported LZ9ANS V9 frame.");
+	      else if mode8_error then
+		    call com_err_ (0, "lz9ans",
+			"Input contains 9-bit symbols; use c9 or c.");
+	      else
+		    call com_err_ (0, "lz9ans",
+			"Compression failed; incomplete output will be removed.");
+	      end;
 
 command_cleanup:
         if out_open then
@@ -258,8 +311,12 @@ command_cleanup:
 	      call iox_$close (out_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
+		    do;
+		    if operation_mode >= 0 then
+			  delete_output = "1"b;
 		    call com_err_ (cleanup_code, "lz9ans",
-		        "Error closing output file ^a", out_path);
+			  "Error closing output file ^a", out_path);
+		    end;
 
 	      end;
 
@@ -270,8 +327,24 @@ command_cleanup:
 	      call iox_$detach_iocb (out_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
+		    do;
+		    if operation_mode >= 0 then
+			  delete_output = "1"b;
 		    call com_err_ (cleanup_code, "lz9ans",
-		        "Error detaching output file ^a", out_path);
+			  "Error detaching output file ^a", out_path);
+		    end;
+	      end;
+
+        if delete_output then
+	      do;
+	      cleanup_code = 0;
+	      delete_directory = output_directory;
+	      delete_entry = output_entry;
+	      call hcs_$delentry_file (delete_directory, delete_entry,
+		cleanup_code);
+	      if cleanup_code ^= 0 then
+		    call com_err_ (cleanup_code, "lz9ans",
+			"Unable to remove incomplete output file ^a", out_path);
 	      end;
 
         if in_open then
@@ -3235,6 +3308,568 @@ decode_end:
         end decode_end;
 
         end decode_frame;
+
+/* ------------------------------------------------------------------------- */
+
+encode_frame:
+        procedure (input_iocb, output_iocb, representation, success,
+          remove_output, mode8_error);
+
+        declare input_iocb          ptr;
+        declare output_iocb         ptr;
+        declare representation      fixed bin (35);
+        declare success             bit (1) aligned;
+        declare remove_output       bit (1) aligned;
+        declare mode8_error         bit (1) aligned;
+
+        declare BLOCK_N              fixed bin (35) int static
+                                     options (constant) init (32768);
+        declare IO_N                 fixed bin (21) int static
+                                     options (constant) init (4096);
+
+        declare input_chars          char (4096) aligned;
+        declare input_chars_ptr      ptr;
+        declare input_symbols        (4096) bit (9) unaligned
+                                     based (input_chars_ptr);
+        declare input_pos            fixed bin (35) initial (1);
+        declare input_avail          fixed bin (35) initial (0);
+        declare input_got            fixed bin (21) initial (0);
+        declare input_request        fixed bin (21) initial (4096);
+        declare input_code           fixed bin (35) initial (0);
+        declare input_eof            bit (1) aligned initial ("0"b);
+        declare input_failed         bit (1) aligned initial ("0"b);
+
+        declare output_chars         char (4096) aligned;
+        declare output_chars_ptr     ptr;
+        declare output_symbols       (4096) bit (9) unaligned
+                                     based (output_chars_ptr);
+        declare output_used          fixed bin (35) initial (0);
+        declare output_put_count     fixed bin (21) initial (0);
+        declare output_code          fixed bin (35) initial (0);
+        declare writer_iocb          ptr;
+
+        declare stored_workspace_ptr ptr initial (null ());
+        declare 1 stored_workspace based (stored_workspace_ptr),
+                 2 block_symbols (32768) bit (9) unaligned,
+                 2 packed_payload bit (294912) unaligned,
+                 2 payload_octets (36864) bit (9) unaligned;
+        declare storage_failed       bit (1) aligned initial ("0"b);
+        declare frame_header         (20) bit (9) unaligned;
+        declare block_header         (7) bit (9) unaligned;
+        declare end_octet            bit (9) aligned;
+        declare symbol_bits          bit (9);
+        declare frame_crc            bit (32) aligned;
+        declare block_crc            bit (32) aligned;
+        declare block_count           fixed bin (35);
+        declare block_max             fixed bin (35);
+        declare stored_width          fixed bin (35);
+        declare symbol_value          fixed bin (35);
+        declare bit_count             fixed bin (35);
+        declare byte_count            fixed bin (35);
+        declare pad_count             fixed bin (35);
+        declare i                     fixed bin (35);
+        declare have_symbol           bit (1) aligned;
+        declare input_done            bit (1) aligned initial ("0"b);
+        declare saw_9bit              bit (1) aligned initial ("0"b);
+        declare output_representation fixed bin (35);
+        declare total_symbols         fixed bin (35) initial (0);
+        declare unknown_output        bit (1) aligned initial ("0"b);
+        declare frame_header_length   fixed bin (35);
+        declare frame_crc_count       fixed bin (35);
+        declare frame_crc_start       fixed bin (35);
+        declare total_symbol_bits     bit (32);
+
+        declare spool_iocb            ptr initial (null ());
+        declare spool_attached        bit (1) aligned initial ("0"b);
+        declare spool_open            bit (1) aligned initial ("0"b);
+        declare spool_created         bit (1) aligned initial ("0"b);
+        declare spool_name            char (15) unaligned;
+        declare spool_directory       char (168) unaligned;
+        declare spool_attach          char (512) aligned;
+        declare spool_attach_length   fixed bin (35);
+        declare spool_cleanup_code    fixed bin (35) initial (0);
+        declare spool_chars           char (4096) aligned;
+        declare spool_chars_ptr       ptr;
+        declare spool_got             fixed bin (21) initial (0);
+        declare spool_copy_count      fixed bin (35) initial (0);
+        declare spool_request         fixed bin (21) initial (4096);
+        declare spool_code            fixed bin (35) initial (0);
+        declare spool_eof             bit (1) aligned initial ("0"b);
+        declare spool_failed          bit (1) aligned initial ("0"b);
+
+        declare source_ptr            ptr;
+        declare source_octets         (81920) bit (9) unaligned
+                                     based (source_ptr);
+
+        declare (addr, bit, divide, fixed, length, null, rtrim,
+          substr) builtin;
+
+        success = "0"b;
+        remove_output = "0"b;
+        mode8_error = "0"b;
+        saw_9bit = "0"b;
+        input_eof = "0"b;
+        input_failed = "0"b;
+        input_done = "0"b;
+        input_pos = 1;
+        input_avail = 0;
+        input_chars_ptr = addr (input_chars);
+        output_chars_ptr = addr (output_chars);
+        spool_chars_ptr = addr (spool_chars);
+        output_used = 0;
+        if representation = 0 then
+              unknown_output = "0"b;
+        else
+              unknown_output = "1"b;
+
+        if representation ^= 0 & representation ^= 8
+          & representation ^= 9 then
+                return;
+
+        on storage begin;
+              storage_failed = "1"b;
+              go to encode_cleanup;
+        end;
+
+        allocate stored_workspace set (stored_workspace_ptr);
+
+        if representation = 0 then
+              do;
+              spool_directory = get_pdir_ ();
+              spool_name = unique_chars_ ("0"b);
+              spool_attach = "vfile_ " || rtrim (spool_directory);
+              spool_attach_length = length (rtrim (spool_attach));
+              if substr (spool_attach, spool_attach_length, 1) ^= ">" then
+                    do;
+                    spool_attach = rtrim (spool_attach) || ">";
+                    spool_attach_length = length (rtrim (spool_attach));
+                    end;
+              spool_attach = substr (spool_attach, 1, spool_attach_length)
+                || spool_name;
+              spool_attach_length = length (rtrim (spool_attach));
+
+              call iox_$attach_ioname ("lz9ans_spool", spool_iocb,
+                substr (spool_attach, 1, spool_attach_length), output_code);
+
+              if output_code ^= 0 then
+                    go to encode_cleanup;
+
+              spool_attached = "1"b;
+              spool_created = "1"b;
+
+              call iox_$open (spool_iocb, 2, "0"b, output_code);
+
+              if output_code ^= 0 then
+                    go to encode_cleanup;
+
+              spool_open = "1"b;
+              writer_iocb = spool_iocb;
+              end;
+        else
+              do;
+              writer_iocb = output_iocb;
+              output_representation = representation;
+
+              if ^write_frame_header () then
+                    go to encode_cleanup;
+              end;
+
+encode_blocks:
+        do while (^input_done);
+              block_count = 0;
+              block_max = 0;
+
+              do while (block_count < BLOCK_N & ^input_done);
+                    if ^read_symbol (symbol_value, have_symbol) then
+                          go to encode_cleanup;
+
+                    if ^have_symbol then
+                          input_done = "1"b;
+                    else
+                          do;
+                          if representation = 8 & symbol_value > 255 then
+                                do;
+                                mode8_error = "1"b;
+                                go to encode_cleanup;
+                                end;
+
+                          if symbol_value > 255 then
+                                saw_9bit = "1"b;
+
+                          if representation = 0 & ^unknown_output then
+                                do;
+                                if total_symbols < 4294967295 then
+                                      total_symbols = total_symbols + 1;
+                                else
+                                      unknown_output = "1"b;
+                                end;
+
+                          if symbol_value > block_max then
+                                block_max = symbol_value;
+
+                          block_count = block_count + 1;
+                          stored_workspace.block_symbols (block_count) =
+                                bit (fixed (symbol_value, 9), 9);
+                          end;
+              end;
+
+              if block_count > 0 then
+                    if ^write_stored_block () then
+                          go to encode_cleanup;
+        end;
+
+        if representation = 0 then
+              do;
+              if ^flush_writer () then
+                    go to encode_cleanup;
+
+              call iox_$close (spool_iocb, output_code);
+              if output_code ^= 0 then
+                    go to encode_cleanup;
+              spool_open = "0"b;
+
+              call iox_$detach_iocb (spool_iocb, output_code);
+              if output_code ^= 0 then
+                    go to encode_cleanup;
+              spool_attached = "0"b;
+
+              call iox_$attach_ioname ("lz9ans_spool", spool_iocb,
+                substr (spool_attach, 1, spool_attach_length), output_code);
+              if output_code ^= 0 then
+                    go to encode_cleanup;
+              spool_attached = "1"b;
+
+              call iox_$open (spool_iocb, 1, "0"b, output_code);
+              if output_code ^= 0 then
+                    go to encode_cleanup;
+              spool_open = "1"b;
+
+              if saw_9bit then
+                    output_representation = 9;
+              else
+                    output_representation = 8;
+
+              writer_iocb = output_iocb;
+              output_used = 0;
+
+              if ^write_frame_header () then
+                    go to encode_cleanup;
+
+              spool_eof = "0"b;
+              spool_failed = "0"b;
+
+              do while (^spool_eof);
+                    spool_got = 0;
+                    spool_request = IO_N;
+                    spool_code = 0;
+
+                    if ^io_refill (spool_iocb, spool_chars_ptr,
+                      spool_request, spool_got, spool_code, spool_eof,
+                      spool_failed) then
+                          do;
+                          if ^spool_eof then
+                                go to encode_cleanup;
+                          end;
+                    else if spool_got > 0 then
+                          do;
+                          spool_copy_count = spool_got;
+                          if ^write_octets (spool_chars_ptr,
+                                spool_copy_count) then
+                                      go to encode_cleanup;
+                          end;
+              end;
+              end;
+
+        if unknown_output then
+              do;
+              end_octet = "000000010"b;
+              if ^write_octets (addr (end_octet), 1) then
+                    go to encode_cleanup;
+              end;
+
+        if ^flush_writer () then
+              go to encode_cleanup;
+
+        success = "1"b;
+
+encode_cleanup:
+        revert storage;
+
+        if stored_workspace_ptr ^= null () then
+              do;
+              free stored_workspace;
+              stored_workspace_ptr = null ();
+              end;
+
+        if storage_failed then
+              call com_err_ (0, "lz9ans",
+                "Insufficient storage for encoder workspace");
+
+        if ^success then
+              remove_output = "1"b;
+
+        if spool_open then
+              do;
+              spool_cleanup_code = 0;
+              call iox_$close (spool_iocb, spool_cleanup_code);
+              spool_open = "0"b;
+              if spool_cleanup_code ^= 0 then
+                    call com_err_ (spool_cleanup_code, "lz9ans",
+                      "Error closing temporary encoder spool ^a",
+                      spool_name);
+              end;
+
+        if spool_attached then
+              do;
+              spool_cleanup_code = 0;
+              call iox_$detach_iocb (spool_iocb, spool_cleanup_code);
+              spool_attached = "0"b;
+              if spool_cleanup_code ^= 0 then
+                    call com_err_ (spool_cleanup_code, "lz9ans",
+                      "Error detaching temporary encoder spool ^a",
+                      spool_name);
+              end;
+
+        if spool_created then
+              do;
+              spool_cleanup_code = 0;
+              call hcs_$delentry_file (spool_directory, spool_name,
+                spool_cleanup_code);
+              if spool_cleanup_code ^= 0 then
+                    call com_err_ (spool_cleanup_code, "lz9ans",
+                      "Unable to remove temporary encoder spool ^a",
+                      spool_name);
+              end;
+
+        return;
+
+/* ------------------------------------------------------------------------- */
+
+read_symbol:
+        procedure (symbol, have) returns (bit (1));
+
+        declare symbol               fixed bin (35);
+        declare have                 bit (1) aligned;
+
+        if input_pos > input_avail then
+              do;
+              if input_eof then
+                    do;
+                    have = "0"b;
+                    return ("1"b);
+                    end;
+
+              if input_failed then
+                    return ("0"b);
+
+              input_got = 0;
+              input_request = IO_N;
+              input_code = 0;
+
+              if ^io_refill (input_iocb, input_chars_ptr, input_request,
+                input_got, input_code, input_eof, input_failed) then
+                    do;
+                    if input_eof then
+                          do;
+                          have = "0"b;
+                          return ("1"b);
+                          end;
+                    return ("0"b);
+                    end;
+
+              input_pos = 1;
+              input_avail = input_got;
+              end;
+
+        if input_pos > input_avail then
+              do;
+              have = "0"b;
+              return ("1"b);
+              end;
+
+        symbol = fixed (input_symbols (input_pos), 17);
+        input_pos = input_pos + 1;
+        have = "1"b;
+
+        return ("1"b);
+
+        end read_symbol;
+
+/* ------------------------------------------------------------------------- */
+
+write_octets:
+        procedure (data_ptr, count) returns (bit (1));
+
+        declare data_ptr             ptr;
+        declare count                fixed bin (35);
+        declare octet_index          fixed bin (35);
+
+        if count < 0 | count > 81920 then
+              return ("0"b);
+
+        source_ptr = data_ptr;
+
+        do octet_index = 1 to count;
+              if fixed (source_octets (octet_index), 17) > 255 then
+                    return ("0"b);
+
+              output_used = output_used + 1;
+              output_symbols (output_used) = source_octets (octet_index);
+
+              if output_used = IO_N then
+                    if ^flush_writer () then
+                          return ("0"b);
+        end;
+
+        return ("1"b);
+
+        end write_octets;
+
+/* ------------------------------------------------------------------------- */
+
+flush_writer:
+        procedure returns (bit (1));
+
+        if output_used = 0 then
+              return ("1"b);
+
+        output_put_count = output_used;
+        output_code = 0;
+
+        if ^io_flush (writer_iocb, output_chars_ptr, output_put_count,
+          output_code) then
+                return ("0"b);
+
+        output_used = 0;
+
+        return ("1"b);
+
+        end flush_writer;
+
+/* ------------------------------------------------------------------------- */
+
+write_frame_header:
+        procedure returns (bit (1));
+
+        do i = 1 to 20;
+              frame_header (i) = (9)"0"b;
+        end;
+
+        frame_header (1) = "0"b || "01001100"b;
+        frame_header (2) = "0"b || "01011010"b;
+        frame_header (3) = "0"b || "00111001"b;
+        frame_header (4) = "0"b || "01000001"b;
+        frame_header (5) = "000001001"b;
+        frame_header (6) = bit (fixed (output_representation, 9), 9);
+
+        if unknown_output then
+              do;
+              frame_header_length = 20;
+              frame_crc_count = 16;
+              frame_crc_start = 17;
+              frame_header (14) = "010000001"b;
+              end;
+        else
+              do;
+              frame_header_length = 17;
+              frame_crc_count = 13;
+              frame_crc_start = 14;
+              total_symbol_bits = bit (fixed (total_symbols, 32), 32);
+              frame_header (9) = "0"b || substr (total_symbol_bits, 25, 8);
+              frame_header (10) = "0"b || substr (total_symbol_bits, 17, 8);
+              frame_header (11) = "0"b || substr (total_symbol_bits, 9, 8);
+              frame_header (12) = "0"b || substr (total_symbol_bits, 1, 8);
+              end;
+
+        frame_header (7) = "0"b || substr (
+          bit (fixed (frame_header_length, 16), 16), 9, 8);
+        frame_header (8) = "0"b || substr (
+          bit (fixed (frame_header_length, 16), 16), 1, 8);
+
+        if ^crc_array (addr (frame_header), frame_crc_count, frame_crc) then
+              return ("0"b);
+
+        frame_header (frame_crc_start) = "0"b || substr (frame_crc, 25, 8);
+        frame_header (frame_crc_start + 1) = "0"b || substr (frame_crc, 17, 8);
+        frame_header (frame_crc_start + 2) = "0"b || substr (frame_crc, 9, 8);
+        frame_header (frame_crc_start + 3) = "0"b || substr (frame_crc, 1, 8);
+
+        return (write_octets (addr (frame_header), frame_header_length));
+
+        end write_frame_header;
+
+/* ------------------------------------------------------------------------- */
+
+write_stored_block:
+        procedure returns (bit (1));
+
+        declare symbol_index          fixed bin (35);
+
+        if block_count < 1 | block_count > BLOCK_N
+          | block_max < 0 | block_max > 511 then
+                return ("0"b);
+
+        if block_max <= 127 then
+              stored_width = 7;
+        else if block_max <= 255 then
+              stored_width = 8;
+        else
+              stored_width = 9;
+
+        if ^crc_symbols (addr (stored_workspace.block_symbols), BLOCK_N,
+          0, block_count,
+          block_crc) then
+                return ("0"b);
+
+        do symbol_index = 1 to 7;
+              block_header (symbol_index) = (9)"0"b;
+        end;
+
+        block_header (1) = bit (fixed (stored_width * 4, 9), 9);
+        block_header (2) = "0"b || substr (bit (fixed (block_count, 16),
+          16), 9, 8);
+        block_header (3) = "0"b || substr (bit (fixed (block_count, 16),
+          16), 1, 8);
+        block_header (4) = "0"b || substr (block_crc, 25, 8);
+        block_header (5) = "0"b || substr (block_crc, 17, 8);
+        block_header (6) = "0"b || substr (block_crc, 9, 8);
+        block_header (7) = "0"b || substr (block_crc, 1, 8);
+
+        if ^write_octets (addr (block_header), 7) then
+              return ("0"b);
+
+        bit_count = 0;
+
+        do symbol_index = 1 to block_count;
+              symbol_bits = stored_workspace.block_symbols (symbol_index);
+              substr (stored_workspace.packed_payload, bit_count + 1,
+                stored_width) =
+                substr (symbol_bits, 10 - stored_width, stored_width);
+              bit_count = bit_count + stored_width;
+        end;
+
+        if mod (bit_count, 8) ^= 0 then
+              do;
+              pad_count = 8 - mod (bit_count, 8);
+              substr (stored_workspace.packed_payload, bit_count + 1,
+                pad_count) =
+                substr ("0000000"b, 1, pad_count);
+              end;
+
+        byte_count = divide (bit_count + 7, 8, 35, 0);
+
+        do symbol_index = 1 to byte_count;
+              stored_workspace.payload_octets (symbol_index) = "0"b ||
+                substr (stored_workspace.packed_payload,
+                (symbol_index - 1) * 8 + 1, 8);
+        end;
+
+        return (write_octets (addr (stored_workspace.payload_octets),
+          byte_count));
+
+        end write_stored_block;
+
+        end encode_frame;
 
 /* ------------------------------------------------------------------------- */
 
