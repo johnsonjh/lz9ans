@@ -450,6 +450,7 @@ decode_frame:
         declare crc_alm_octets	(72) bit (8) aligned;
         declare log2_table		(2048) fixed bin (35) int static;
         declare ans_symbol_base	(512) fixed bin (35) int static;
+        declare ans_count_base	(2047) fixed bin (35) int static;
         declare ans_nbits_base	(0:10) fixed bin (35) int static
 				options (constant)
 				init (0, 1024, 2048, 3072, 4096, 5120,
@@ -567,6 +568,20 @@ decode_frame:
 		    end;
 
 	      log2_table (i + 1) = log_count;
+        end;
+
+/*
+   For every possible tANS count_value (1..2047), precompute the combined
+   BASE and NBITS contribution.  BUILD_TABLE then needs one indexed lookup
+   instead of a log lookup, power lookup, multiply, and their range checks.
+   The frequency and spread invariants bound count_value to this domain.
+*/
+
+        do i = 1 to 2047;
+	      nbits = 10 - log2_table (i + 1);
+	      power_value = pow2_table (nbits);
+	      ans_count_base (i) =
+		  i * power_value - 1024 + ans_nbits_base (nbits);
         end;
 
 /*
@@ -1577,9 +1592,6 @@ build_table:
         declare pos			fixed bin (35);
         declare cumulative		fixed bin (35);
         declare count_value		fixed bin (35);
-        declare log_value		fixed bin (35);
-        declare ebase		fixed bin (35);
-        declare state_span		fixed bin (35);
         pos = 0;
 
         cumulative = 0;
@@ -1613,24 +1625,12 @@ build_table:
 	      s = spread (x + 1) + 1;
 	      count_value = frequencies (s) + seen (s);
 	      seen (s) = seen (s) + 1;
-	      log_value = log2_table (count_value + 1);
 
-	      if log_value > 10 then
-		    return ("0"b);
-
-	      nbits = 10 - log_value;
-
-	      if nbits < 0 | nbits > 10 then
-		    return ("0"b);
-
-	      state_span = pow2_table (nbits);
-	      ebase = count_value * state_span - 1024;
-
-	      if ebase < 0 | ebase >= 1024 | ebase + state_span > 1024 then
+	      if count_value < 1 | count_value > 2047 then
 		    return ("0"b);
 
 	      dec_table (which, x + 1) =
-		ebase + ans_nbits_base (nbits) + ans_symbol_base (s);
+		ans_count_base (count_value) + ans_symbol_base (s);
         end;
 
         table_alpha (which) = alphabet;
