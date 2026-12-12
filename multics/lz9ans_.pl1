@@ -586,7 +586,7 @@ decode_frame:
 	      nbits = 10 - log2_table (i + 1);
 	      power_value = pow2_table (nbits);
 	      ans_count_base (i) =
-		  i * power_value - 1024 + ans_nbits_base (nbits);
+		i * power_value - 1024 + ans_nbits_base (nbits);
         end;
 
 /*
