@@ -8,7 +8,7 @@
 
 " --------------------------------------------------------------------------- "
 
-" NOTE: AI/LLM code generation was used for this file.
+" NOTE: AI/LLM code generation was used for portions of this file.
 
 " --------------------------------------------------------------------------- "
 
@@ -296,14 +296,14 @@ success_v3:
 
 " --------------------------------------------------------------------------- "
 
-zero:   dec     0
-one:    dec     1
-nine:   dec     9
-seventy_two: dec 72
-eight:  dec     8
-byte_mask: dec  255
-ix_one: vfd     18/1,18/0       " logical one in the high half for ADLX/SBLX
-two_words: vfd 18/2,18/0        " logical two words for ADLX7
+zero:        dec         0
+one:         dec         1
+nine:        dec         9
+seventy_two: dec        72
+eight:       dec         8
+byte_mask:   dec       255
+ix_one:      vfd 18/1,18/0      " logical one in the high half for ADLX/SBLX
+two_words:   vfd 18/2,18/0      " logical two words for ADLX7
 
 " --------------------------------------------------------------------------- "
 
