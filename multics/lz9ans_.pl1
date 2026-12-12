@@ -286,8 +286,8 @@ lz9ans:
         if operation_mode = -1 then
 	      call decode_frame (in_iocb, out_iocb, okay);
         else
-	      call encode_frame (in_iocb, out_iocb, operation_mode, okay,
-		delete_output, mode8_error);
+              call encode_frame (in_iocb, out_iocb, operation_mode,
+                32768, 5, okay, delete_output, mode8_error);
 
         if ^okay then
 	      do;
@@ -3312,12 +3312,14 @@ decode_end:
 /* ------------------------------------------------------------------------- */
 
 encode_frame:
-        procedure (input_iocb, output_iocb, representation, success,
-          remove_output, mode8_error);
+        procedure (input_iocb, output_iocb, representation, window_size,
+          compression_level, success, remove_output, mode8_error);
 
         declare input_iocb          ptr;
         declare output_iocb         ptr;
         declare representation      fixed bin (35);
+        declare window_size         fixed bin (35);
+        declare compression_level   fixed bin (35);
         declare success             bit (1) aligned;
         declare remove_output       bit (1) aligned;
         declare mode8_error         bit (1) aligned;
@@ -3350,7 +3352,10 @@ encode_frame:
 
         declare stored_workspace_ptr ptr initial (null ());
         declare 1 stored_workspace based (stored_workspace_ptr),
-                 2 block_symbols (32768) bit (9) unaligned,
+                 2 sequence_words (32770) bit (36) aligned,
+                 2 hash_heads (8192) fixed bin (35) aligned,
+                 2 hash_links (65536) fixed bin (35) aligned,
+                 2 match_symbols (98304) bit (9) unaligned,
                  2 packed_payload bit (294912) unaligned,
                  2 payload_octets (36864) bit (9) unaligned;
         declare storage_failed       bit (1) aligned initial ("0"b);
@@ -3363,6 +3368,21 @@ encode_frame:
         declare block_count           fixed bin (35);
         declare block_max             fixed bin (35);
         declare stored_width          fixed bin (35);
+        declare HASH_N                fixed bin (35) int static
+                                     options (constant) init (8192);
+        declare SEQUENCE_CAPACITY     fixed bin (35) int static
+                                     options (constant) init (10923);
+        declare window_n              fixed bin (35);
+        declare min_match             fixed bin (35) initial (3);
+        declare search_depth          fixed bin (35);
+        declare search_depths (9)     fixed bin (35) int static
+                                     options (constant)
+                                     init (2, 4, 8, 12, 24, 48, 96, 192, 512);
+        declare sequence_capacity     fixed bin (35);
+        declare sequence_count        fixed bin (35) initial (0);
+        declare last_literal_count    fixed bin (35) initial (0);
+        declare history_length        fixed bin (35) initial (0);
+        declare repeat_distance (3)   fixed bin (35) initial (0, 0, 0);
         declare symbol_value          fixed bin (35);
         declare bit_count             fixed bin (35);
         declare byte_count            fixed bin (35);
@@ -3401,8 +3421,8 @@ encode_frame:
         declare source_octets         (81920) bit (9) unaligned
                                      based (source_ptr);
 
-        declare (addr, bit, divide, fixed, length, null, rtrim,
-          substr) builtin;
+        declare (addr, bit, bool, divide, fixed, length, mod, null,
+          rtrim, substr) builtin;
 
         success = "0"b;
         remove_output = "0"b;
@@ -3425,6 +3445,22 @@ encode_frame:
         if representation ^= 0 & representation ^= 8
           & representation ^= 9 then
                 return;
+
+        if window_size ^= 32768 & window_size ^= 65536 then
+                return;
+
+        if compression_level < 1 | compression_level > 9 then
+                return;
+
+        window_n = window_size;
+        search_depth = search_depths (compression_level);
+        sequence_capacity = SEQUENCE_CAPACITY;
+        history_length = 0;
+        sequence_count = 0;
+        last_literal_count = 0;
+        repeat_distance (1) = 0;
+        repeat_distance (2) = 0;
+        repeat_distance (3) = 0;
 
         on storage begin;
               storage_failed = "1"b;
@@ -3471,7 +3507,11 @@ encode_frame:
               output_representation = representation;
 
               if ^write_frame_header () then
+                    do;
+                    call com_err_ (0, "lz9ans",
+                      "Encoder diagnostic: frame header write failed");
                     go to encode_cleanup;
+                    end;
               end;
 
 encode_blocks:
@@ -3481,7 +3521,11 @@ encode_blocks:
 
               do while (block_count < BLOCK_N & ^input_done);
                     if ^read_symbol (symbol_value, have_symbol) then
+                          do;
+                          call com_err_ (0, "lz9ans",
+                            "Encoder diagnostic: input symbol read failed");
                           go to encode_cleanup;
+                          end;
 
                     if ^have_symbol then
                           input_done = "1"b;
@@ -3508,14 +3552,36 @@ encode_blocks:
                                 block_max = symbol_value;
 
                           block_count = block_count + 1;
-                          stored_workspace.block_symbols (block_count) =
+                          stored_workspace.match_symbols
+                                (window_n + block_count) =
                                 bit (fixed (symbol_value, 9), 9);
                           end;
               end;
 
               if block_count > 0 then
-                    if ^write_stored_block () then
+                    do;
+/* Exercise and validate the parser while this milestone still emits STORED
+   blocks. The sequence records will feed the later RAW LZ block writer. */
+                    if ^parse_block () then
+                          do;
+                          call com_err_ (0, "lz9ans",
+                            "Encoder diagnostic: parse_block failed");
                           go to encode_cleanup;
+                          end;
+                    if ^validate_sequence_records () then
+                          do;
+                          call com_err_ (0, "lz9ans",
+                            "Encoder diagnostic: sequence validation failed");
+                          go to encode_cleanup;
+                          end;
+                    if ^write_stored_block () then
+                          do;
+                          call com_err_ (0, "lz9ans",
+                            "Encoder diagnostic: STORED block writer failed");
+                          go to encode_cleanup;
+                          end;
+                    call update_match_history ();
+                    end;
         end;
 
         if representation = 0 then
@@ -3553,7 +3619,11 @@ encode_blocks:
               output_used = 0;
 
               if ^write_frame_header () then
+                    do;
+                    call com_err_ (0, "lz9ans",
+                      "Encoder diagnostic: frame header write failed");
                     go to encode_cleanup;
+                    end;
 
               spool_eof = "0"b;
               spool_failed = "0"b;
@@ -3584,11 +3654,19 @@ encode_blocks:
               do;
               end_octet = "000000010"b;
               if ^write_octets (addr (end_octet), 1) then
+                    do;
+                    call com_err_ (0, "lz9ans",
+                      "Encoder diagnostic: END record output failed");
                     go to encode_cleanup;
+                    end;
               end;
 
         if ^flush_writer () then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: final output flush failed");
               go to encode_cleanup;
+              end;
 
         success = "1"b;
 
@@ -3711,7 +3789,11 @@ write_octets:
 
         do octet_index = 1 to count;
               if fixed (source_octets (octet_index), 17) > 255 then
+                    do;
+                    call com_err_ (0, "lz9ans",
+                      "Encoder diagnostic: attempted to write non-octet");
                     return ("0"b);
+                    end;
 
               output_used = output_used + 1;
               output_symbols (output_used) = source_octets (octet_index);
@@ -3738,7 +3820,11 @@ flush_writer:
 
         if ^io_flush (writer_iocb, output_chars_ptr, output_put_count,
           output_code) then
-                return ("0"b);
+              do;
+              call com_err_ (output_code, "lz9ans",
+                "Encoder diagnostic: IOCB output flush failed");
+              return ("0"b);
+              end;
 
         output_used = 0;
 
@@ -3761,6 +3847,8 @@ write_frame_header:
         frame_header (4) = "0"b || "01000001"b;
         frame_header (5) = "000001001"b;
         frame_header (6) = bit (fixed (output_representation, 9), 9);
+        if window_n = 65536 then
+              frame_header (13) = "000000001"b;
 
         if unknown_output then
               do;
@@ -3800,6 +3888,656 @@ write_frame_header:
 
 /* ------------------------------------------------------------------------- */
 
+/* Exact 32-bit reference hash of three consecutive native 9-bit symbols. */
+
+hash3:
+        procedure (position) returns (fixed bin (35));
+
+        declare position              fixed bin (35);
+        declare symbol_0              fixed bin (35);
+        declare symbol_1              fixed bin (35);
+        declare symbol_2              fixed bin (35);
+        declare product_0             bit (32) aligned;
+        declare product_1             bit (32) aligned;
+        declare product_2             bit (32) aligned;
+        declare product_part          bit (17) aligned;
+        declare hash_bits             bit (32) aligned;
+        declare shifted_bits          bit (32) aligned;
+        declare (bit, bool, divide, fixed, mod, substr) builtin;
+
+        symbol_0 = fixed (stored_workspace.match_symbols (position), 17);
+        symbol_1 = fixed (stored_workspace.match_symbols (position + 1), 17);
+        symbol_2 = fixed (stored_workspace.match_symbols (position + 2), 17);
+
+/* Each 32-bit multiplier is split into 16-bit halves. This computes the
+   product modulo 2**32 without requiring a 64-bit PL/I arithmetic type. */
+
+        product_part = bit (fixed (mod (symbol_0 * 40503
+          + divide (symbol_0 * 31153, 65536, 35, 0), 65536), 17), 17);
+        product_0 = substr (product_part, 2, 16);
+        product_part = bit (fixed (mod (symbol_0 * 31153, 65536), 17), 17);
+        product_0 = product_0 || substr (product_part, 2, 16);
+
+        product_part = bit (fixed (mod (symbol_1 * 34283
+          + divide (symbol_1 * 51831, 65536, 35, 0), 65536), 17), 17);
+        product_1 = substr (product_part, 2, 16);
+        product_part = bit (fixed (mod (symbol_1 * 51831, 65536), 17), 17);
+        product_1 = product_1 || substr (product_part, 2, 16);
+
+        product_part = bit (fixed (mod (symbol_2 * 49842
+          + divide (symbol_2 * 44605, 65536, 35, 0), 65536), 17), 17);
+        product_2 = substr (product_part, 2, 16);
+        product_part = bit (fixed (mod (symbol_2 * 44605, 65536), 17), 17);
+        product_2 = product_2 || substr (product_part, 2, 16);
+
+        hash_bits = bool (product_0, product_1, "0110"b);
+        hash_bits = bool (hash_bits, product_2, "0110"b);
+        shifted_bits = (16)"0"b || substr (hash_bits, 1, 16);
+        hash_bits = bool (hash_bits, shifted_bits, "0110"b);
+
+        return (fixed (substr (hash_bits, 20, 13), 17));
+
+        end hash3;
+
+/* ------------------------------------------------------------------------- */
+
+chain_insert:
+        procedure (position);
+
+        declare position              fixed bin (35);
+        declare hash_value            fixed bin (35);
+        declare link_slot             fixed bin (35);
+        declare mod builtin;
+
+        hash_value = hash3 (position);
+        link_slot = mod (position - 1, window_n) + 1;
+        stored_workspace.hash_links (link_slot) =
+          stored_workspace.hash_heads (hash_value + 1);
+        stored_workspace.hash_heads (hash_value + 1) = position;
+
+        end chain_insert;
+
+/* ------------------------------------------------------------------------- */
+
+consider_match:
+        procedure (position, candidate, max_length, best_length,
+          best_distance);
+
+        declare position              fixed bin (35);
+        declare candidate             fixed bin (35);
+        declare max_length            fixed bin (35);
+        declare best_length           fixed bin (35);
+        declare best_distance         fixed bin (35);
+        declare match_length          fixed bin (35);
+        declare required_length       fixed bin (35);
+        declare matching              bit (1) aligned;
+
+        if candidate < 1 | candidate >= position
+          | position - candidate > window_n then
+                return;
+
+        if stored_workspace.match_symbols (candidate)
+            ^= stored_workspace.match_symbols (position)
+          | stored_workspace.match_symbols (candidate + 1)
+            ^= stored_workspace.match_symbols (position + 1)
+          | stored_workspace.match_symbols (candidate + 2)
+            ^= stored_workspace.match_symbols (position + 2) then
+                return;
+
+        match_length = 3;
+        matching = "1"b;
+
+        do while (match_length < max_length & matching);
+              if stored_workspace.match_symbols (candidate + match_length)
+                = stored_workspace.match_symbols (position + match_length) then
+                      match_length = match_length + 1;
+              else
+                      matching = "0"b;
+        end;
+
+        required_length = min_match;
+        if compression_level <= 3 & position - candidate > 4095 then
+              required_length = required_length + 1;
+
+        if match_length >= required_length & match_length > best_length then
+              do;
+              best_length = match_length;
+              best_distance = position - candidate;
+              end;
+
+        end consider_match;
+
+/* ------------------------------------------------------------------------- */
+
+find_match:
+        procedure (position, block_end, hash_value, match_length,
+          match_distance);
+
+        declare position              fixed bin (35);
+        declare block_end             fixed bin (35);
+        declare hash_value            fixed bin (35);
+        declare match_length          fixed bin (35);
+        declare match_distance        fixed bin (35);
+        declare history_start        fixed bin (35);
+        declare max_length            fixed bin (35);
+        declare best_length           fixed bin (35);
+        declare best_distance         fixed bin (35);
+        declare candidate             fixed bin (35);
+        declare next_candidate        fixed bin (35);
+        declare candidate_count       fixed bin (35);
+        declare repeat_index          fixed bin (35);
+        declare mod builtin;
+
+        history_start = window_n - history_length + 1;
+        match_length = 0;
+        match_distance = 0;
+
+        if position + min_match - 1 >= block_end then
+              return;
+
+        max_length = block_end - position;
+        if max_length > BLOCK_N then
+              max_length = BLOCK_N;
+
+        best_length = 0;
+        best_distance = 0;
+
+/* Repeat slots are probed first and do not consume the chain-depth budget. */
+
+        do repeat_index = 1 to 3;
+              if repeat_distance (repeat_index) > 0
+                & repeat_distance (repeat_index)
+                    <= position - history_start then
+                      do;
+                      candidate = position - repeat_distance (repeat_index);
+                      call consider_match (position, candidate, max_length,
+                        best_length, best_distance);
+                      end;
+        end;
+
+        candidate = stored_workspace.hash_heads (hash_value + 1);
+        candidate_count = 0;
+
+        do while (candidate_count < search_depth
+          & candidate >= history_start & candidate < position
+          & position - candidate <= window_n & best_length < max_length);
+
+              next_candidate = stored_workspace.hash_links
+                (mod (candidate - 1, window_n) + 1);
+
+/* Once the candidate differs at the current best length it cannot improve
+   the greedy match, but it still counts against the configured chain depth. */
+
+              if best_length >= min_match & best_length < max_length
+                & stored_workspace.match_symbols (candidate + best_length)
+                  ^= stored_workspace.match_symbols (position + best_length) then
+                      do;
+                      candidate = next_candidate;
+                      candidate_count = candidate_count + 1;
+                      end;
+              else
+                      do;
+                      call consider_match (position, candidate, max_length,
+                        best_length, best_distance);
+                      candidate = next_candidate;
+                      candidate_count = candidate_count + 1;
+                      end;
+        end;
+
+        match_length = best_length;
+        match_distance = best_distance;
+
+        end find_match;
+
+/* ------------------------------------------------------------------------- */
+
+sequence_store:
+        procedure (slot, literal_length, match_length, distance, tag)
+          returns (bit (1));
+
+        declare slot                  fixed bin (35);
+        declare literal_length        fixed bin (35);
+        declare match_length          fixed bin (35);
+        declare distance              fixed bin (35);
+        declare tag                   fixed bin (35);
+        declare first_word            fixed bin (35);
+        declare second_word           fixed bin (35);
+        declare field_bits            bit (35) aligned;
+        declare (bit, fixed, substr) builtin;
+
+        if slot < 1 | slot > sequence_capacity
+          | literal_length < 0 | literal_length > BLOCK_N
+          | match_length < min_match | match_length > BLOCK_N
+          | literal_length + match_length > BLOCK_N
+          | distance < 1 | distance > window_n
+          | tag < 0 | tag > 3 then
+                return ("0"b);
+
+        first_word = (slot - 1) * 2 + 1;
+        second_word = first_word + 1;
+
+        stored_workspace.sequence_words (first_word) = (36)"0"b;
+        stored_workspace.sequence_words (second_word) = (36)"0"b;
+
+        field_bits = bit (fixed (literal_length, 35), 35);
+        substr (stored_workspace.sequence_words (first_word), 1, 16) =
+          substr (field_bits, 20, 16);
+        field_bits = bit (fixed (match_length, 35), 35);
+        substr (stored_workspace.sequence_words (first_word), 17, 16) =
+          substr (field_bits, 20, 16);
+        field_bits = bit (fixed (distance, 35), 35);
+        substr (stored_workspace.sequence_words (second_word), 1, 17) =
+          substr (field_bits, 19, 17);
+        field_bits = bit (fixed (tag, 35), 35);
+        substr (stored_workspace.sequence_words (second_word), 18, 2) =
+          substr (field_bits, 34, 2);
+
+        return ("1"b);
+
+        end sequence_store;
+
+/* ------------------------------------------------------------------------- */
+
+sequence_load:
+        procedure (slot, literal_length, match_length, distance, tag)
+          returns (bit (1));
+
+        declare slot                  fixed bin (35);
+        declare literal_length        fixed bin (35);
+        declare match_length          fixed bin (35);
+        declare distance              fixed bin (35);
+        declare tag                   fixed bin (35);
+        declare first_word            fixed bin (35);
+        declare second_word           fixed bin (35);
+        declare (fixed, substr) builtin;
+
+        if slot < 1 | slot > sequence_count then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: slot/count bounds");
+                return ("0"b);
+                end;
+
+        first_word = (slot - 1) * 2 + 1;
+        second_word = first_word + 1;
+
+        if substr (stored_workspace.sequence_words (first_word), 33, 4)
+            ^= "0000"b then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: first-word reserved bits");
+                return ("0"b);
+                end;
+
+        if substr (stored_workspace.sequence_words (second_word), 20, 17)
+            ^= (17)"0"b then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: second-word reserved bits");
+                return ("0"b);
+                end;
+
+        literal_length = fixed (substr (
+          stored_workspace.sequence_words (first_word), 1, 16), 17);
+        match_length = fixed (substr (
+          stored_workspace.sequence_words (first_word), 17, 16), 17);
+        distance = fixed (substr (
+          stored_workspace.sequence_words (second_word), 1, 17), 17);
+        tag = fixed (substr (
+          stored_workspace.sequence_words (second_word), 18, 2), 17);
+
+        if literal_length > BLOCK_N then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: literal length range");
+                return ("0"b);
+                end;
+
+        if match_length < min_match then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: match below minimum");
+                return ("0"b);
+                end;
+
+        if match_length > BLOCK_N then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: match length range");
+                return ("0"b);
+                end;
+
+        if literal_length + match_length > BLOCK_N then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: literal plus match exceeds block");
+                return ("0"b);
+                end;
+
+        if distance < 1 then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: zero distance");
+                return ("0"b);
+                end;
+
+        if distance > window_n then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: distance exceeds window");
+                return ("0"b);
+                end;
+
+        if tag > 3 then
+                do;
+                call com_err_ (0, "lz9ans",
+                  "Sequence-load diagnostic: repeat tag range");
+                return ("0"b);
+                end;
+
+        return ("1"b);
+
+        end sequence_load;
+
+/* ------------------------------------------------------------------------- */
+
+promote_repeat:
+        procedure (distance);
+
+        declare distance              fixed bin (35);
+
+        if repeat_distance (1) = distance then
+              return;
+
+        if repeat_distance (2) = distance then
+              repeat_distance (2) = repeat_distance (1);
+        else
+              do;
+              repeat_distance (3) = repeat_distance (2);
+              repeat_distance (2) = repeat_distance (1);
+              end;
+
+        repeat_distance (1) = distance;
+
+        end promote_repeat;
+
+/* ------------------------------------------------------------------------- */
+
+parse_block:
+        procedure returns (bit (1));
+
+        declare block_end             fixed bin (35);
+        declare history_start        fixed bin (35);
+        declare position              fixed bin (35);
+        declare literal_start         fixed bin (35);
+        declare hash_value            fixed bin (35);
+        declare match_length          fixed bin (35);
+        declare match_distance        fixed bin (35);
+        declare literal_length        fixed bin (35);
+        declare tag                   fixed bin (35);
+        declare repeat_index          fixed bin (35);
+        declare insert_position       fixed bin (35);
+        declare sequence_ok           bit (1) aligned;
+
+        if block_count < 1 | block_count > BLOCK_N
+          | history_length < 0 | history_length > window_n then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: invalid block/history bounds");
+              return ("0"b);
+              end;
+
+        block_end = window_n + block_count + 1;
+        history_start = window_n - history_length + 1;
+        sequence_count = 0;
+/* No LZ block is committed yet, so STORED blocks leave frame repeat slots
+   unchanged. Start this diagnostic parse with the still-empty frame slots. */
+        repeat_distance (1) = 0;
+        repeat_distance (2) = 0;
+        repeat_distance (3) = 0;
+
+        do repeat_index = 1 to HASH_N;
+              stored_workspace.hash_heads (repeat_index) = -1;
+        end;
+
+/* Reindex every valid history start. The final two history positions may
+   use symbols from the already-read current block for their three-byte hash. */
+
+        do insert_position = history_start to window_n;
+              if insert_position + 2 < block_end then
+                    call chain_insert (insert_position);
+        end;
+
+        position = window_n + 1;
+        literal_start = position;
+
+        do while (position < block_end);
+              match_length = 0;
+              match_distance = 0;
+
+              if position + min_match - 1 < block_end then
+                    do;
+                    hash_value = hash3 (position);
+                    call find_match (position, block_end, hash_value,
+                      match_length, match_distance);
+                    end;
+
+              if match_length >= min_match then
+                    do;
+                    literal_length = position - literal_start;
+                    tag = 0;
+
+                    do repeat_index = 1 to 3;
+                          if repeat_distance (repeat_index) = match_distance
+                            & match_distance > 0 then
+                                tag = repeat_index;
+                    end;
+
+                    if sequence_count >= sequence_capacity then
+                          do;
+                          call com_err_ (0, "lz9ans",
+                            "Encoder diagnostic: sequence capacity exceeded");
+                          return ("0"b);
+                          end;
+
+                    sequence_count = sequence_count + 1;
+                    sequence_ok = sequence_store (sequence_count,
+                      literal_length, match_length, match_distance, tag);
+                    if ^sequence_ok then
+                          do;
+                          call com_err_ (0, "lz9ans",
+                            "Encoder diagnostic: sequence_store rejected fields");
+                          return ("0"b);
+                          end;
+
+/* OF code 3 is RUN distance 1 and does not promote. Every repeat code and
+   every explicit-distance code updates the MRU slots. */
+
+                    if tag > 0 | match_distance ^= 1 then
+                          call promote_repeat (match_distance);
+
+                    insert_position = position;
+                    do while (insert_position < position + match_length
+                      & insert_position + 2 < block_end);
+                          call chain_insert (insert_position);
+                          insert_position = insert_position + 1;
+                    end;
+
+                    position = position + match_length;
+                    literal_start = position;
+                    end;
+              else
+                    do;
+                    if position + 2 < block_end then
+                          call chain_insert (position);
+                    position = position + 1;
+                    end;
+        end;
+
+        last_literal_count = block_end - literal_start;
+
+        return ("1"b);
+
+        end parse_block;
+
+/* ------------------------------------------------------------------------- */
+
+validate_sequence_records:
+        procedure returns (bit (1));
+
+        declare block_end             fixed bin (35);
+        declare cursor_position       fixed bin (35);
+        declare match_position        fixed bin (35);
+        declare available_symbols     fixed bin (35);
+        declare literal_length        fixed bin (35);
+        declare match_length          fixed bin (35);
+        declare distance              fixed bin (35);
+        declare tag                   fixed bin (35);
+        declare expected_tag          fixed bin (35);
+        declare validation_repeat (3) fixed bin (35);
+        declare repeat_index          fixed bin (35);
+        declare sequence_index        fixed bin (35);
+        declare match_index            fixed bin (35);
+        declare total_literals         fixed bin (35);
+        declare total_matches          fixed bin (35);
+
+        block_end = window_n + block_count + 1;
+        cursor_position = window_n + 1;
+        total_literals = 0;
+        total_matches = 0;
+        validation_repeat (1) = 0;
+        validation_repeat (2) = 0;
+        validation_repeat (3) = 0;
+
+        do sequence_index = 1 to sequence_count;
+              if ^sequence_load (sequence_index, literal_length,
+                match_length, distance, tag) then
+                      do;
+                      call com_err_ (0, "lz9ans",
+                        "Encoder diagnostic: sequence_load rejected record");
+                      return ("0"b);
+                      end;
+              expected_tag = 0;
+              do repeat_index = 1 to 3;
+                    if validation_repeat (repeat_index) = distance
+                      & distance > 0 then
+                            expected_tag = repeat_index;
+              end;
+              if tag ^= expected_tag then
+                      do;
+                      call com_err_ (0, "lz9ans",
+                        "Encoder diagnostic: repeat tag mismatch");
+                      return ("0"b);
+                      end;
+
+              match_position = cursor_position + literal_length;
+              if match_position + match_length > block_end then
+                    do;
+                    call com_err_ (0, "lz9ans",
+                      "Encoder diagnostic: match exceeds block");
+                    return ("0"b);
+                    end;
+
+              available_symbols = history_length
+                + match_position - window_n - 1;
+              if distance > available_symbols then
+                    do;
+                    call com_err_ (0, "lz9ans",
+                      "Encoder diagnostic: distance exceeds produced history");
+                    return ("0"b);
+                    end;
+
+              do match_index = 0 to match_length - 1;
+                    if stored_workspace.match_symbols
+                          (match_position + match_index)
+                      ^= stored_workspace.match_symbols
+                          (match_position + match_index - distance) then
+                            do;
+                            call com_err_ (0, "lz9ans",
+                              "Encoder diagnostic: match replay differs from input");
+                            return ("0"b);
+                            end;
+              end;
+
+              total_literals = total_literals + literal_length;
+              total_matches = total_matches + match_length;
+              cursor_position = match_position + match_length;
+
+              if expected_tag > 0 | distance ^= 1 then
+                    do;
+                    if validation_repeat (1) ^= distance then
+                          do;
+                          if validation_repeat (2) = distance then
+                                validation_repeat (2) = validation_repeat (1);
+                          else
+                                do;
+                                validation_repeat (3) = validation_repeat (2);
+                                validation_repeat (2) = validation_repeat (1);
+                                end;
+                          validation_repeat (1) = distance;
+                          end;
+                    end;
+        end;
+
+        if cursor_position > block_end then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: sequence cursor exceeds block");
+              return ("0"b);
+              end;
+
+        if block_end - cursor_position ^= last_literal_count then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: terminal literal count mismatch");
+              return ("0"b);
+              end;
+
+        total_literals = total_literals + last_literal_count;
+        if total_literals + total_matches ^= block_count then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: sequence output count mismatch");
+              return ("0"b);
+              end;
+
+        return ("1"b);
+
+        end validate_sequence_records;
+
+/* ------------------------------------------------------------------------- */
+
+update_match_history:
+        procedure;
+
+        declare new_history_length    fixed bin (35);
+        declare source_start          fixed bin (35);
+        declare target_start          fixed bin (35);
+        declare history_index         fixed bin (35);
+
+        new_history_length = history_length + block_count;
+        if new_history_length > window_n then
+              new_history_length = window_n;
+
+        source_start = window_n + block_count - new_history_length + 1;
+        target_start = window_n - new_history_length + 1;
+
+/* Source follows destination and can overlap it. Copy from the low end
+   toward the high end, preserving memmove semantics with no extra array. */
+
+        history_index = 0;
+        do while (history_index < new_history_length);
+              stored_workspace.match_symbols (target_start + history_index) =
+                stored_workspace.match_symbols (source_start + history_index);
+              history_index = history_index + 1;
+        end;
+
+        history_length = new_history_length;
+
+        end update_match_history;
+
+/* ------------------------------------------------------------------------- */
+
 write_stored_block:
         procedure returns (bit (1));
 
@@ -3807,7 +4545,11 @@ write_stored_block:
 
         if block_count < 1 | block_count > BLOCK_N
           | block_max < 0 | block_max > 511 then
-                return ("0"b);
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: invalid STORED block bounds");
+              return ("0"b);
+              end;
 
         if block_max <= 127 then
               stored_width = 7;
@@ -3816,10 +4558,14 @@ write_stored_block:
         else
               stored_width = 9;
 
-        if ^crc_symbols (addr (stored_workspace.block_symbols), BLOCK_N,
-          0, block_count,
-          block_crc) then
-                return ("0"b);
+        if ^crc_symbols (
+          addr (stored_workspace.match_symbols (window_n + 1)), BLOCK_N,
+          0, block_count, block_crc) then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: crc_symbols rejected block");
+              return ("0"b);
+              end;
 
         do symbol_index = 1 to 7;
               block_header (symbol_index) = (9)"0"b;
@@ -3836,12 +4582,17 @@ write_stored_block:
         block_header (7) = "0"b || substr (block_crc, 1, 8);
 
         if ^write_octets (addr (block_header), 7) then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: STORED header output failed");
               return ("0"b);
+              end;
 
         bit_count = 0;
 
         do symbol_index = 1 to block_count;
-              symbol_bits = stored_workspace.block_symbols (symbol_index);
+              symbol_bits = stored_workspace.match_symbols
+                (window_n + symbol_index);
               substr (stored_workspace.packed_payload, bit_count + 1,
                 stored_width) =
                 substr (symbol_bits, 10 - stored_width, stored_width);
@@ -3864,8 +4615,15 @@ write_stored_block:
                 (symbol_index - 1) * 8 + 1, 8);
         end;
 
-        return (write_octets (addr (stored_workspace.payload_octets),
-          byte_count));
+        if ^write_octets (addr (stored_workspace.payload_octets),
+          byte_count) then
+              do;
+              call com_err_ (0, "lz9ans",
+                "Encoder diagnostic: STORED payload output failed");
+              return ("0"b);
+              end;
+
+        return ("1"b);
 
         end write_stored_block;
 
