@@ -86,63 +86,57 @@ update_v2:
         szn     ap|8,*          " reject a negative count
         tmi     invalid_v2
         lda     ap|8,*
-        sba     seventy_two    " count - 72
-        tmi     valid_count_v2 " count is 0..71
-        tze     valid_count_v2 " count is exactly 72
-        tra     invalid_v2     " count is greater than 72
+        sba     seventy_two     " count - 72
+        tmi     valid_count_v2  " count is 0..71
+        tze     valid_count_v2  " count is exactly 72
+        tra     invalid_v2      " count is greater than 72
 
 " --------------------------------------------------------------------------- "
 
 valid_count_v2:
         szn     ap|8,*
-        tze     success_v2     " zero count: no-op
-        lxl6    ap|8,*         " remaining octets
-        lxl7    zero           " current octet offset = 0
+        tze     success_v2      " zero count: no-op
+        lxl6    ap|8,*          " remaining octets
+        lxl7    zero            " current octet offset = 0
 
 " --------------------------------------------------------------------------- "
 
 crc_loop_v2:
-        lda     pr1|0          " load BIT(32) CRC, left justified
-        arl     4              " right-justify the 32-bit CRC
-        sta     ap|10,*        " save CRC low byte in scratch
+        lda     pr1|0           " load BIT(32) CRC, left justified
+        arl     4               " right-justify the 32-bit CRC
+        sta     ap|10,*         " save CRC low byte in scratch
 
-        lda     pr3|0,x7       " load aligned BIT(8) octet
-        arl     28             " right-justify the octet
-        era     ap|10,*        " XOR, low byte is the table index
-        ana     byte_mask      " isolate the low eight-bit table index
+        lda     pr3|0,x7        " load aligned BIT(8) octet
+        arl     28              " right-justify the octet
+        era     ap|10,*         " XOR, low byte is the table index
+        ana     byte_mask       " isolate the low eight-bit table index
         sta     ap|10,*
-        lxl0    ap|10,*        " table index, 0..255
+        lxl0    ap|10,*         " table index, 0..255
 
-        lda     pr1|0          " reload original CRC
-        arl     12             " shift out low CRC byte and 4 pad bits
-        als     4              " left-align CRC >> 8, clear low 4 pad bits
-        era     pr2|0,x0       " XOR with CRC table entry
-        sta     pr1|0          " store BIT(32) with zero low pad bits
+        lda     pr1|0           " reload original CRC
+        arl     12              " shift out low CRC byte and 4 pad bits
+        als     4               " left-align CRC >> 8, clear low 4 pad bits
+        era     pr2|0,x0        " XOR with CRC table entry
+        sta     pr1|0           " store BIT(32) with zero low pad bits
 
-        adlx7   ix_one         " next octet word
-        sblx6   ix_one         " one fewer octets
+        adlx7   ix_one          " next octet word
+        sblx6   ix_one          " one fewer octets
         tnz     crc_loop_v2
 
 " --------------------------------------------------------------------------- "
 
 success_v2:
-        stz     ap|12,*        " status = 0
+        stz     ap|12,*         " status = 0
         short_return
 
 " --------------------------------------------------------------------------- "
 
 invalid_v2:
         lda     one
-        sta     ap|12,*        " status = 1, CRC remains unchanged
+        sta     ap|12,*         " status = 1, CRC remains unchanged
         short_return
 
 " --------------------------------------------------------------------------- "
-
-" update_v3 consumes exactly 576 aligned input bits as 72 consecutive CRC "
-" octets.  Each pair of 36-bit words contains nine octets.  The fifth octet "
-" crosses the word boundary; it is assembled from the low nibble of word 0 "
-" and the high nibble of word 1.  Eight groups process the complete block. "
-" ap|8 is the CRC/index scratch word; ap|10 is the crossing-nibble scratch. "
 
 update_v3:
         epp1    ap|2,*          " CRC accumulator
@@ -309,7 +303,7 @@ seventy_two: dec 72
 eight:  dec     8
 byte_mask: dec  255
 ix_one: vfd     18/1,18/0       " logical one in the high half for ADLX/SBLX
-two_words: vfd 18/2,18/0       " logical two words for ADLX7
+two_words: vfd 18/2,18/0        " logical two words for ADLX7
 
 " --------------------------------------------------------------------------- "
 
