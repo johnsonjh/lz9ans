@@ -3357,10 +3357,11 @@ encode_frame:
                  2 hash_links (65536) fixed bin (35) aligned,
                  2 match_symbols (98304) bit (9) unaligned,
                  2 packed_payload bit (294912) unaligned,
-                 2 payload_octets (36864) bit (9) unaligned;
+                 2 payload_octets (81920) bit (9) unaligned,
+                 2 descriptor_octets (8) bit (9) unaligned;
         declare storage_failed       bit (1) aligned initial ("0"b);
         declare frame_header         (20) bit (9) unaligned;
-        declare block_header         (7) bit (9) unaligned;
+        declare block_header         (23) bit (9) unaligned;
         declare end_octet            bit (9) aligned;
         declare symbol_bits          bit (9);
         declare frame_crc            bit (32) aligned;
@@ -3398,6 +3399,12 @@ encode_frame:
         declare frame_crc_count       fixed bin (35);
         declare frame_crc_start       fixed bin (35);
         declare total_symbol_bits     bit (32);
+
+        declare block_start_reps (3) fixed bin (35) initial (0, 0, 0);
+        declare lz_stream_bits (5) fixed bin (35);
+        declare lz_stream_bytes (5) fixed bin (35);
+        declare lz_stream_padding (5) fixed bin (35);
+        declare payload_bit_position fixed bin (35) initial (0);
 
         declare spool_iocb            ptr initial (null ());
         declare spool_attached        bit (1) aligned initial ("0"b);
@@ -3560,8 +3567,10 @@ encode_blocks:
 
               if block_count > 0 then
                     do;
-/* Exercise and validate the parser while this milestone still emits STORED
-   blocks. The sequence records will feed the later RAW LZ block writer. */
+                    do i = 1 to 3;
+                          block_start_reps (i) = repeat_distance (i);
+                    end;
+
                     if ^parse_block () then
                           do;
                           call com_err_ (0, "lz9ans",
@@ -3574,10 +3583,10 @@ encode_blocks:
                             "Encoder diagnostic: sequence validation failed");
                           go to encode_cleanup;
                           end;
-                    if ^write_stored_block () then
+                    if ^write_raw_lz_block () then
                           do;
                           call com_err_ (0, "lz9ans",
-                            "Encoder diagnostic: STORED block writer failed");
+                            "Encoder diagnostic: LZ/STORED block writer failed");
                           go to encode_cleanup;
                           end;
                     call update_match_history ();
@@ -4290,11 +4299,8 @@ parse_block:
         block_end = window_n + block_count + 1;
         history_start = window_n - history_length + 1;
         sequence_count = 0;
-/* No LZ block is committed yet, so STORED blocks leave frame repeat slots
-   unchanged. Start this diagnostic parse with the still-empty frame slots. */
-        repeat_distance (1) = 0;
-        repeat_distance (2) = 0;
-        repeat_distance (3) = 0;
+/* Repeat-distance slots persist across LZ blocks. The caller snapshots
+   them before parsing and restores that snapshot when STORED is selected. */
 
         do repeat_index = 1 to HASH_N;
               stored_workspace.hash_heads (repeat_index) = -1;
@@ -4405,9 +4411,10 @@ validate_sequence_records:
         cursor_position = window_n + 1;
         total_literals = 0;
         total_matches = 0;
-        validation_repeat (1) = 0;
-        validation_repeat (2) = 0;
-        validation_repeat (3) = 0;
+        do repeat_index = 1 to 3;
+              validation_repeat (repeat_index) =
+                block_start_reps (repeat_index);
+        end;
 
         do sequence_index = 1 to sequence_count;
               if ^sequence_load (sequence_index, literal_length,
@@ -4626,6 +4633,588 @@ write_stored_block:
         return ("1"b);
 
         end write_stored_block;
+
+/* ------------------------------------------------------------------------- */
+
+payload_put_bits:
+        procedure (value, count) returns (bit (1));
+
+        declare value                 fixed bin (35);
+        declare count                 fixed bin (35);
+        declare source_bit            fixed bin (35);
+        declare byte_index            fixed bin (35);
+        declare bit_offset            fixed bin (35);
+        declare value_bits            bit (35) aligned;
+        declare (bit, fixed, mod, divide, substr) builtin;
+
+        if value < 0 | count < 0 | count > 35 then
+              return ("0"b);
+
+        if count = 0 then
+              return ("1"b);
+
+        value_bits = bit (fixed (value, 35), 35);
+
+        do source_bit = 36 - count to 35;
+              if payload_bit_position >= 81920 * 8 then
+                    return ("0"b);
+
+              byte_index = divide (payload_bit_position, 8, 35, 0) + 1;
+              bit_offset = mod (payload_bit_position, 8);
+
+              if bit_offset = 0 then
+                    stored_workspace.payload_octets (byte_index) =
+                      "0"b || "00000000"b;
+
+              substr (stored_workspace.payload_octets (byte_index),
+                bit_offset + 2, 1) = substr (value_bits, source_bit, 1);
+
+              payload_bit_position = payload_bit_position + 1;
+        end;
+
+        return ("1"b);
+
+        end payload_put_bits;
+
+/* ------------------------------------------------------------------------- */
+
+finish_payload_stream:
+        procedure (stream_no, start_bits, start_bytes) returns (bit (1));
+
+        declare stream_no             fixed bin (35);
+        declare start_bits            fixed bin (35);
+        declare start_bytes           fixed bin (35);
+        declare pad                   fixed bin (35);
+        declare pad_index             fixed bin (35);
+        declare current_bytes         fixed bin (35);
+        declare (mod, divide) builtin;
+
+        if stream_no < 1 | stream_no > 5
+          | start_bits < 0 | start_bits > payload_bit_position
+          | mod (start_bits, 8) ^= 0 then
+                return ("0"b);
+
+        lz_stream_bits (stream_no) = payload_bit_position - start_bits;
+        pad = mod (8 - mod (lz_stream_bits (stream_no), 8), 8);
+
+        do pad_index = 1 to pad;
+              if ^payload_put_bits (0, 1) then
+                    return ("0"b);
+        end;
+
+        current_bytes = divide (payload_bit_position, 8, 35, 0);
+
+        if current_bytes < start_bytes then
+              return ("0"b);
+
+        lz_stream_bytes (stream_no) = current_bytes - start_bytes;
+        lz_stream_padding (stream_no) = pad;
+
+        return ("1"b);
+
+        end finish_payload_stream;
+
+/* ------------------------------------------------------------------------- */
+
+encode_length_value:
+        procedure (length_value, bias, code_value, extra_value,
+          extra_width);
+
+        declare length_value          fixed bin (35);
+        declare bias                  fixed bin (35);
+        declare code_value            fixed bin (35);
+        declare extra_value           fixed bin (35);
+        declare extra_width           fixed bin (35);
+        declare t                     fixed bin (35);
+        declare remaining             fixed bin (35);
+        declare base_value            fixed bin (35);
+        declare log_value             fixed bin (35);
+        declare divide builtin;
+
+        code_value = 0;
+        extra_value = 0;
+        extra_width = 0;
+
+        if length_value < bias | length_value > BLOCK_N then
+              return;
+
+        t = length_value - bias;
+
+        if t < 16 then
+              do;
+              code_value = t;
+              return;
+              end;
+
+        remaining = t - 15;
+        base_value = 1;
+        log_value = 0;
+
+        do while (remaining >= 2);
+              remaining = divide (remaining, 2, 35, 0);
+              base_value = base_value * 2;
+              log_value = log_value + 1;
+        end;
+
+        code_value = 16 + log_value;
+        extra_width = log_value;
+        extra_value = t - (15 + base_value);
+
+        end encode_length_value;
+
+/* ------------------------------------------------------------------------- */
+
+encode_distance_value:
+        procedure (distance_value, tag_value, code_value, extra_value,
+          extra_width);
+
+        declare distance_value        fixed bin (35);
+        declare tag_value             fixed bin (35);
+        declare code_value            fixed bin (35);
+        declare extra_value           fixed bin (35);
+        declare extra_width           fixed bin (35);
+        declare remaining             fixed bin (35);
+        declare base_value            fixed bin (35);
+        declare log_value             fixed bin (35);
+        declare divide builtin;
+
+        code_value = 0;
+        extra_value = 0;
+        extra_width = 0;
+
+        if distance_value < 1 | distance_value > window_n
+          | tag_value < 0 | tag_value > 3 then
+                return;
+
+        if tag_value > 0 then
+              do;
+              code_value = tag_value - 1;
+              return;
+              end;
+
+        if distance_value = 1 then
+              do;
+              code_value = 3;
+              return;
+              end;
+
+        if distance_value = 32768 then
+              do;
+              code_value = 19;
+              return;
+              end;
+
+        if window_n = 65536 & distance_value > 32768 then
+              do;
+              code_value = 20;
+              extra_value = distance_value - 32769;
+              extra_width = 15;
+              return;
+              end;
+
+        remaining = distance_value;
+        base_value = 1;
+        log_value = 0;
+
+        do while (remaining >= 2);
+              remaining = divide (remaining, 2, 35, 0);
+              base_value = base_value * 2;
+              log_value = log_value + 1;
+        end;
+
+        code_value = 4 + log_value;
+        extra_value = distance_value - base_value;
+        extra_width = log_value;
+
+        end encode_distance_value;
+
+/* ------------------------------------------------------------------------- */
+
+fallback_stored:
+        procedure returns (bit (1));
+
+        declare repeat_index          fixed bin (35);
+
+        do repeat_index = 1 to 3;
+              repeat_distance (repeat_index) =
+                block_start_reps (repeat_index);
+        end;
+
+        return (write_stored_block ());
+
+        end fallback_stored;
+
+/* ------------------------------------------------------------------------- */
+
+write_raw_lz_block:
+        procedure returns (bit (1));
+
+        declare local_index            fixed bin (35);
+        declare local_cursor           fixed bin (35);
+        declare local_literal_max      fixed bin (35);
+        declare local_literal_count    fixed bin (35);
+        declare local_match_total      fixed bin (35);
+        declare local_literal_width    fixed bin (35);
+        declare local_ll               fixed bin (35);
+        declare local_ml               fixed bin (35);
+        declare local_distance         fixed bin (35);
+        declare local_tag              fixed bin (35);
+        declare local_code             fixed bin (35);
+        declare local_extra            fixed bin (35);
+        declare local_extra_width      fixed bin (35);
+        declare local_stream_start     fixed bin (35);
+        declare local_start_bytes      fixed bin (35);
+        declare local_descriptor_count fixed bin (35);
+        declare local_padding_field    fixed bin (35);
+        declare local_padding_scale    fixed bin (35);
+        declare local_payload_bytes    fixed bin (35);
+        declare local_stored_bytes     fixed bin (35);
+        declare local_raw_bytes        fixed bin (35);
+        declare local_crc              bit (32) aligned;
+        declare local_header           (23) bit (9) unaligned;
+        declare local_field            bit (16) aligned;
+        declare local_value            fixed bin (35);
+        declare stream_index           fixed bin (35);
+        declare local_stored_width     fixed bin (35);
+        declare local_stored_total     fixed bin (35);
+        declare (addr, bit, divide, fixed, mod, substr) builtin;
+
+        local_match_total = 0;
+        local_literal_max = 0;
+        local_stored_width = 9;
+        if block_max <= 127 then
+              local_stored_width = 7;
+        else if block_max <= 255 then
+              local_stored_width = 8;
+        local_literal_count = 0;
+        local_cursor = window_n + 1;
+
+        do local_index = 1 to sequence_count;
+              if ^sequence_load (local_index, local_ll, local_ml,
+                local_distance, local_tag) then
+                      return ("0"b);
+
+              local_match_total = local_match_total + local_ml;
+              do stream_index = 1 to local_ll;
+                    local_value = fixed (
+                      stored_workspace.match_symbols (local_cursor
+                        + stream_index - 1), 17);
+                    if local_value > local_literal_max then
+                          local_literal_max = local_value;
+              end;
+
+              local_cursor = local_cursor + local_ll + local_ml;
+        end;
+
+/* Include the terminal literal run when choosing the RAW LIT width. */
+
+        do while (local_cursor < window_n + block_count + 1);
+              local_value = fixed (
+                stored_workspace.match_symbols (local_cursor), 17);
+              if local_value > local_literal_max then
+                    local_literal_max = local_value;
+              local_cursor = local_cursor + 1;
+        end;
+
+        if local_match_total > block_count then
+              return ("0"b);
+
+        local_literal_count = block_count - local_match_total;
+
+        if local_literal_count = 0 then
+              local_literal_width = 9;
+        else if local_literal_max <= 127 then
+              local_literal_width = 7;
+        else if local_literal_max <= 255 then
+              local_literal_width = 8;
+        else
+              local_literal_width = 9;
+
+/* Construct the four descriptors. RAW LIT is absent when there are no
+   literals; LL/ML/OF are EMPTY exactly when the sequence count is zero. */
+
+        local_descriptor_count = 0;
+
+        if local_literal_count = 0 then
+              do;
+              local_descriptor_count = local_descriptor_count + 1;
+              stored_workspace.descriptor_octets
+                (local_descriptor_count) = "000000000"b;
+              end;
+        else
+              do;
+              local_descriptor_count = local_descriptor_count + 1;
+              stored_workspace.descriptor_octets
+                (local_descriptor_count) = "000000001"b;
+              local_descriptor_count = local_descriptor_count + 1;
+              stored_workspace.descriptor_octets
+                (local_descriptor_count) =
+                  bit (fixed (local_literal_width, 9), 9);
+              end;
+
+        do stream_index = 2 to 4;
+              if sequence_count = 0 then
+                    do;
+                    local_descriptor_count = local_descriptor_count + 1;
+                    stored_workspace.descriptor_octets
+                      (local_descriptor_count) = "000000000"b;
+                    end;
+              else
+                    do;
+                    local_descriptor_count = local_descriptor_count + 1;
+                    stored_workspace.descriptor_octets
+                      (local_descriptor_count) = "000000001"b;
+                    local_descriptor_count = local_descriptor_count + 1;
+                    stored_workspace.descriptor_octets
+                      (local_descriptor_count) = "000000101"b;
+                    end;
+        end;
+
+        payload_bit_position = 0;
+        do stream_index = 1 to 5;
+              lz_stream_bits (stream_index) = 0;
+              lz_stream_bytes (stream_index) = 0;
+              lz_stream_padding (stream_index) = 0;
+        end;
+
+/* LIT: copy the source literal runs in sequence order, followed by the
+   terminal literal run. */
+
+        if local_literal_count > 0 then
+              do;
+              local_stream_start = payload_bit_position;
+              local_start_bytes = divide (payload_bit_position, 8, 35, 0);
+              local_cursor = window_n + 1;
+
+              do local_index = 1 to sequence_count;
+                    if ^sequence_load (local_index, local_ll, local_ml,
+                      local_distance, local_tag) then
+                            return ("0"b);
+
+                    do stream_index = 1 to local_ll;
+                          local_value = fixed (
+                            stored_workspace.match_symbols
+                              (local_cursor + stream_index - 1), 17);
+                          if ^payload_put_bits (local_value,
+                            local_literal_width) then
+                                return (fallback_stored ());
+                    end;
+
+                    local_cursor = local_cursor + local_ll + local_ml;
+              end;
+
+              do while (local_cursor < window_n + block_count + 1);
+                    local_value = fixed (
+                      stored_workspace.match_symbols (local_cursor), 17);
+                    if ^payload_put_bits (local_value, local_literal_width) then
+                          return (fallback_stored ());
+                    local_cursor = local_cursor + 1;
+              end;
+
+              if ^finish_payload_stream (1, local_stream_start,
+                local_start_bytes) then
+                      return (fallback_stored ());
+              end;
+
+/* LL symbols: RAW five-bit code values. */
+
+        if sequence_count > 0 then
+              do;
+              local_stream_start = payload_bit_position;
+              local_start_bytes = divide (payload_bit_position, 8, 35, 0);
+
+              do local_index = 1 to sequence_count;
+                    if ^sequence_load (local_index, local_ll, local_ml,
+                      local_distance, local_tag) then
+                            return ("0"b);
+                    call encode_length_value (local_ll, 0, local_code,
+                      local_extra, local_extra_width);
+                    if ^payload_put_bits (local_code, 5) then
+                          return (fallback_stored ());
+              end;
+
+              if ^finish_payload_stream (2, local_stream_start,
+                local_start_bytes) then
+                      return (fallback_stored ());
+              end;
+
+/* ML symbols: RAW five-bit code values, biased by the frame minimum. */
+
+        if sequence_count > 0 then
+              do;
+              local_stream_start = payload_bit_position;
+              local_start_bytes = divide (payload_bit_position, 8, 35, 0);
+
+              do local_index = 1 to sequence_count;
+                    if ^sequence_load (local_index, local_ll, local_ml,
+                      local_distance, local_tag) then
+                            return ("0"b);
+                    call encode_length_value (local_ml, min_match,
+                      local_code, local_extra, local_extra_width);
+                    if ^payload_put_bits (local_code, 5) then
+                          return (fallback_stored ());
+              end;
+
+              if ^finish_payload_stream (3, local_stream_start,
+                local_start_bytes) then
+                      return (fallback_stored ());
+              end;
+
+/* OF symbols: RAW five-bit code values. */
+
+        if sequence_count > 0 then
+              do;
+              local_stream_start = payload_bit_position;
+              local_start_bytes = divide (payload_bit_position, 8, 35, 0);
+
+              do local_index = 1 to sequence_count;
+                    if ^sequence_load (local_index, local_ll, local_ml,
+                      local_distance, local_tag) then
+                            return ("0"b);
+                    call encode_distance_value (local_distance, local_tag,
+                      local_code, local_extra, local_extra_width);
+                    if ^payload_put_bits (local_code, 5) then
+                          return (fallback_stored ());
+              end;
+
+              if ^finish_payload_stream (4, local_stream_start,
+                local_start_bytes) then
+                      return (fallback_stored ());
+              end;
+
+/* EXTRA: forward-order LL, ML, then OF additional bits for every sequence. */
+
+        if sequence_count > 0 then
+              do;
+              local_stream_start = payload_bit_position;
+              local_start_bytes = divide (payload_bit_position, 8, 35, 0);
+
+              do local_index = 1 to sequence_count;
+                    if ^sequence_load (local_index, local_ll, local_ml,
+                      local_distance, local_tag) then
+                            return ("0"b);
+
+                    call encode_length_value (local_ll, 0, local_code,
+                      local_extra, local_extra_width);
+                    if ^payload_put_bits (local_extra, local_extra_width) then
+                          return (fallback_stored ());
+
+                    call encode_length_value (local_ml, min_match,
+                      local_code, local_extra, local_extra_width);
+                    if ^payload_put_bits (local_extra, local_extra_width) then
+                          return (fallback_stored ());
+
+                    call encode_distance_value (local_distance, local_tag,
+                      local_code, local_extra, local_extra_width);
+                    if ^payload_put_bits (local_extra, local_extra_width) then
+                          return (fallback_stored ());
+              end;
+
+              if ^finish_payload_stream (5, local_stream_start,
+                local_start_bytes) then
+                      return (fallback_stored ());
+              end;
+
+/* The five streams are already byte-aligned and staged in wire order. */
+
+        local_payload_bytes = divide (payload_bit_position, 8, 35, 0);
+        if local_payload_bytes > 81920 then
+              return (fallback_stored ());
+
+        do stream_index = 1 to 5;
+              if lz_stream_bytes (stream_index) > 65535 then
+                    return (fallback_stored ());
+        end;
+
+        if lz_stream_bits (1) > BLOCK_N * 10 + 10
+          | lz_stream_bits (2) >
+              divide (BLOCK_N, min_match, 35, 0) * 10 + 10
+          | lz_stream_bits (3) >
+              divide (BLOCK_N, min_match, 35, 0) * 10 + 10
+          | lz_stream_bits (4) >
+              divide (BLOCK_N, min_match, 35, 0) * 10 + 10
+          | lz_stream_bits (5) >
+              divide (BLOCK_N, min_match, 35, 0) * 46 then
+                return (fallback_stored ());
+
+        if local_descriptor_count > 8192 then
+              return (fallback_stored ());
+
+/* Compute the block checksum over the logical source symbols. */
+
+        if ^crc_symbols (
+          addr (stored_workspace.match_symbols (window_n + 1)), BLOCK_N,
+          0, block_count, local_crc) then
+                return ("0"b);
+
+/* Compare the complete candidate against the selected-width STORED record. */
+
+        local_stored_bytes = divide (
+          block_count * local_stored_width + 7, 8, 35, 0);
+        local_stored_total = 7 + local_stored_bytes;
+        local_raw_bytes = 23 + local_descriptor_count + local_payload_bytes;
+        if local_raw_bytes >= local_stored_total then
+              return (fallback_stored ());
+
+/* Assemble the 23-octet LZ header. */
+
+        do local_index = 1 to 23;
+              local_header (local_index) = (9)"0"b;
+        end;
+
+        local_header (1) = "000000001"b;
+        local_field = bit (fixed (block_count, 16), 16);
+        local_header (2) = "0"b || substr (local_field, 9, 8);
+        local_header (3) = "0"b || substr (local_field, 1, 8);
+        local_field = bit (fixed (sequence_count, 16), 16);
+        local_header (4) = "0"b || substr (local_field, 9, 8);
+        local_header (5) = "0"b || substr (local_field, 1, 8);
+        local_field = bit (fixed (local_descriptor_count, 16), 16);
+        local_header (6) = "0"b || substr (local_field, 9, 8);
+        local_header (7) = "0"b || substr (local_field, 1, 8);
+
+        do stream_index = 1 to 5;
+              local_field = bit (fixed (lz_stream_bytes (stream_index),
+                16), 16);
+              local_header (6 + 2 * stream_index) =
+                "0"b || substr (local_field, 9, 8);
+              local_header (7 + 2 * stream_index) =
+                "0"b || substr (local_field, 1, 8);
+        end;
+
+        local_padding_field = 0;
+        local_padding_scale = 1;
+        do stream_index = 1 to 5;
+              local_padding_field = local_padding_field
+                + lz_stream_padding (stream_index) * local_padding_scale;
+              local_padding_scale = local_padding_scale * 8;
+        end;
+
+        local_field = bit (fixed (local_padding_field, 16), 16);
+        local_header (18) = "0"b || substr (local_field, 9, 8);
+        local_header (19) = "0"b || substr (local_field, 1, 8);
+        local_header (20) = "0"b || substr (local_crc, 25, 8);
+        local_header (21) = "0"b || substr (local_crc, 17, 8);
+        local_header (22) = "0"b || substr (local_crc, 9, 8);
+        local_header (23) = "0"b || substr (local_crc, 1, 8);
+
+        if ^write_octets (addr (local_header), 23) then
+              return ("0"b);
+
+        if ^write_octets (addr (stored_workspace.descriptor_octets),
+          local_descriptor_count) then
+                return ("0"b);
+
+        if ^write_octets (addr (stored_workspace.payload_octets),
+          local_payload_bytes) then
+                return ("0"b);
+
+        return ("1"b);
+
+        end write_raw_lz_block;
+
+/* ------------------------------------------------------------------------- */
+
 
         end encode_frame;
 
