@@ -30,13 +30,34 @@ profile: .FORCE
 # Assumes a profiled build with "vectors" and a (currently non-public!)
 # "lz9ans.lz9a" test file!  This target is likely only useful to developers!
 
-run-profile:
+dec-profile: .FORCE
 	-dl lz9ans.txt phased9.txt -bf -fc
+	profile lz9ans -rs
 	lz9ans d lz9ans.lz9a out
 	fo lz9ans.txt; profile lz9ans; ro
 	profile lz9ans -rs
 	lz9ans d vectors>phased9.lz9a out
 	fo phased9.txt; profile lz9ans; ro
+	profile lz9ans -rs
+
+##############################################################################
+
+# Assumes a profiled build with the (currently non-public!) "lz9ans.lz9a"
+# test file!  This target is likely only useful to developers!
+
+enc-profile: .FORCE
+	-dl out-c.txt out-c9.txt out-c8.txt out -bf -fc
+	lz9ans d lz9ans.lz9a out
+	profile lz9ans -rs
+	lz9ans c >ldd>sss>o>bound_memo_.archive out-c
+	fo out-c.txt; profile lz9ans; ro
+	profile lz9ans -rs
+	lz9ans c9 >ldd>sss>o>bound_memo_.archive out-c9
+	fo out-c9.txt; profile lz9ans; ro
+	profile lz9ans -rs
+	lz9ans c8 out out-c8
+	fo out-c8.txt; profile lz9ans; ro
+	profile lz9ans -rs
 
 ##############################################################################
 
@@ -63,6 +84,12 @@ lz9ans: bound_lz9ans
 clean: .FORCE
 	-dn lz9ans -bf
 	-dl bound_lz9ans lz9ans_crc_ lz9ans_ *.list -bf -fc
+
+##############################################################################
+
+distclean: clean .FORCE
+	-dl out lz9ans.txt phased9.txt out-c.txt out-c9.txt out-c8.txt -bf -fc
+	-dl out out-c out-c9 out-c8 -bf -fc
 
 ##############################################################################
 
