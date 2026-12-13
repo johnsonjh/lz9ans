@@ -247,13 +247,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>PL/1</th>
                 <th>1</th>
-                <th>7207</th>
-                <th>1393</th>
-                <th>334</th>
-                <th>5480</th>
+                <th>7792</th>
+                <th>1722</th>
+                <th>352</th>
+                <th>5718</th>
                 <th>739</th>
-                <th>249171</th>
-                <th>4209</th>
+                <th>224203</th>
+                <th>4284</th>
         </tr><tr>
                 <th>Markdown</th>
                 <th>2</th>
@@ -297,34 +297,34 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>Bindfile</th>
                 <th>1</th>
+                <th>39</th>
+                <th>10</th>
                 <th>23</th>
                 <th>6</th>
-                <th>11</th>
-                <th>6</th>
                 <th>0</th>
-                <th>677</th>
-                <th>15</th>
+                <th>1097</th>
+                <th>23</th>
         </tr><tr>
                 <th>Batch</th>
                 <th>1</th>
-                <th>19</th>
+                <th>21</th>
                 <th>2</th>
-                <th>15</th>
+                <th>17</th>
                 <th>2</th>
                 <th>0</th>
-                <th>830</th>
-                <th>15</th>
+                <th>955</th>
+                <th>16</th>
         </tr></tbody>
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>24759</th>
-                <th>4519</th>
-                <th>919</th>
-                <th>19321</th>
+                <th>25362</th>
+                <th>4852</th>
+                <th>951</th>
+                <th>19559</th>
                 <th>3085</th>
-                <th>797636</th>
-                <th>13161</th>
+                <th>773213</th>
+                <th>13242</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 
