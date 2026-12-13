@@ -81,3 +81,14 @@ end_of_line = lf
 insert_final_newline = true
 max_line_length = 122
 trim_trailing_whitespace = true
+
+#############################################################################
+# Local Variables:
+# mode: editorconfig-conf
+# fill-column: 78
+# eval: (setq-local display-fill-column-indicator-column 78)
+# eval: (display-fill-column-indicator-mode 1)
+# End:
+#############################################################################
+# vim: set ft=editorconfig ai noexpandtab cc=78 :
+#############################################################################
