@@ -5025,8 +5025,13 @@ write_frame_header:
         frame_header (5) = "000001001"b;
         frame_header (6) = bit (fixed (output_representation, 9), 9);
 
+/* The reference encoder advertises aligned-distance support and makes
+   the alignment choice independently for each LZ block. */
+
+        frame_header (13) = "000011000"b;
+
         if window_n = 65536 then
-	      frame_header (13) = "000000001"b;
+	      frame_header (13) = "000011001"b;
 
         if unknown_output then
 	      do;
@@ -5571,11 +5576,17 @@ parse_block:
 		    literal_length = position - literal_start;
 		    tag = 0;
 
-		    do repeat_index = 1 to 3;
-			  if repeat_distance (repeat_index)
-			      = match_distance & match_distance > 0 then
-				tag = repeat_index;
-		    end;
+/* At levels 1-3 the reference always uses RUN for distance 1, even
+   when distance 1 is present in a repeat slot. RUN does not promote. */
+
+		    if match_distance ^= 1 then
+			  do;
+			  do repeat_index = 1 to 3;
+				if repeat_distance (repeat_index)
+				    = match_distance & match_distance > 0 then
+				  tag = repeat_index;
+			  end;
+			  end;
 
 		    if sequence_count >= sequence_capacity then
 			  do;
@@ -5687,11 +5698,23 @@ validate_sequence_records:
 
 	      expected_tag = 0;
 
-	      do repeat_index = 1 to 3;
-		    if validation_repeat (repeat_index) = distance
-		        & distance > 0 then
-			  expected_tag = repeat_index;
-	      end;
+/* RUN (distance 1, tag zero) is valid regardless of repeat-slot
+   contents. A nonzero tag must still name the matching initialized slot. */
+
+	      if distance = 1 then
+		    do;
+		    if tag > 0 & tag <= 3 then
+			  if validation_repeat (tag) = distance then
+			      expected_tag = tag;
+		    end;
+	      else
+		    do;
+		    do repeat_index = 1 to 3;
+			  if validation_repeat (repeat_index) = distance
+			      & distance > 0 then
+				expected_tag = repeat_index;
+		    end;
+		    end;
 
 	      if tag ^= expected_tag then
 		    do;
@@ -6202,7 +6225,10 @@ write_raw_lz_block:
         declare local_field		bit (16) aligned;
         declare stream_index		fixed bin (35);
         declare local_stored_width	fixed bin (35);
-        declare local_stored_total	fixed bin (35);
+        declare local_eligible	fixed bin (35);
+        declare local_aligned_count	fixed bin (35);
+        declare local_bucket	fixed bin (35);
+        declare block_aligned	bit (1) aligned;
         declare (addr, bit, divide, fixed, mod, substr)
 				builtin;
 
@@ -6224,6 +6250,37 @@ write_raw_lz_block:
 
         if local_match_total > block_count then
 	      return ("0"b);
+
+/* Match the reference per-block alignment decision. Eligible distances
+   are untagged explicit distances with an alignment selector; repeat codes,
+   RUN, exact 32768, and distances outside those buckets are excluded. */
+
+        block_aligned = "0"b;
+
+        if block_max >= 256 then
+	      do;
+	      local_eligible = 0;
+	      local_aligned_count = 0;
+
+	      do local_index = 1 to sequence_count;
+		    if ^sequence_load (local_index, local_ll, local_ml,
+		        local_distance, local_tag) then
+			  return ("0"b);
+
+		    if local_tag = 0
+		        & ((local_distance >= 4 & local_distance < 32768)
+		        | (window_n = 65536 & local_distance > 32768)) then
+			  do;
+			  local_eligible = local_eligible + 1;
+
+			  if mod (local_distance, 4) = 0 then
+				local_aligned_count = local_aligned_count + 1;
+			  end;
+	      end;
+
+	      if local_aligned_count > local_eligible - local_aligned_count then
+		    block_aligned = "1"b;
+	      end;
 
 /*
    Encode LIT, LL, ML, and OF independently. Each stream chooses EMPTY,
@@ -6278,8 +6335,41 @@ write_raw_lz_block:
 		    call encode_distance_value (local_distance, local_tag,
 		        local_code, local_extra, local_extra_width);
 
+/* When selected for this block, emit the alignment flag immediately
+   before the ordinary OF extra group. A one flag replaces two low
+   distance bits with a quarter-distance residual. */
+
+		    if block_aligned & local_tag = 0
+		        & ((local_code >= 6 & local_code <= 18)
+		        | (local_code = 20 & window_n = 65536)) then
+			  do;
+			  if mod (local_distance, 4) = 0 then
+			        do;
+			        if ^payload_put_bits (1, 1) then
+				      return (fallback_stored ());
+
+			        if local_code = 20 then
+				      do;
+				      local_extra =
+					  divide (local_distance - 32772, 4, 35, 0);
+				      local_extra_width = 13;
+				      end;
+			        else
+				      do;
+				      local_bucket = local_code - 4;
+				      local_extra = divide (
+					  local_distance - encode_power2 (local_bucket),
+					  4, 35, 0);
+				      local_extra_width = local_bucket - 2;
+				      end;
+			        end;
+			  else
+			        if ^payload_put_bits (0, 1) then
+				      return (fallback_stored ());
+			  end;
+
 		    if ^payload_put_bits (local_extra, local_extra_width)
-		        then
+			then
 			  return (fallback_stored ());
 	      end;
 
@@ -6320,10 +6410,12 @@ write_raw_lz_block:
 
         local_stored_bytes =
 	  divide (block_count * local_stored_width + 7, 8, 35, 0);
-        local_stored_total = 7 + local_stored_bytes;
-        local_raw_bytes = 23 + lz_descriptor_count + local_payload_bytes;
+        local_raw_bytes = lz_descriptor_count + local_payload_bytes;
 
-        if local_raw_bytes >= local_stored_total then
+/* The reference compares the complete LZ descriptors/payload against the
+   STORED payload. Per-block header sizes are deliberately excluded. */
+
+        if local_raw_bytes >= local_stored_bytes then
 	      return (fallback_stored ());
 
 /* Assemble the 23-octet LZ header. */
@@ -6332,7 +6424,10 @@ write_raw_lz_block:
 	      local_header (local_index) = (9)"0"b;
         end;
 
-        local_header (1) = "000000001"b;
+        if block_aligned then
+	      local_header (1) = "000010001"b;
+        else
+	      local_header (1) = "000000001"b;
         local_field = bit (fixed (block_count, 16), 16);
         local_header (2) = "0"b || substr (local_field, 9, 8);
         local_header (3) = "0"b || substr (local_field, 1, 8);
