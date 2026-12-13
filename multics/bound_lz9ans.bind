@@ -21,3 +21,19 @@ objectname: lz9ans_;
 retain: lz9ans;
 
 /* ------------------------------------------------------------------------- */
+
+/*
+   Local Variables:
+   mode: text
+   tab-width: 10
+   fill-column: 80
+   eval: (setq-local display-fill-column-indicator-column 80)
+   eval: (display-fill-column-indicator-mode 1)
+   End:
+*/
+
+/* ------------------------------------------------------------------------- */
+
+/* vim: set ft=text ts=10 sw=8 tw=0 ai noexpandtab cc=80 : */
+
+/* ------------------------------------------------------------------------- */
