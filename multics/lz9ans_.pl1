@@ -3349,6 +3349,8 @@ encode_frame:
 				options (constant) init (32768);
         declare IO_N		fixed bin (21) int static
 				options (constant) init (4096);
+        declare MODE_REUSE		fixed bin (35) int static
+				options (constant) init (4);
 
         declare input_chars		char (4096) aligned;
         declare input_chars_ptr	ptr;
@@ -3383,6 +3385,12 @@ encode_frame:
 	        2 ans_values	(32768) bit (9) unaligned,
 	        2 ans_counts	(512) fixed bin (35) aligned,
 	        2 ans_freq		(512) fixed bin (35) aligned,
+	        2 ans_reuse_valid	(4) bit (1) aligned,
+	        2 ans_reuse_alpha	(4) fixed bin (35) aligned,
+	        2 ans_reuse_freq	(4, 512) fixed bin (35) aligned,
+	        2 ans_pending_valid	(4) bit (1) aligned,
+	        2 ans_pending_alpha	(4) fixed bin (35) aligned,
+	        2 ans_pending_freq	(4, 512) fixed bin (35) aligned,
 	        2 ans_cum		(512) fixed bin (35) aligned,
 	        2 ans_highbits	(512) fixed bin (35) aligned,
 	        2 ans_threshold	(512) fixed bin (35) aligned,
@@ -4479,6 +4487,16 @@ encode_frame:
 	      end;
 
         allocate stored_workspace set (stored_workspace_ptr);
+
+/* Model caches are scoped to this frame; pending models are scoped to one LZ
+   candidate and are committed only after that candidate is written. */
+
+        do i = 1 to 4;
+	      stored_workspace.ans_reuse_valid (i) = "0"b;
+	      stored_workspace.ans_reuse_alpha (i) = 0;
+	      stored_workspace.ans_pending_valid (i) = "0"b;
+	      stored_workspace.ans_pending_alpha (i) = 0;
+        end;
 
         if representation = 0 then
 	      do;
@@ -6084,6 +6102,11 @@ fallback_stored:
 		block_start_reps (repeat_index);
         end;
 
+        do repeat_index = 1 to 4;
+	      stored_workspace.ans_pending_valid (repeat_index) = "0"b;
+	      stored_workspace.ans_pending_alpha (repeat_index) = 0;
+        end;
+
         return (write_stored_block ());
 
         end fallback_stored;
@@ -6139,11 +6162,16 @@ write_raw_lz_block:
 
 /*
    Encode LIT, LL, ML, and OF independently. Each stream chooses EMPTY,
-   RLE, RAW, or a fresh tANS model from its exact staged byte cost.
+   RLE, RAW, a fresh tANS model, or exact-model REUSE from its staged cost.
 */
 
         lz_descriptor_count = 0;
         payload_bit_position = 0;
+
+        do stream_index = 1 to 4;
+	      stored_workspace.ans_pending_valid (stream_index) = "0"b;
+	      stored_workspace.ans_pending_alpha (stream_index) = 0;
+        end;
 
         do stream_index = 1 to 5;
 	      lz_stream_bits (stream_index) = 0;
@@ -6287,6 +6315,32 @@ write_raw_lz_block:
         if ^write_octets (addr (stored_workspace.payload_octets),
 	  local_payload_bytes) then
 	      return ("0"b);
+
+/* The LZ candidate is now committed. Install only MODE-3 models whose
+   descriptors were actually transmitted. STORED fallback never reaches
+   this point, so speculative models cannot leak into the next block. */
+
+        do stream_index = 1 to 4;
+	      if stored_workspace.ans_pending_valid (stream_index) then
+		    do;
+		    do local_index = 1 to 512;
+			  if local_index <=
+			      stored_workspace.ans_pending_alpha (stream_index) then
+			        stored_workspace.ans_reuse_freq
+				  (stream_index, local_index) =
+				  stored_workspace.ans_pending_freq
+				  (stream_index, local_index);
+			  else
+			        stored_workspace.ans_reuse_freq
+				  (stream_index, local_index) = 0;
+		    end;
+
+		    stored_workspace.ans_reuse_alpha (stream_index) =
+		      stored_workspace.ans_pending_alpha (stream_index);
+		    stored_workspace.ans_reuse_valid (stream_index) = "1"b;
+		    stored_workspace.ans_pending_valid (stream_index) = "0"b;
+		    end;
+        end;
 
         return ("1"b);
 
@@ -7155,6 +7209,8 @@ encode_entropy_stream:
         declare raw_bytes		fixed bin (35);
         declare pad			fixed bin (35);
         declare state		fixed bin (35);
+        declare model_symbol		fixed bin (35);
+        declare reuse_model		bit (1) aligned;
         declare tans_ok		bit (1) aligned;
         declare (divide, fixed, mod)	builtin;
 
@@ -7258,8 +7314,33 @@ encode_entropy_stream:
         if tans_ok then
 	      tans_ok = build_encode_table (alphabet);
 
+        reuse_model = "0"b;
+
         if tans_ok then
-	      tans_ok = put_tans_descriptor (kind, alphabet);
+	      do;
+	      if stored_workspace.ans_reuse_valid (kind) then
+		    do;
+		    if stored_workspace.ans_reuse_alpha (kind) = alphabet then
+			  do;
+			  reuse_model = "1"b;
+
+			  do model_symbol = 1 to alphabet;
+				if stored_workspace.ans_reuse_freq
+				    (kind, model_symbol) ^=
+				    stored_workspace.ans_freq (model_symbol) then
+				      reuse_model = "0"b;
+			  end;
+			  end;
+		    end;
+	      end;
+
+        if tans_ok then
+	      do;
+	      if reuse_model then
+		    tans_ok = append_descriptor_byte (MODE_REUSE);
+	      else
+		    tans_ok = put_tans_descriptor (kind, alphabet);
+	      end;
 
         if tans_ok then
 	      do;
@@ -7300,6 +7381,25 @@ encode_entropy_stream:
 				lz_stream_bits (kind) = tans_bits;
 				lz_stream_bytes (kind) = tans_bytes;
 				lz_stream_padding (kind) = pad;
+
+				if ^reuse_model then
+				      do;
+				      stored_workspace.ans_pending_alpha (kind) =
+					alphabet;
+
+				      do model_symbol = 1 to alphabet;
+					stored_workspace.ans_pending_freq
+					  (kind, model_symbol) =
+					  stored_workspace.ans_freq (model_symbol);
+				      end;
+
+				      do model_symbol = alphabet + 1 to 512;
+					stored_workspace.ans_pending_freq
+					  (kind, model_symbol) = 0;
+				      end;
+
+				      stored_workspace.ans_pending_valid (kind) = "1"b;
+				      end;
 
 				return ("1"b);
 				end;
