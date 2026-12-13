@@ -97,6 +97,7 @@ lz9ans:
         declare out_open		bit (1) aligned initial ("0"b);
         declare okay		bit (1) aligned initial ("0"b);
         declare operation_mode	fixed bin (35) initial (-1);
+        declare compression_level	fixed bin (35) initial (3);
         declare delete_output		bit (1) aligned initial ("0"b);
         declare mode8_error		bit (1) aligned initial ("0"b);
         declare output_directory	char (168) aligned;
@@ -109,11 +110,11 @@ lz9ans:
 
         call cu_$arg_count (nargs, code);
 
-        if code ^= 0 | nargs ^= 3 then
+        if code ^= 0 | (nargs ^= 3 & nargs ^= 4) then
 	      do;
 
 	      call com_err_ (0, "lz9ans",
-		"Usage: lz9ans {d|c|c8|c9} input_file output_file");
+		"Usage: lz9ans {d|c|c8|c9} input_file output_file [-1|-2|-3]");
 
 	      return;
 
@@ -164,6 +165,70 @@ lz9ans:
 
 	      return;
 
+	      end;
+
+        if nargs = 4 then
+	      do;
+
+	      if operation_mode < 0 then
+		    do;
+
+		    call com_err_ (0, "lz9ans",
+			"Compression levels apply only to compression.");
+
+		    return;
+
+		    end;
+
+	      argno = 4;
+
+	      call cu_$arg_ptr (argno, argp, argl, code);
+
+	      if code ^= 0 then
+		    do;
+
+		    call com_err_ (code, "lz9ans",
+			"Cannot obtain compression-level argument.");
+
+		    return;
+
+		    end;
+
+	      if argl ^= 2 then
+		    do;
+
+		    call com_err_ (0, "lz9ans",
+			"Compression level must be -1, -2, or -3.");
+
+		    return;
+
+		    end;
+
+	      if substr (argp -> arg_text, 1, 1) ^= "-" then
+		    do;
+
+		    call com_err_ (0, "lz9ans",
+			"Compression level must be -1, -2, or -3.");
+
+		    return;
+
+		    end;
+
+	      if substr (argp -> arg_text, 2, 1) = "1" then
+		    compression_level = 1;
+	      else if substr (argp -> arg_text, 2, 1) = "2" then
+		    compression_level = 2;
+	      else if substr (argp -> arg_text, 2, 1) = "3" then
+		    compression_level = 3;
+	      else
+		    do;
+
+		    call com_err_ (0, "lz9ans",
+			"Compression level must be -1, -2, or -3.");
+
+		    return;
+
+		    end;
 	      end;
 
         argno = 2;
@@ -295,8 +360,8 @@ lz9ans:
         if operation_mode = -1 then
 	      call decode_frame (in_iocb, out_iocb, okay);
         else
-	      call encode_frame (in_iocb, out_iocb, operation_mode, 32768, 5,
-		okay, delete_output, mode8_error);
+	      call encode_frame (in_iocb, out_iocb, operation_mode, 32768,
+		compression_level, okay, delete_output, mode8_error);
 
         if ^okay then
 	      do;
