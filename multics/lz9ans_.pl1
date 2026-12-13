@@ -114,7 +114,7 @@ lz9ans:
 	      do;
 
 	      call com_err_ (0, "lz9ans",
-		"Usage: lz9ans {d|c|c8|c9} input_file output_file [-1|-2|-3]");
+		"Usage: lz9ans {d|c|c8|c9} input_file output_file [-1|-2|-3|-4|-5]");
 
 	      return;
 
@@ -198,7 +198,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (0, "lz9ans",
-			"Compression level must be -1, -2, or -3.");
+			"Compression level must be -1 through -5.");
 
 		    return;
 
@@ -208,7 +208,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (0, "lz9ans",
-			"Compression level must be -1, -2, or -3.");
+			"Compression level must be -1 through -5.");
 
 		    return;
 
@@ -220,11 +220,15 @@ lz9ans:
 		    compression_level = 2;
 	      else if substr (argp -> arg_text, 2, 1) = "3" then
 		    compression_level = 3;
+	      else if substr (argp -> arg_text, 2, 1) = "4" then
+		    compression_level = 4;
+	      else if substr (argp -> arg_text, 2, 1) = "5" then
+		    compression_level = 5;
 	      else
 		    do;
 
 		    call com_err_ (0, "lz9ans",
-			"Compression level must be -1, -2, or -3.");
+			"Compression level must be -1 through -5.");
 
 		    return;
 
@@ -3416,6 +3420,10 @@ encode_frame:
 				options (constant) init (4096);
         declare MODE_REUSE		fixed bin (35) int static
 				options (constant) init (4);
+        declare COST_SCALE		fixed bin (35) int static
+				options (constant) init (256);
+        declare EARLY_STORED_LITERAL_PERCENT fixed bin (35) int static
+				options (constant) init (97);
 
         declare input_chars		char (4096) aligned;
         declare input_chars_ptr	ptr;
@@ -3448,6 +3456,8 @@ encode_frame:
 	        2 payload_octets	(81920) bit (9) unaligned,
 	        2 descriptor_octets	(8192) bit (9) unaligned,
 	        2 ans_values	(32768) bit (9) unaligned,
+	        2 ans_costs	(4, 512) fixed bin (35) aligned,
+	        2 literal_cost_prefix (32769) fixed bin (35) aligned,
 	        2 ans_counts	(512) fixed bin (35) aligned,
 	        2 ans_freq		(512) fixed bin (35) aligned,
 	        2 ans_reuse_valid	(4) bit (1) aligned,
@@ -3483,6 +3493,8 @@ encode_frame:
 				options (constant) init (10923);
         declare window_n		fixed bin (35);
         declare min_match		fixed bin (35) initial (3);
+        declare cost_parser		bit (1) aligned initial ("0"b);
+        declare lazy_parser		bit (1) aligned initial ("0"b);
         declare search_depth		fixed bin (35);
         declare search_depths		(9) fixed bin (35) int static
 				options (constant)
@@ -4529,11 +4541,13 @@ encode_frame:
         if window_size ^= 32768 & window_size ^= 65536 then
 	      return;
 
-        if compression_level < 1 | compression_level > 9 then
+        if compression_level < 1 | compression_level > 5 then
 	      return;
 
         window_n = window_size;
         search_depth = search_depths (compression_level);
+        cost_parser = "0"b;
+        lazy_parser = "0"b;
         sequence_capacity = SEQUENCE_CAPACITY;
         history_length = 0;
         sequence_count = 0;
@@ -4674,36 +4688,95 @@ encode_blocks:
 			  block_start_reps (i) = repeat_distance (i);
 		    end;
 
-		    if ^parse_block () then
+		    if compression_level >= 4 then
 			  do;
+			  cost_parser = "0"b;
+			  lazy_parser = "0"b;
+			  search_depth = 2;
 
-			  call com_err_ (0, "lz9ans",
-			      "Encoder diagnostic: parse_block failed");
+			  if ^parse_block () then
+			        do;
+			        call com_err_ (0, "lz9ans",
+				    "Encoder diagnostic: preliminary parse failed");
+			        go to encode_cleanup;
+			        end;
 
-			  go to encode_cleanup;
+			  search_depth = search_depths (compression_level);
 
+			  if early_stored_block () then
+			        do;
+			        do i = 1 to 3;
+				      repeat_distance (i) = block_start_reps (i);
+			        end;
+			        if ^write_stored_block () then
+				      go to encode_cleanup;
+			        end;
+			  else
+			        do;
+			        if ^estimate_costs () then
+				      do;
+				      call com_err_ (0, "lz9ans",
+					  "Encoder diagnostic: cost estimation failed");
+				      go to encode_cleanup;
+				      end;
+
+			        do i = 1 to 3;
+				      repeat_distance (i) = block_start_reps (i);
+			        end;
+
+			        cost_parser = "1"b;
+			        lazy_parser = (compression_level = 5);
+
+			        if ^parse_block () then
+				      do;
+				      call com_err_ (0, "lz9ans",
+					  "Encoder diagnostic: cost parse failed");
+				      go to encode_cleanup;
+				      end;
+
+			        cost_parser = "0"b;
+			        lazy_parser = "0"b;
+
+			        if ^validate_sequence_records () then
+				      do;
+				      call com_err_ (0, "lz9ans",
+					  "Encoder diagnostic: sequence validation failed");
+				      go to encode_cleanup;
+				      end;
+
+			        if ^write_raw_lz_block () then
+				      do;
+				      call com_err_ (0, "lz9ans",
+					  "Encoder diagnostic: LZ/STORED block writer failed");
+				      go to encode_cleanup;
+				      end;
+			        end;
 			  end;
-
-		    if ^validate_sequence_records () then
+	    else
 			  do;
+			  cost_parser = "0"b;
+			  lazy_parser = "0"b;
 
-			  call com_err_ (0, "lz9ans",
-			      "Encoder diagnostic: sequence validation failed"
-			      );
+			  if ^parse_block () then
+			        do;
+			        call com_err_ (0, "lz9ans",
+				    "Encoder diagnostic: parse_block failed");
+			        go to encode_cleanup;
+			        end;
 
-			  go to encode_cleanup;
+			  if ^validate_sequence_records () then
+			        do;
+			        call com_err_ (0, "lz9ans",
+				    "Encoder diagnostic: sequence validation failed");
+			        go to encode_cleanup;
+			        end;
 
-			  end;
-
-		    if ^write_raw_lz_block () then
-			  do;
-
-			  call com_err_ (0, "lz9ans",
-			      "Encoder diagnostic: LZ/STORED block writer failed"
-			      );
-
-			  go to encode_cleanup;
-
+			  if ^write_raw_lz_block () then
+			        do;
+			        call com_err_ (0, "lz9ans",
+				    "Encoder diagnostic: LZ/STORED block writer failed");
+			        go to encode_cleanup;
+			        end;
 			  end;
 
 		    call update_match_history ();
@@ -5508,17 +5581,29 @@ parse_block:
         procedure returns (bit (1));
 
         declare block_end		fixed bin (35);
-        declare history_start		fixed bin (35);
+        declare history_start	fixed bin (35);
         declare position		fixed bin (35);
-        declare literal_start		fixed bin (35);
+        declare literal_start	fixed bin (35);
         declare hash_value		fixed bin (35);
-        declare match_length		fixed bin (35);
+        declare next_hash		fixed bin (35);
+        declare cached_hash		fixed bin (35);
+        declare match_length	fixed bin (35);
         declare match_distance	fixed bin (35);
+        declare match_gain		fixed bin (35);
+        declare next_length		fixed bin (35);
+        declare next_distance	fixed bin (35);
+        declare next_gain		fixed bin (35);
+        declare cached_length	fixed bin (35);
+        declare cached_distance	fixed bin (35);
+        declare cached_gain		fixed bin (35);
         declare literal_length	fixed bin (35);
         declare tag			fixed bin (35);
-        declare repeat_index		fixed bin (35);
+        declare repeat_index	fixed bin (35);
         declare insert_position	fixed bin (35);
         declare sequence_ok		bit (1) aligned;
+        declare have_cached_hash	bit (1) aligned;
+        declare have_cached_match	bit (1) aligned;
+        declare lazy_skip		bit (1) aligned;
 
         if block_count < 1 | block_count > BLOCK_N | history_length < 0
 	  | history_length > window_n then
@@ -5534,9 +5619,10 @@ parse_block:
         block_end = window_n + block_count + 1;
         history_start = window_n - history_length + 1;
         sequence_count = 0;
+        have_cached_hash = "0"b;
+        have_cached_match = "0"b;
 
-/*
-   Repeat-distance slots persist across LZ blocks. The caller snapshots
+/* Repeat-distance slots persist across LZ blocks. The caller snapshots
    them before parsing and restores that snapshot when STORED is selected.
 */
 
@@ -5544,9 +5630,8 @@ parse_block:
 	      stored_workspace.hash_heads (repeat_index) = -1;
         end;
 
-/*
-   Reindex every valid history start. The final two history positions may
-   use symbols from the already-read current block for their three-byte hash.
+/* Reindex every valid history start. The final two history positions may
+   use symbols from the already-read current block for their three-symbol hash.
 */
 
         do insert_position = history_start to window_n;
@@ -5558,90 +5643,143 @@ parse_block:
         literal_start = position;
 
         do while (position < block_end);
+	      if have_cached_hash then
+		    do;
+		    hash_value = cached_hash;
+		    have_cached_hash = "0"b;
+		    end;
+	      else if position + 2 < block_end then
+		    hash_value = hash3 (position);
+	      else
+		    hash_value = 0;
+
 	      match_length = 0;
 	      match_distance = 0;
+	      match_gain = 0;
 
-	      if position + min_match - 1 < block_end then
+	      if have_cached_match then
 		    do;
-
-		    hash_value = hash3 (position);
-
+		    match_length = cached_length;
+		    match_distance = cached_distance;
+		    match_gain = cached_gain;
+		    have_cached_match = "0"b;
+		    end;
+	      else if cost_parser then
+		    call find_cost_match (position, block_end,
+		        position - literal_start, hash_value, match_length,
+		        match_distance, match_gain);
+	      else if position + min_match - 1 < block_end then
 		    call find_match (position, block_end, hash_value,
 		        match_length, match_distance);
 
-		    end;
+	      lazy_skip = "0"b;
 
-	      if match_length >= min_match then
-		    do;
-		    literal_length = position - literal_start;
-		    tag = 0;
-
-/* At levels 1-3 the reference always uses RUN for distance 1, even
-   when distance 1 is present in a repeat slot. RUN does not promote. */
-
-		    if match_distance ^= 1 then
-			  do;
-			  do repeat_index = 1 to 3;
-				if repeat_distance (repeat_index)
-				    = match_distance & match_distance > 0 then
-				  tag = repeat_index;
-			  end;
-			  end;
-
-		    if sequence_count >= sequence_capacity then
-			  do;
-
-			  call com_err_ (0, "lz9ans",
-			      "Encoder diagnostic: sequence capacity exceeded"
-			      );
-
-			  return ("0"b);
-
-			  end;
-
-		    sequence_count = sequence_count + 1;
-		    sequence_ok =
-		        sequence_store (sequence_count, literal_length,
-		        match_length, match_distance, tag);
-
-		    if ^sequence_ok then
-			  do;
-
-			  call com_err_ (0, "lz9ans",
-			      "Encoder diagnostic: sequence_store rejected fields"
-			      );
-
-			  return ("0"b);
-
-			  end;
-
-/*
-   OF code 3 is RUN distance 1 and does not promote. Every repeat code and
-   every explicit-distance code updates the MRU slots.
+/* Level 5 compares the current positive-cost match with the match one
+   symbol later. Cache the lookahead result unless the hashes are equal;
+   in that case the inserted current position can become a new distance-1
+   candidate and the next iteration must search again.
 */
 
-		    if tag > 0 | match_distance ^= 1 then
-			  call promote_repeat (match_distance);
-
-		    insert_position = position;
-
-		    do while (insert_position < position + match_length
-		        & insert_position + 2 < block_end);
-			  call chain_insert (insert_position);
-			  insert_position = insert_position + 1;
-		    end;
-
-		    position = position + match_length;
-		    literal_start = position;
-		    end;
-	      else
+	      if lazy_parser & match_length >= min_match
+		  & match_length < 64 & position + 3 < block_end then
 		    do;
+		    next_hash = hash3 (position + 1);
+		    call find_cost_match (position + 1, block_end,
+		        position + 1 - literal_start, next_hash, next_length,
+		        next_distance, next_gain);
 
-		    if position + 2 < block_end then
-			  call chain_insert (position);
+		    if next_gain > match_gain then
+			  do;
+			  if position + 2 < block_end then
+			        call chain_insert (position);
+			  position = position + 1;
+			  cached_hash = next_hash;
+			  have_cached_hash = "1"b;
 
-		    position = position + 1;
+			  if hash_value ^= next_hash then
+			        do;
+			        cached_length = next_length;
+			        cached_distance = next_distance;
+			        cached_gain = next_gain;
+			        have_cached_match = "1"b;
+			        end;
 
+			  lazy_skip = "1"b;
+			  end;
+		    end;
+
+	      if ^lazy_skip then
+		    do;
+		    if match_length >= min_match then
+			  do;
+			  literal_length = position - literal_start;
+
+			  if cost_parser then
+			        tag = select_distance_tag (match_distance);
+			  else
+			        do;
+			        tag = 0;
+			        if match_distance ^= 1 then
+				      do repeat_index = 1 to 3;
+					    if repeat_distance (repeat_index)
+					        = match_distance
+					        & match_distance > 0 then
+					          tag = repeat_index;
+				      end;
+			        end;
+
+			  if sequence_count >= sequence_capacity then
+			        do;
+
+			        call com_err_ (0, "lz9ans",
+				    "Encoder diagnostic: sequence capacity exceeded"
+				    );
+
+			        return ("0"b);
+
+			        end;
+
+			  sequence_count = sequence_count + 1;
+			  sequence_ok =
+			      sequence_store (sequence_count, literal_length,
+			      match_length, match_distance, tag);
+
+			  if ^sequence_ok then
+			        do;
+
+			        call com_err_ (0, "lz9ans",
+				    "Encoder diagnostic: sequence_store rejected fields"
+				    );
+
+			        return ("0"b);
+
+			        end;
+
+/* RUN does not promote distance 1. A selected repeat-1 code does. */
+
+			  if tag > 0 | match_distance ^= 1 then
+			        call promote_repeat (match_distance);
+
+			  insert_position = position;
+
+			  do while (insert_position < position + match_length
+			      & insert_position + 2 < block_end);
+			        call chain_insert (insert_position);
+			        insert_position = insert_position + 1;
+			  end;
+
+			  position = position + match_length;
+			  literal_start = position;
+			  end;
+		    else
+			  do;
+
+			  if position + 2 < block_end then
+			        call chain_insert (position);
+
+			  position = position + 1;
+
+			  end;
 		    end;
         end;
 
@@ -5650,6 +5788,555 @@ parse_block:
         return ("1"b);
 
         end parse_block;
+
+/* ------------------------------------------------------------------------- */
+
+/* ------------------------------------------------------------------------- */
+
+estimate_entropy_cost:
+        procedure (frequency) returns (fixed bin (35));
+
+        declare frequency		fixed bin (35);
+        declare log_value		fixed bin (35);
+        declare low_value		fixed bin (35);
+        declare result_value	fixed bin (35);
+        declare (divide)		builtin;
+
+        if frequency < 1 then
+	      return (16 * COST_SCALE);
+
+        if frequency >= 1024 then
+	      return (0);
+
+        log_value = encode_floor_log2 (frequency);
+        low_value = encode_power2 (log_value);
+        result_value = (10 - log_value) * COST_SCALE
+	      - divide ((frequency - low_value) * COST_SCALE,
+	      low_value, 35, 0);
+
+        return (result_value);
+
+        end estimate_entropy_cost;
+
+/* ------------------------------------------------------------------------- */
+
+estimate_stream_cost:
+        procedure (kind, best_cost) returns (bit (1));
+
+        declare kind			fixed bin (35);
+        declare best_cost		fixed bin (35);
+        declare alphabet		fixed bin (35);
+        declare value_count	fixed bin (35);
+        declare used_count	fixed bin (35);
+        declare single_symbol	fixed bin (35);
+        declare max_value		fixed bin (35);
+        declare width			fixed bin (35);
+        declare symbol		fixed bin (35);
+        declare index			fixed bin (35);
+        declare frequency		fixed bin (35);
+        declare header_bytes	fixed bin (35);
+        declare previous_symbol	fixed bin (35);
+        declare gap			fixed bin (35);
+        declare raw_cost		fixed bin (35);
+        declare predicted_cost	fixed bin (35);
+        declare invariant_cost	fixed bin (35);
+        declare symbol_cost	fixed bin (35);
+        declare use_tans		bit (1) aligned;
+        declare (divide)		builtin;
+
+        if kind < 1 | kind > 4 then
+	      return ("0"b);
+
+        alphabet = 32;
+        if kind = 1 then
+	      alphabet = 512;
+        else if kind = 4 & window_n = 65536 then
+	      alphabet = 21;
+        else if kind = 4 then
+	      alphabet = 20;
+
+        if ^collect_entropy_values (kind, value_count) then
+	      return ("0"b);
+
+        do symbol = 1 to 512;
+	      stored_workspace.ans_counts (symbol) = 0;
+        end;
+
+        used_count = 0;
+        single_symbol = 0;
+        max_value = 0;
+
+        do index = 1 to value_count;
+	      symbol = fixed (stored_workspace.ans_values (index), 17);
+
+	      if symbol < 0 | symbol >= alphabet then
+		    return ("0"b);
+
+	      stored_workspace.ans_counts (symbol + 1) =
+		    stored_workspace.ans_counts (symbol + 1) + 1;
+
+	      if symbol > max_value then
+		    max_value = symbol;
+        end;
+
+        do symbol = 1 to alphabet;
+	      if stored_workspace.ans_counts (symbol) > 0 then
+		    do;
+		    used_count = used_count + 1;
+		    single_symbol = symbol - 1;
+		    end;
+        end;
+
+        width = 5;
+        if kind = 1 then
+	      do;
+	      if max_value < 128 then
+		    width = 7;
+	      else if max_value < 256 then
+		    width = 8;
+	      else
+		    width = 9;
+	      end;
+
+        best_cost = 0;
+        raw_cost = value_count * width * COST_SCALE;
+        if value_count > 0 then
+	      best_cost = raw_cost;
+
+        use_tans = "0"b;
+        header_bytes = 0;
+        predicted_cost = raw_cost;
+        invariant_cost = 0;
+
+        if used_count = 1 then
+	      do;
+	      best_cost = 24 * COST_SCALE;
+	      invariant_cost = divide (24 * COST_SCALE, value_count,
+		    35, 0);
+	      end;
+        else if used_count > 1 then
+	      if normalize_ans (alphabet, value_count) then
+		    do;
+		    header_bytes = 2;
+		    previous_symbol = 0;
+		    predicted_cost = 0;
+
+		    do symbol = 1 to alphabet;
+			  frequency = stored_workspace.ans_freq (symbol);
+			  if frequency > 0 then
+			        do;
+			        gap = symbol - 1 - previous_symbol;
+			        if gap >= 128 then
+				      header_bytes = header_bytes + 2;
+			        else
+				      header_bytes = header_bytes + 1;
+			        if frequency >= 128 then
+				      header_bytes = header_bytes + 2;
+			        else
+				      header_bytes = header_bytes + 1;
+			        predicted_cost = predicted_cost
+				    + stored_workspace.ans_counts (symbol)
+				    * estimate_entropy_cost (frequency);
+			        previous_symbol = symbol;
+			        end;
+		    end;
+
+		    predicted_cost = predicted_cost
+			  + (header_bytes * 8 + 10) * COST_SCALE;
+
+		    if predicted_cost < raw_cost then
+			  do;
+			  use_tans = "1"b;
+			  best_cost = predicted_cost;
+			  invariant_cost = divide (header_bytes * 8
+			      * COST_SCALE, value_count, 35, 0);
+			  end;
+		    end;
+
+        do symbol = 1 to 512;
+	      symbol_cost = (width + 2) * COST_SCALE;
+	      if symbol <= alphabet then
+		    if used_count = 1 then
+			  do;
+			  if symbol = single_symbol + 1 then
+				symbol_cost = invariant_cost;
+			  end;
+		    else if use_tans then
+			  do;
+			  frequency = stored_workspace.ans_freq (symbol);
+			  if frequency > 0 then
+				symbol_cost = estimate_entropy_cost (frequency)
+				    + invariant_cost;
+			  end;
+		    else
+			  symbol_cost = width * COST_SCALE;
+	      if symbol_cost > 65535 then
+		    symbol_cost = 65535;
+	      stored_workspace.ans_costs (kind, symbol) = symbol_cost;
+        end;
+
+        return ("1"b);
+
+        end estimate_stream_cost;
+
+/* ------------------------------------------------------------------------- */
+
+build_cost_prefix:
+        procedure returns (bit (1));
+
+        declare index			fixed bin (35);
+        declare symbol			fixed bin (35);
+
+        stored_workspace.literal_cost_prefix (1) = 0;
+
+        do index = 1 to block_count;
+	      symbol = fixed (stored_workspace
+		  .match_symbols (window_n + index), 17) + 1;
+	      if symbol < 1 | symbol > 512 then
+		    return ("0"b);
+	      stored_workspace.literal_cost_prefix (index + 1) =
+		    stored_workspace.literal_cost_prefix (index)
+		    + stored_workspace.ans_costs (1, symbol);
+        end;
+
+        return ("1"b);
+
+        end build_cost_prefix;
+
+/* ------------------------------------------------------------------------- */
+
+estimate_costs:
+        procedure returns (bit (1));
+
+        declare kind			fixed bin (35);
+        declare best_cost		fixed bin (35);
+
+        do kind = 1 to 4;
+	      if ^estimate_stream_cost (kind, best_cost) then
+		    return ("0"b);
+        end;
+
+        return (build_cost_prefix ());
+
+        end estimate_costs;
+
+/* ------------------------------------------------------------------------- */
+
+early_stored_block:
+        procedure returns (bit (1));
+
+        declare literal_count	fixed bin (35);
+        declare best_cost		fixed bin (35);
+        declare local_width	fixed bin (35);
+        declare index		fixed bin (35);
+
+        if ^estimate_stream_cost (1, best_cost) then
+	      return ("0"b);
+
+        literal_count = 0;
+        do index = 1 to 512;
+	      literal_count = literal_count
+		  + stored_workspace.ans_counts (index);
+        end;
+
+        if literal_count = 0 then
+	      return ("0"b);
+
+        if literal_count * 100 < block_count * EARLY_STORED_LITERAL_PERCENT
+	      then
+	      return ("0"b);
+
+        if block_max <= 127 then
+	      local_width = 7;
+        else if block_max <= 255 then
+	      local_width = 8;
+        else
+	      local_width = 9;
+
+        return (best_cost >= block_count * local_width * COST_SCALE);
+
+        end early_stored_block;
+
+/* ------------------------------------------------------------------------- */
+
+literal_price:
+        procedure (start_position, end_position) returns (fixed bin (35));
+
+        declare start_position	fixed bin (35);
+        declare end_position	fixed bin (35);
+
+        return (stored_workspace.literal_cost_prefix (end_position + 1)
+	      - stored_workspace.literal_cost_prefix (start_position + 1));
+
+        end literal_price;
+
+/* ------------------------------------------------------------------------- */
+
+ll_price:
+        procedure (literal_length) returns (fixed bin (35));
+
+        declare literal_length	fixed bin (35);
+        declare code_value		fixed bin (35);
+        declare extra_value		fixed bin (35);
+        declare extra_width	fixed bin (35);
+
+        call encode_length_value (literal_length, 0, code_value,
+	      extra_value, extra_width);
+
+        return (stored_workspace.ans_costs (2, code_value + 1)
+	      + extra_width * COST_SCALE + COST_SCALE);
+
+        end ll_price;
+
+/* ------------------------------------------------------------------------- */
+
+ml_price:
+        procedure (match_length) returns (fixed bin (35));
+
+        declare match_length	fixed bin (35);
+        declare t_value		fixed bin (35);
+        declare code_value		fixed bin (35);
+        declare extra_width	fixed bin (35);
+
+        t_value = match_length - min_match;
+        extra_width = 0;
+
+        if t_value < 16 then
+	      code_value = t_value;
+        else
+	      do;
+	      extra_width = encode_floor_log2 (t_value - 15);
+	      code_value = 16 + extra_width;
+	      end;
+
+        return (stored_workspace.ans_costs (3, code_value + 1)
+	      + extra_width * COST_SCALE);
+
+        end ml_price;
+
+/* ------------------------------------------------------------------------- */
+
+offset_code:
+        procedure (distance) returns (fixed bin (35));
+
+        declare distance		fixed bin (35);
+        declare repeat_index	fixed bin (35);
+
+        if distance = 1 then
+	      do;
+	      repeat_index = 0;
+	      do repeat_index = 1 to 3;
+		    if repeat_distance (repeat_index) = 1 then
+			  do;
+			  if stored_workspace.ans_costs (4, 4)
+			      > stored_workspace.ans_costs (4, repeat_index)
+			      then
+				    return (repeat_index - 1);
+			  return (3);
+			  end;
+	      end;
+	      return (3);
+	      end;
+
+        do repeat_index = 1 to 3;
+	      if repeat_distance (repeat_index) = distance then
+		    return (repeat_index - 1);
+        end;
+
+        if distance = 32768 then
+	      return (19);
+
+        if window_n = 65536 & distance > 32768 then
+	      return (20);
+
+        return (4 + encode_floor_log2 (distance));
+
+        end offset_code;
+
+/* ------------------------------------------------------------------------- */
+
+select_distance_tag:
+        procedure (distance) returns (fixed bin (35));
+
+        declare distance		fixed bin (35);
+        declare code_value		fixed bin (35);
+
+        code_value = offset_code (distance);
+        if code_value >= 0 & code_value <= 2 then
+	      return (code_value + 1);
+
+        return (0);
+
+        end select_distance_tag;
+
+/* ------------------------------------------------------------------------- */
+
+offset_price:
+        procedure (distance) returns (fixed bin (35));
+
+        declare distance		fixed bin (35);
+        declare code_value		fixed bin (35);
+        declare price_value	fixed bin (35);
+
+        code_value = offset_code (distance);
+        price_value = stored_workspace.ans_costs (4, code_value + 1);
+
+        if code_value = 20 then
+	      price_value = price_value + 15 * COST_SCALE;
+        else if code_value >= 4 & code_value ^= 19 then
+	      price_value = price_value + (code_value - 4) * COST_SCALE;
+
+        return (price_value);
+
+        end offset_price;
+
+/* ------------------------------------------------------------------------- */
+
+consider_cost_match:
+        procedure (position, max_length, base_ll_cost, candidate,
+	  best_length, best_distance, best_gain);
+
+        declare position		fixed bin (35);
+        declare max_length		fixed bin (35);
+        declare base_ll_cost	fixed bin (35);
+        declare candidate		fixed bin (35);
+        declare best_length	fixed bin (35);
+        declare best_distance	fixed bin (35);
+        declare best_gain		fixed bin (35);
+        declare match_length	fixed bin (35);
+        declare distance		fixed bin (35);
+        declare position_relative	fixed bin (35);
+        declare saving		fixed bin (35);
+        declare matching		bit (1) aligned;
+
+        if candidate < 1 | candidate >= position then
+	      return;
+
+        distance = position - candidate;
+        if distance > window_n then
+	      return;
+
+        if stored_workspace.match_symbols (candidate)
+	  ^= stored_workspace.match_symbols (position)
+	  | stored_workspace.match_symbols (candidate + 1)
+	  ^= stored_workspace.match_symbols (position + 1)
+	  | stored_workspace.match_symbols (candidate + 2)
+	  ^= stored_workspace.match_symbols (position + 2) then
+	      return;
+
+        match_length = 3;
+        matching = "1"b;
+
+        do while (match_length < max_length & matching);
+	      if stored_workspace.match_symbols (candidate + match_length)
+		    = stored_workspace.match_symbols (position + match_length)
+		    then
+		    match_length = match_length + 1;
+	      else
+		    matching = "0"b;
+        end;
+
+        position_relative = position - window_n - 1;
+        saving = literal_price (position_relative,
+	      position_relative + match_length)
+	      - (base_ll_cost + offset_price (distance)
+	      + ml_price (match_length));
+
+        if saving > best_gain | (saving = best_gain & saving > 0
+	      & match_length > best_length) then
+	      do;
+	      best_gain = saving;
+	      best_length = match_length;
+	      best_distance = distance;
+	      end;
+
+        end consider_cost_match;
+
+/* ------------------------------------------------------------------------- */
+
+find_cost_match:
+        procedure (position, block_end, pending, hash_value,
+	  match_length, match_distance, match_gain);
+
+        declare position		fixed bin (35);
+        declare block_end		fixed bin (35);
+        declare pending		fixed bin (35);
+        declare hash_value		fixed bin (35);
+        declare match_length	fixed bin (35);
+        declare match_distance	fixed bin (35);
+        declare match_gain		fixed bin (35);
+        declare history_start	fixed bin (35);
+        declare max_length	fixed bin (35);
+        declare base_ll_cost	fixed bin (35);
+        declare best_length	fixed bin (35);
+        declare best_distance	fixed bin (35);
+        declare best_gain		fixed bin (35);
+        declare candidate		fixed bin (35);
+        declare next_candidate	fixed bin (35);
+        declare candidate_count	fixed bin (35);
+        declare repeat_index	fixed bin (35);
+        declare mod			builtin;
+
+        history_start = window_n - history_length + 1;
+        match_length = 0;
+        match_distance = 0;
+        match_gain = 0;
+
+        if position + 2 >= block_end then
+	      return;
+
+        max_length = block_end - position;
+        if max_length > BLOCK_N then
+	      max_length = BLOCK_N;
+
+        best_length = 0;
+        best_distance = 0;
+        best_gain = 0;
+        base_ll_cost = ll_price (pending);
+
+        do repeat_index = 1 to 3;
+	      if repeat_distance (repeat_index) > 0
+		    & repeat_distance (repeat_index) <= position - history_start
+		    then
+		    do;
+		    candidate = position - repeat_distance (repeat_index);
+		    call consider_cost_match (position, max_length, base_ll_cost,
+		        candidate, best_length, best_distance,
+		        best_gain);
+		    end;
+        end;
+
+        candidate = stored_workspace.hash_heads (hash_value + 1);
+        candidate_count = 0;
+
+        do while (candidate_count < search_depth
+	      & candidate >= history_start & candidate < position
+	      & position - candidate <= window_n);
+	      next_candidate = stored_workspace
+		    .hash_links (mod (candidate - 1, window_n) + 1);
+
+	      if best_length >= 3 & best_length < max_length
+		  & stored_workspace.match_symbols (candidate + best_length)
+		  ^= stored_workspace.match_symbols (position + best_length) then
+		    do;
+		    candidate = next_candidate;
+		    candidate_count = candidate_count + 1;
+		    end;
+	      else
+		    do;
+		    call consider_cost_match (position, max_length, base_ll_cost,
+		        candidate, best_length, best_distance,
+		        best_gain);
+		    candidate = next_candidate;
+		    candidate_count = candidate_count + 1;
+		    end;
+        end;
+
+        match_length = best_length;
+        match_distance = best_distance;
+        match_gain = best_gain;
+
+        end find_cost_match;
 
 /* ------------------------------------------------------------------------- */
 
