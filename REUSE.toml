@@ -23,5 +23,20 @@ SPDX-License-Identifier = "MIT"
 [[annotations]]
 path = ["corpus/9bit_corpus.tar.lz"]
 precedence = "aggregate"
-SPDX-FileCopyrightText = ["1972 The Massachusetts Institute of Technology","1972 Honeywell Information Systems, Inc.","2006 Bull HN Information Systems, Inc.","2006 Bull SAS"]
+SPDX-FileCopyrightText = ["1972 The Massachusetts Institute of Technology",
+                          "1972 Honeywell Information Systems, Inc.",
+                          "2006 Bull HN Information Systems, Inc.",
+                          "2006 Bull SAS"]
 SPDX-License-Identifier = "Multics"
+
+##############################################################################
+# Local Variables:
+# mode: toml
+# tab-width: 4
+# fill-column: 78
+# eval: (setq-local display-fill-column-indicator-column 78)
+# eval: (display-fill-column-indicator-mode 1)
+# End:
+##############################################################################
+# vim: set ft=toml ts=4 ai expandtab cc=78 :
+##############################################################################
