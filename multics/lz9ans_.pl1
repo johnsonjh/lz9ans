@@ -201,13 +201,18 @@ lz9ans:
         if operation_mode >= 0 then
 	      do;
 	      resolved_path_len = argl;
+
 	      call expand_path_ (argp, resolved_path_len,
 		addr (output_directory), addr (output_entry), code);
+
 	      if code ^= 0 then
 		    do;
+
 		    call com_err_ (code, "lz9ans",
 		        "Cannot resolve output pathname for cleanup.");
+
 		    return;
+
 		    end;
 	      end;
 
@@ -274,11 +279,15 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
+
 	      if operation_mode >= 0 then
 		    delete_output = "1"b;
+
 	      call com_err_ (code, "lz9ans", "Cannot open output file ^a",
 		out_path);
+
 	      go to command_cleanup;
+
 	      end;
 
         out_open = "1"b;
@@ -314,10 +323,13 @@ command_cleanup:
 
 	      if cleanup_code ^= 0 then
 		    do;
+
 		    if operation_mode >= 0 then
 			  delete_output = "1"b;
+
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error closing output file ^a", out_path);
+
 		    end;
 
 	      end;
@@ -330,10 +342,13 @@ command_cleanup:
 
 	      if cleanup_code ^= 0 then
 		    do;
+
 		    if operation_mode >= 0 then
 			  delete_output = "1"b;
+
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error detaching output file ^a", out_path);
+
 		    end;
 	      end;
 
@@ -342,8 +357,10 @@ command_cleanup:
 	      cleanup_code = 0;
 	      delete_directory = output_directory;
 	      delete_entry = output_entry;
+
 	      call hcs_$delentry_file (delete_directory, delete_entry,
 		cleanup_code);
+
 	      if cleanup_code ^= 0 then
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Unable to remove incomplete output file ^a",
@@ -619,7 +636,6 @@ decode_frame:
         if ^init_crc_table () then
 	      return;
 
-
 /*
    The decoder's floor-log2 callers use values in 0..2047: frequency and
    range values are at most 1024, while a tANS state count can reach
@@ -882,9 +898,12 @@ read_input_buffer:
         if ^io_refill (input_iocb, in_chars_ptr, in_request, in_got, in_code,
 	  in_eof, in_error) then
 	      do;
+
 	      in_last_code = in_code;
 	      in_last_got = in_got;
+
 	      return ("0"b);
+
 	      end;
 
         in_last_code = in_code;
@@ -4452,9 +4471,11 @@ encode_frame:
 
         on storage
 	      begin;
+
 	      storage_failed = "1"b;
 
 	      go to encode_cleanup;
+
 	      end;
 
         allocate stored_workspace set (stored_workspace_ptr);
@@ -4532,9 +4553,11 @@ encode_blocks:
 			  do;
 			  if representation = 8 & symbol_value > 255 then
 				do;
+
 				mode8_error = "1"b;
 
 				go to encode_cleanup;
+
 				end;
 
 			  if symbol_value > 255 then
@@ -4615,12 +4638,14 @@ encode_blocks:
 
 	      if output_code ^= 0 then
 		    go to encode_cleanup;
+
 	      spool_open = "0"b;
 
 	      call iox_$detach_iocb (spool_iocb, output_code);
 
 	      if output_code ^= 0 then
 		    go to encode_cleanup;
+
 	      spool_attached = "0"b;
 
 	      call iox_$attach_ioname ("lz9ans_spool", spool_iocb,
@@ -4628,12 +4653,14 @@ encode_blocks:
 
 	      if output_code ^= 0 then
 		    go to encode_cleanup;
+
 	      spool_attached = "1"b;
 
 	      call iox_$open (spool_iocb, 1, "0"b, output_code);
 
 	      if output_code ^= 0 then
 		    go to encode_cleanup;
+
 	      spool_open = "1"b;
 
 	      if saw_9bit then
@@ -4669,14 +4696,17 @@ encode_blocks:
 
 			  if ^spool_eof then
 				go to encode_cleanup;
+
 			  end;
 		    else if spool_got > 0 then
 			  do;
+
 			  spool_copy_count = spool_got;
 
 			  if ^write_octets (spool_chars_ptr,
 			      spool_copy_count) then
 				go to encode_cleanup;
+
 			  end;
 	      end;
 	      end;
@@ -7336,9 +7366,12 @@ io_refill:
 
         if request <= 0 then
 	      do;
+
 	      io_code = -1;
 	      failed = "1"b;
+
 	      return ("0"b);
+
 	      end;
 
         call iox_$get_chars (input_iocb, buffer_ptr, request, received, io_code)
@@ -7353,20 +7386,27 @@ io_refill:
 		    failed = "1"b;
 
 	      return ("0"b);
+
 	      end;
 
         if io_code = error_table_$end_of_info then
 	      eof = "1"b;
         else if io_code ^= 0 & io_code ^= error_table_$short_record then
 	      do;
+
 	      failed = "1"b;
+
 	      return ("0"b);
+
 	      end;
 
         if received > request then
 	      do;
+
 	      failed = "1"b;
+
 	      return ("0"b);
+
 	      end;
 
         return ("1"b);
@@ -7387,8 +7427,11 @@ io_flush:
 
         if count < 0 then
 	      do;
+
 	      io_code = -1;
+
 	      return ("0"b);
+
 	      end;
 
         if count = 0 then
