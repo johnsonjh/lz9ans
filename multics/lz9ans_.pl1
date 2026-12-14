@@ -97,7 +97,7 @@ lz9ans:
         declare out_open		bit (1) aligned initial ("0"b);
         declare okay		bit (1) aligned initial ("0"b);
         declare operation_mode	fixed bin (35) initial (-1);
-        declare compression_level	fixed bin (35) initial (3);
+        declare compression_level	fixed bin (35) initial (5);
         declare delete_output		bit (1) aligned initial ("0"b);
         declare mode8_error		bit (1) aligned initial ("0"b);
         declare output_directory	char (168) aligned;
