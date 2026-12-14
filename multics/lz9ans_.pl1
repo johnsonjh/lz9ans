@@ -114,7 +114,7 @@ lz9ans:
 	      do;
 
 	      call com_err_ (0, "lz9ans",
-		"Usage: lz9ans {d|c|c8|c9} input_file output_file [-1|-2|-3|-4|-5]");
+		"Usage: lz9ans {d|c|c8|c9} input_file output_file [-1..-9]");
 
 	      return;
 
@@ -198,7 +198,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (0, "lz9ans",
-			"Compression level must be -1 through -5.");
+			"Compression level must be -1 through -9.");
 
 		    return;
 
@@ -208,7 +208,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (0, "lz9ans",
-			"Compression level must be -1 through -5.");
+			"Compression level must be -1 through -9.");
 
 		    return;
 
@@ -224,11 +224,19 @@ lz9ans:
 		    compression_level = 4;
 	      else if substr (argp -> arg_text, 2, 1) = "5" then
 		    compression_level = 5;
+	      else if substr (argp -> arg_text, 2, 1) = "6" then
+		    compression_level = 6;
+	      else if substr (argp -> arg_text, 2, 1) = "7" then
+		    compression_level = 7;
+	      else if substr (argp -> arg_text, 2, 1) = "8" then
+		    compression_level = 8;
+	      else if substr (argp -> arg_text, 2, 1) = "9" then
+		    compression_level = 9;
 	      else
 		    do;
 
 		    call com_err_ (0, "lz9ans",
-			"Compression level must be -1 through -5.");
+			"Compression level must be -1 through -9.");
 
 		    return;
 
@@ -3489,8 +3497,6 @@ encode_frame:
         declare stored_width		fixed bin (35);
         declare HASH_N		fixed bin (35) int static
 				options (constant) init (8192);
-        declare SEQUENCE_CAPACITY	fixed bin (35) int static
-				options (constant) init (10923);
         declare window_n		fixed bin (35);
         declare min_match		fixed bin (35) initial (3);
         declare cost_parser		bit (1) aligned initial ("0"b);
@@ -4541,14 +4547,17 @@ encode_frame:
         if window_size ^= 32768 & window_size ^= 65536 then
 	      return;
 
-        if compression_level < 1 | compression_level > 5 then
+        if compression_level < 1 | compression_level > 9 then
 	      return;
 
         window_n = window_size;
+        min_match = 3;
+        if compression_level >= 6 then
+	      min_match = 2;
         search_depth = search_depths (compression_level);
         cost_parser = "0"b;
         lazy_parser = "0"b;
-        sequence_capacity = SEQUENCE_CAPACITY;
+        sequence_capacity = divide (BLOCK_N, min_match, 35, 0) + 1;
         history_length = 0;
         sequence_count = 0;
         last_literal_count = 0;
@@ -4725,7 +4734,7 @@ encode_blocks:
 			        end;
 
 			        cost_parser = "1"b;
-			        lazy_parser = (compression_level = 5);
+			        lazy_parser = (compression_level >= 5);
 
 			        if ^parse_block () then
 				      do;
@@ -4734,7 +4743,32 @@ encode_blocks:
 				      go to encode_cleanup;
 				      end;
 
-			        cost_parser = "0"b;
+
+/* Level 9 performs a second estimate/reparse using the first cost-guided
+   parse as its new model-price source, as in the C reference. */
+
+			        if compression_level = 9 then
+				      do;
+				      if ^estimate_costs () then
+					    do;
+					    call com_err_ (0, "lz9ans",
+						  "Encoder diagnostic: level-9 cost estimation failed");
+					    go to encode_cleanup;
+					    end;
+
+				      do i = 1 to 3;
+					    repeat_distance (i) = block_start_reps (i);
+				      end;
+
+				      if ^parse_block () then
+					    do;
+					    call com_err_ (0, "lz9ans",
+						  "Encoder diagnostic: level-9 reparse failed");
+					    go to encode_cleanup;
+					    end;
+				      end;
+
+        cost_parser = "0"b;
 			        lazy_parser = "0"b;
 
 			        if ^validate_sequence_records () then
@@ -5098,13 +5132,15 @@ write_frame_header:
         frame_header (5) = "000001001"b;
         frame_header (6) = bit (fixed (output_representation, 9), 9);
 
-/* The reference encoder advertises aligned-distance support and makes
-   the alignment choice independently for each LZ block. */
+/* Advertise aligned-distance support and minimum-match-2 when enabled.
+   PHASED (0x02) remains clear until the encoder-side mode-5 writer is added. */
 
-        frame_header (13) = "000011000"b;
-
+        i = 24;
+        if compression_level >= 6 then
+	      i = i + 4;
         if window_n = 65536 then
-	      frame_header (13) = "000011001"b;
+	      i = i + 1;
+        frame_header (13) = bit (fixed (i, 9), 9);
 
         if unknown_output then
 	      do;
@@ -5604,6 +5640,11 @@ parse_block:
         declare have_cached_hash	bit (1) aligned;
         declare have_cached_match	bit (1) aligned;
         declare lazy_skip		bit (1) aligned;
+        declare lazy_max_length	fixed bin (35);
+
+        lazy_max_length = 64;
+        if compression_level = 8 then
+	      lazy_max_length = 32;
 
         if block_count < 1 | block_count > BLOCK_N | history_length < 0
 	  | history_length > window_n then
@@ -5674,14 +5715,16 @@ parse_block:
 
 	      lazy_skip = "0"b;
 
-/* Level 5 compares the current positive-cost match with the match one
-   symbol later. Cache the lookahead result unless the hashes are equal;
-   in that case the inserted current position can become a new distance-1
+/* Levels 5-9 compare the current positive-cost match with the match one
+   symbol later. Level 8 uses the shorter lookahead threshold. Cache the
+   lookahead result unless the hashes are equal; in that case the inserted
+   current position can become a new distance-1
    candidate and the next iteration must search again.
 */
 
-	      if lazy_parser & match_length >= min_match
-		  & match_length < 64 & position + 3 < block_end then
+	      if lazy_parser & match_length >= 3
+		  & match_length < lazy_max_length
+		  & position + 3 < block_end then
 		    do;
 		    next_hash = hash3 (position + 1);
 		    call find_cost_match (position + 1, block_end,
@@ -6208,6 +6251,10 @@ consider_cost_match:
         declare position_relative	fixed bin (35);
         declare saving		fixed bin (35);
         declare matching		bit (1) aligned;
+        declare trial_count	fixed bin (35);
+        declare trial_index	fixed bin (35);
+        declare trial_length	fixed bin (35);
+        declare previous_length	fixed bin (35);
 
         if candidate < 1 | candidate >= position then
 	      return;
@@ -6237,20 +6284,81 @@ consider_cost_match:
         end;
 
         position_relative = position - window_n - 1;
-        saving = literal_price (position_relative,
-	      position_relative + match_length)
-	      - (base_ll_cost + offset_price (distance)
-	      + ml_price (match_length));
+        trial_count = 1;
+        if compression_level >= 8 then
+	      trial_count = 3;
+        previous_length = 0;
 
-        if saving > best_gain | (saving = best_gain & saving > 0
-	      & match_length > best_length) then
+        do trial_index = 1 to trial_count;
+	      trial_length = match_length;
+	      if trial_index = 2 then
+		    do;
+		    if match_length > 3 then
+			  trial_length = match_length - 1;
+		    end;
+	      else if trial_index = 3 then
+		    do;
+		    if match_length > min_match + 15 then
+			  trial_length = min_match + 15;
+		    end;
+
+	      if trial_length ^= previous_length then
+		    do;
+		    saving = literal_price (position_relative,
+			  position_relative + trial_length)
+			  - (base_ll_cost + offset_price (distance)
+			  + ml_price (trial_length));
+
+		    if saving > best_gain
+			  | (saving = best_gain & saving > 0
+			  & trial_length > best_length) then
+			  do;
+			  best_gain = saving;
+			  best_length = trial_length;
+			  best_distance = distance;
+			  end;
+		    end;
+	      previous_length = trial_length;
+        end;
+
+        end consider_cost_match;
+
+/* ------------------------------------------------------------------------- */
+
+consider_short_cost_match:
+        procedure (position, pending, distance, best_length,
+	  best_distance, best_gain);
+
+        declare position		fixed bin (35);
+        declare pending		fixed bin (35);
+        declare distance		fixed bin (35);
+        declare best_length	fixed bin (35);
+        declare best_distance	fixed bin (35);
+        declare best_gain		fixed bin (35);
+        declare position_relative	fixed bin (35);
+        declare saving		fixed bin (35);
+
+        if distance < 1 | distance > window_n | distance >= position then
+	      return;
+
+        if stored_workspace.match_symbols (position - distance)
+	  ^= stored_workspace.match_symbols (position)
+	  | stored_workspace.match_symbols (position - distance + 1)
+	  ^= stored_workspace.match_symbols (position + 1) then
+	      return;
+
+        position_relative = position - window_n - 1;
+        saving = literal_price (position_relative, position_relative + 2)
+	  - (ll_price (pending) + offset_price (distance) + ml_price (2));
+
+        if saving > best_gain then
 	      do;
 	      best_gain = saving;
-	      best_length = match_length;
+	      best_length = 2;
 	      best_distance = distance;
 	      end;
 
-        end consider_cost_match;
+        end consider_short_cost_match;
 
 /* ------------------------------------------------------------------------- */
 
@@ -6282,7 +6390,7 @@ find_cost_match:
         match_distance = 0;
         match_gain = 0;
 
-        if position + 2 >= block_end then
+        if position + 1 >= block_end then
 	      return;
 
         max_length = block_end - position;
@@ -6292,6 +6400,28 @@ find_cost_match:
         best_length = 0;
         best_distance = 0;
         best_gain = 0;
+
+        if max_length < 3 then
+	      do;
+	      if min_match = 2 then
+		    do;
+		    do repeat_index = 1 to 3;
+			  if repeat_distance (repeat_index) > 0
+			      & repeat_distance (repeat_index)
+			      <= position - history_start then
+				    call consider_short_cost_match (position,
+					  pending, repeat_distance (repeat_index),
+					  best_length, best_distance, best_gain);
+		    end;
+		    if position - history_start >= 1 then
+			  call consider_short_cost_match (position, pending, 1,
+				    best_length, best_distance, best_gain);
+		    end;
+	      match_length = best_length;
+	      match_distance = best_distance;
+	      match_gain = best_gain;
+	      return;
+	      end;
         base_ll_cost = ll_price (pending);
 
         do repeat_index = 1 to 3;
@@ -6331,6 +6461,21 @@ find_cost_match:
 		    candidate_count = candidate_count + 1;
 		    end;
         end;
+
+        if best_length < 3 & min_match = 2 then
+	      do;
+	      do repeat_index = 1 to 3;
+		    if repeat_distance (repeat_index) > 0
+			  & repeat_distance (repeat_index)
+			  <= position - history_start then
+			    call consider_short_cost_match (position, pending,
+				  repeat_distance (repeat_index), best_length,
+				  best_distance, best_gain);
+	      end;
+	      if position - history_start >= 1 then
+		    call consider_short_cost_match (position, pending, 1,
+			  best_length, best_distance, best_gain);
+	      end;
 
         match_length = best_length;
         match_distance = best_distance;
