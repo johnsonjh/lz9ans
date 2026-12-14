@@ -137,15 +137,18 @@ lz9ans:
 
         if argl = 1 then
 	      do;
+
 	      if substr (argp -> arg_text, 1, 1) = "d" then
 		    operation_mode = -1;
 	      else if substr (argp -> arg_text, 1, 1) = "c" then
 		    operation_mode = 0;
 	      else
 		    operation_mode = -2;
+
 	      end;
         else if argl = 2 then
 	      do;
+
 	      if substr (argp -> arg_text, 1, 1) ^= "c" then
 		    operation_mode = -2;
 	      else if substr (argp -> arg_text, 2, 1) = "8" then
@@ -154,6 +157,7 @@ lz9ans:
 		    operation_mode = 9;
 	      else
 		    operation_mode = -2;
+
 	      end;
         else
 	      operation_mode = -2;
@@ -242,6 +246,7 @@ lz9ans:
 		    return;
 
 		    end;
+
 	      end;
 
         argno = 2;
@@ -378,6 +383,7 @@ lz9ans:
 
         if ^okay then
 	      do;
+
 	      if operation_mode = -1 then
 		    call com_err_ (0, "lz9ans",
 		        "Invalid, truncated, or unsupported LZ9ANS V9 frame."
@@ -389,6 +395,7 @@ lz9ans:
 		    call com_err_ (0, "lz9ans",
 		        "Compression failed; incomplete output will be removed."
 		        );
+
 	      end;
 
 command_cleanup:
@@ -3021,6 +3028,7 @@ decode_block:
         do match_no = 1 to q_count;
 	      fail_sequence = match_no;
 	      fail_stream = 2;
+
 	      if stream_mode (2) = MODE_RAW then
 		    code_value =
 		        get_bits (addr (payload), stream_offset (2),
@@ -3081,6 +3089,7 @@ decode_block:
 	      literals = literals + literal_run;
 
 	      fail_stream = 3;
+
 	      if stream_mode (3) = MODE_RAW then
 		    code_value =
 		        get_bits (addr (payload), stream_offset (3),
@@ -4587,8 +4596,10 @@ encode_frame:
         window_n = window_size;
         frame_phase = 0;
         min_match = 3;
+
         if compression_level >= 6 then
 	      min_match = 2;
+
         search_depth = search_depths (compression_level);
         cost_parser = "0"b;
         lazy_parser = "0"b;
@@ -4711,6 +4722,7 @@ encode_blocks:
 			  input_done = "1"b;
 		    else
 			  do;
+
 			  if representation = 8 & symbol_value > 255 then
 				do;
 
@@ -4741,6 +4753,7 @@ encode_blocks:
 			  stored_workspace
 			      .match_symbols (window_n + block_count) =
 			      bit (fixed (symbol_value, 9), 9);
+
 			  end;
 	      end;
 
@@ -4786,6 +4799,7 @@ encode_blocks:
 				end;
 			  else
 				do;
+
 				if ^estimate_costs () then
 				        do;
 
@@ -4800,6 +4814,7 @@ encode_blocks:
 				do i = 1 to 3;
 				        repeat_distance (i) =
 					  block_start_reps (i);
+
 				end;
 
 				cost_parser = "1"b;
@@ -4823,6 +4838,7 @@ encode_blocks:
 
 				if compression_level = 9 then
 				        do;
+
 				        if ^estimate_costs () then
 					      do;
 
@@ -4852,6 +4868,7 @@ encode_blocks:
 					      go to encode_cleanup;
 
 					      end;
+
 				        end;
 
 				cost_parser = "0"b;
@@ -5756,6 +5773,7 @@ parse_block:
         declare lazy_max_length	fixed bin (35);
 
         lazy_max_length = 64;
+
         if compression_level = 8 then
 	      lazy_max_length = 32;
 
@@ -5884,6 +5902,7 @@ parse_block:
 			  else
 				do;
 				tag = 0;
+
 				if match_distance ^= 1 then
 				        do repeat_index = 1 to 3;
 					      if repeat_distance (
@@ -5895,6 +5914,7 @@ parse_block:
 						        repeat_index
 						        ;
 				        end;
+
 				end;
 
 			  if sequence_count >= sequence_capacity then
@@ -7395,8 +7415,10 @@ write_raw_lz_block:
 		        & ((local_code >= 6 & local_code <= 18)
 		        | (local_code = 20 & window_n = 65536)) then
 			  do;
+
 			  if mod (local_distance, 4) = 0 then
 				do;
+
 				if ^payload_put_bits (1, 1) then
 				        return (fallback_stored ());
 
@@ -7418,9 +7440,11 @@ write_raw_lz_block:
 				        local_extra_width =
 					  local_bucket - 2;
 				        end;
+
 				end;
 			  else if ^payload_put_bits (0, 1) then
 				return (fallback_stored ());
+
 			  end;
 
 		    if ^payload_put_bits (local_extra, local_extra_width)
@@ -7575,6 +7599,7 @@ write_raw_lz_block:
 		        .ans_phase_pending_valid (stream_index, local_index)
 		        then
 			  do;
+
 			  do i = 1 to 512;
 				if i <= stored_workspace
 				    .
@@ -7596,7 +7621,9 @@ write_raw_lz_block:
 					  ans_phase_reuse_freq (
 					  stream_index, local_index,
 					  i) = 0;
+
 			  end;
+
 			  stored_workspace
 			      .
 			      ans_phase_reuse_alpha (stream_index,
@@ -8816,6 +8843,7 @@ phase_group_eval:
         do symbol = 1 to alphabet;
 	      frequency = stored_workspace.ans_phase_group_hist (symbol);
 	      stored_workspace.ans_counts (symbol) = frequency;
+
 	      if frequency > 0 then
 		    do;
 		    used_count = used_count + 1;
@@ -8871,6 +8899,7 @@ phase_group_eval:
 
         do symbol = 1 to alphabet;
 	      frequency = stored_workspace.ans_phase_group_hist (symbol);
+
 	      if frequency > 0 then
 		    do;
 		    model_frequency = stored_workspace.ans_freq (symbol);
@@ -9796,6 +9825,7 @@ encode_entropy_stream:
 
         if tans_ok then
 	      do;
+
 	      if phase_choice then
 		    do;
 
@@ -9854,6 +9884,7 @@ encode_entropy_stream:
 		    return ("1"b);
 
 		    end;
+
 	      end;
 
 /* Restore this stream's descriptor and payload cursors before RAW fallback. */
