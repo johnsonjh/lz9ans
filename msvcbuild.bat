@@ -17,3 +17,5 @@ cl /Ob3 /GL /GS- /Gw /Oi /O2 /W4 /wd4996 /DLZ9ANS_WINTHREAD ^
 :: eval: (display-fill-column-indicator-mode 1)
 :: End:
 :: ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
+:: vim: set ft=dosbatch ai expandtab cc=80 :
+:: ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::

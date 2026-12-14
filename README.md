@@ -247,13 +247,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>PL/1</th>
                 <th>1</th>
-                <th>3545</th>
-                <th>874</th>
-                <th>274</th>
-                <th>2397</th>
-                <th>393</th>
-                <th>95933</th>
-                <th>1818</th>
+                <th>10349</th>
+                <th>2246</th>
+                <th>415</th>
+                <th>7688</th>
+                <th>1000</th>
+                <th>292037</th>
+                <th>5332</th>
         </tr><tr>
                 <th>Markdown</th>
                 <th>2</th>
@@ -267,13 +267,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>Makefile</th>
                 <th>3</th>
-                <th>454</th>
-                <th>85</th>
-                <th>115</th>
-                <th>254</th>
+                <th>481</th>
+                <th>90</th>
+                <th>119</th>
+                <th>272</th>
                 <th>30</th>
-                <th>16398</th>
-                <th>242</th>
+                <th>17275</th>
+                <th>255</th>
         </tr><tr>
                 <th>C Header</th>
                 <th>1</th>
@@ -297,34 +297,34 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>Bindfile</th>
                 <th>1</th>
+                <th>39</th>
+                <th>10</th>
                 <th>23</th>
                 <th>6</th>
-                <th>11</th>
-                <th>6</th>
                 <th>0</th>
-                <th>677</th>
-                <th>15</th>
+                <th>1097</th>
+                <th>23</th>
         </tr><tr>
                 <th>Batch</th>
                 <th>1</th>
-                <th>19</th>
+                <th>21</th>
                 <th>2</th>
-                <th>15</th>
+                <th>17</th>
                 <th>2</th>
                 <th>0</th>
-                <th>830</th>
-                <th>15</th>
+                <th>955</th>
+                <th>16</th>
         </tr></tbody>
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>21097</th>
-                <th>4000</th>
-                <th>859</th>
-                <th>16238</th>
-                <th>2739</th>
-                <th>644398</th>
-                <th>10773</th>
+                <th>27946</th>
+                <th>5381</th>
+                <th>1018</th>
+                <th>21547</th>
+                <th>3346</th>
+                <th>841924</th>
+                <th>14303</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 
