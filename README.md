@@ -184,20 +184,19 @@ any C89‑conforming compiler should&nbsp;suffice.
 
 ### Multics PL/1
 
-An *experimental* [work‑in‑progress decoder](multics/) is available for
+An *experimental* [work‑in‑progress implementation](multics/) is available for
 **Multics**, written in Multics&nbsp;PL/1.  It is being developed on
 Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1&nbsp;compiler.
 
-* To build the experimental Multics&nbsp;PL/1&nbsp;decoder,&nbsp;run:
+* To build the experimental Multics&nbsp;PL/1&nbsp;implementation,&nbsp;run:
 
   ```
   >sl3p>cc>e>make
   ```
 
-  * Use `>sl3p>cc>e>make profile` to build a `profile`‑enabled&nbsp;build.
-  * The normal build enables optimization (`‑ot`), but with the symbol table
-    (`‑tb`) and debug data (`‑db`) options enabled; it is recommended that
-    release builds disable these&nbsp;options.
+  * The normal build enables full optimization (`‑ot`), but with the symbol
+    table (`‑tb`) and debug data (`‑db`) options enabled; it is recommended
+    that release builds disable these&nbsp;options.
   * See the [`multics/Makefile`](multics/Makefile) for more&nbsp;information.
 
 ## Contributing
