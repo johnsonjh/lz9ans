@@ -137,18 +137,15 @@ lz9ans:
 
         if argl = 1 then
 	      do;
-
 	      if substr (argp -> arg_text, 1, 1) = "d" then
 		    operation_mode = -1;
 	      else if substr (argp -> arg_text, 1, 1) = "c" then
 		    operation_mode = 0;
 	      else
 		    operation_mode = -2;
-
 	      end;
         else if argl = 2 then
 	      do;
-
 	      if substr (argp -> arg_text, 1, 1) ^= "c" then
 		    operation_mode = -2;
 	      else if substr (argp -> arg_text, 2, 1) = "8" then
@@ -157,7 +154,6 @@ lz9ans:
 		    operation_mode = 9;
 	      else
 		    operation_mode = -2;
-
 	      end;
         else
 	      operation_mode = -2;
@@ -382,7 +378,6 @@ lz9ans:
 
         if ^okay then
 	      do;
-
 	      if operation_mode = -1 then
 		    call com_err_ (0, "lz9ans",
 		        "Invalid, truncated, or unsupported LZ9ANS V9 frame."
@@ -394,7 +389,6 @@ lz9ans:
 		    call com_err_ (0, "lz9ans",
 		        "Compression failed; incomplete output will be removed."
 		        );
-
 	      end;
 
 command_cleanup:
@@ -3027,7 +3021,6 @@ decode_block:
         do match_no = 1 to q_count;
 	      fail_sequence = match_no;
 	      fail_stream = 2;
-
 	      if stream_mode (2) = MODE_RAW then
 		    code_value =
 		        get_bits (addr (payload), stream_offset (2),
@@ -3088,7 +3081,6 @@ decode_block:
 	      literals = literals + literal_run;
 
 	      fail_stream = 3;
-
 	      if stream_mode (3) = MODE_RAW then
 		    code_value =
 		        get_bits (addr (payload), stream_offset (3),
@@ -4595,10 +4587,8 @@ encode_frame:
         window_n = window_size;
         frame_phase = 0;
         min_match = 3;
-
         if compression_level >= 6 then
 	      min_match = 2;
-
         search_depth = search_depths (compression_level);
         cost_parser = "0"b;
         lazy_parser = "0"b;
@@ -4721,7 +4711,6 @@ encode_blocks:
 			  input_done = "1"b;
 		    else
 			  do;
-
 			  if representation = 8 & symbol_value > 255 then
 				do;
 
@@ -4752,7 +4741,6 @@ encode_blocks:
 			  stored_workspace
 			      .match_symbols (window_n + block_count) =
 			      bit (fixed (symbol_value, 9), 9);
-
 			  end;
 	      end;
 
@@ -4789,6 +4777,7 @@ encode_blocks:
 				do i = 1 to 3;
 				        repeat_distance (i) =
 					  block_start_reps (i);
+
 				end;
 
 				if ^write_stored_block () then
@@ -4834,7 +4823,6 @@ encode_blocks:
 
 				if compression_level = 9 then
 				        do;
-
 				        if ^estimate_costs () then
 					      do;
 
@@ -4932,7 +4920,6 @@ encode_blocks:
 			  end;
 
 		    frame_phase = mod (frame_phase + block_count, 4);
-
 		    call update_match_history ();
 
 		    end;
@@ -5117,6 +5104,7 @@ read_symbol:
 
         if input_pos > input_avail then
 	      do;
+
 	      if input_eof then
 		    do;
 
@@ -5152,6 +5140,7 @@ read_symbol:
 
 	      input_pos = 1;
 	      input_avail = input_got;
+
 	      end;
 
         if input_pos > input_avail then
@@ -5264,7 +5253,6 @@ write_frame_header:
 
         if window_n = 65536 then
 	      i = i + 1;
-
         frame_header (13) = bit (fixed (i, 9), 9);
 
         if unknown_output then
@@ -5768,7 +5756,6 @@ parse_block:
         declare lazy_max_length	fixed bin (35);
 
         lazy_max_length = 64;
-
         if compression_level = 8 then
 	      lazy_max_length = 32;
 
@@ -5856,7 +5843,6 @@ parse_block:
 		then
 		    do;
 		    next_hash = hash3 (position + 1);
-
 		    call find_cost_match (position + 1, block_end,
 		        position + 1 - literal_start, next_hash,
 		        next_length, next_distance, next_gain);
@@ -5886,6 +5872,7 @@ parse_block:
 
 	      if ^lazy_skip then
 		    do;
+
 		    if match_length >= min_match then
 			  do;
 			  literal_length = position - literal_start;
@@ -5897,7 +5884,6 @@ parse_block:
 			  else
 				do;
 				tag = 0;
-
 				if match_distance ^= 1 then
 				        do repeat_index = 1 to 3;
 					      if repeat_distance (
@@ -5949,9 +5935,7 @@ parse_block:
 			  do while (insert_position
 			      < position + match_length
 			      & insert_position + 2 < block_end);
-
 				call chain_insert (insert_position);
-
 				insert_position = insert_position + 1;
 			  end;
 
@@ -6151,24 +6135,21 @@ estimate_stream_cost:
 
         do symbol = 1 to 512;
 	      symbol_cost = (width + 2) * COST_SCALE;
+
 	      if symbol <= alphabet then
 		    if used_count = 1 then
 			  do;
-
 			  if symbol = single_symbol + 1 then
 				symbol_cost = invariant_cost;
-
 			  end;
 		    else if use_tans then
 			  do;
-
 			  frequency = stored_workspace.ans_freq (symbol);
 
 			  if frequency > 0 then
 				symbol_cost =
 				    estimate_entropy_cost (frequency)
 				    + invariant_cost;
-
 			  end;
 		    else
 			  symbol_cost = width * COST_SCALE;
@@ -6241,7 +6222,6 @@ early_stored_block:
 	      return ("0"b);
 
         literal_count = 0;
-
         do index = 1 to 512;
 	      literal_count =
 		literal_count + stored_workspace.ans_counts (index);
@@ -6461,11 +6441,11 @@ consider_cost_match:
 
         if compression_level >= 8 then
 	      trial_count = 3;
-
         previous_length = 0;
 
         do trial_index = 1 to trial_count;
 	      trial_length = match_length;
+
 	      if trial_index = 2 then
 		    do;
 
@@ -6483,7 +6463,6 @@ consider_cost_match:
 
 	      if trial_length ^= previous_length then
 		    do;
-
 		    saving =
 		        literal_price (position_relative,
 		        position_relative + trial_length)
@@ -6498,8 +6477,8 @@ consider_cost_match:
 			  best_length = trial_length;
 			  best_distance = distance;
 			  end;
-
 		    end;
+
 	      previous_length = trial_length;
         end;
 
@@ -6606,6 +6585,7 @@ find_cost_match:
 			  call consider_short_cost_match (position,
 			      pending, 1, best_length, best_distance,
 			      best_gain);
+
 		    end;
 
 	      match_length = best_length;
@@ -6623,13 +6603,10 @@ find_cost_match:
 		& repeat_distance (repeat_index) <= position - history_start
 		then
 		    do;
-
 		    candidate = position - repeat_distance (repeat_index);
-
 		    call consider_cost_match (position, max_length,
 		        base_ll_cost, candidate, best_length, best_distance,
 		        best_gain);
-
 		    end;
         end;
 
@@ -6652,14 +6629,11 @@ find_cost_match:
 		    end;
 	      else
 		    do;
-
 		    call consider_cost_match (position, max_length,
 		        base_ll_cost, candidate, best_length, best_distance,
 		        best_gain);
-
 		    candidate = next_candidate;
 		    candidate_count = candidate_count + 1;
-
 		    end;
         end;
 
@@ -6734,8 +6708,10 @@ validate_sequence_records:
 
 	      expected_tag = 0;
 
-/* RUN (distance 1, tag zero) is valid regardless of repeat-slot
-   contents. A nonzero tag must still name the matching initialized slot. */
+/*
+   RUN (distance 1, tag zero) is valid regardless of repeat-slot
+   contents. A nonzero tag must still name the matching initialized slot.
+*/
 
 	      if distance = 1 then
 		    do;
@@ -6749,6 +6725,7 @@ validate_sequence_records:
 		    do;
 
 		    do repeat_index = 1 to 3;
+
 			  if validation_repeat (repeat_index) = distance
 			      & distance > 0 then
 				expected_tag = repeat_index;
@@ -7418,10 +7395,8 @@ write_raw_lz_block:
 		        & ((local_code >= 6 & local_code <= 18)
 		        | (local_code = 20 & window_n = 65536)) then
 			  do;
-
 			  if mod (local_distance, 4) = 0 then
 				do;
-
 				if ^payload_put_bits (1, 1) then
 				        return (fallback_stored ());
 
@@ -7443,11 +7418,9 @@ write_raw_lz_block:
 				        local_extra_width =
 					  local_bucket - 2;
 				        end;
-
 				end;
 			  else if ^payload_put_bits (0, 1) then
 				return (fallback_stored ());
-
 			  end;
 
 		    if ^payload_put_bits (local_extra, local_extra_width)
@@ -8584,6 +8557,7 @@ tans_model_descriptor_bytes:
         if kind = 1 then
 	      do symbol = 1 to alphabet;
 		    frequency = stored_workspace.ans_freq (symbol);
+
 		    if frequency > 0 then
 			  do;
 			  log_value = encode_floor_log2 (frequency);
@@ -8598,6 +8572,7 @@ tans_model_descriptor_bytes:
 
 	      do symbol = 1 to alphabet;
 		    frequency = stored_workspace.ans_freq (symbol);
+
 		    if frequency > 0 then
 			  do;
 			  remaining = remaining - 1;
@@ -8607,8 +8582,10 @@ tans_model_descriptor_bytes:
 			      encode_power2 (log_value + 1) - range_value;
 			  encoded_value = frequency - 1;
 			  frequency_bits = frequency_bits + log_value;
+
 			  if encoded_value >= cutoff then
 				frequency_bits = frequency_bits + 1;
+
 			  assigned = assigned + frequency;
 			  end;
 	      end;
@@ -8635,8 +8612,10 @@ encode_ans_values:
 
         do while (value_index > 0);
 	      symbol = fixed (stored_workspace.ans_values (value_index), 17);
+
 	      if ^encode_ans_symbol (symbol, state) then
 		    return ("0"b);
+
 	      value_index = value_index - 1;
         end;
 
@@ -8662,15 +8641,15 @@ table_cache_covers:
 	      return ("0"b);
 
         frequency_sum = 0;
-
         do symbol = 1 to alphabet;
 	      frequency_sum =
 		frequency_sum
 		+ stored_workspace.ans_reuse_freq (kind, symbol);
-
 	      if stored_workspace.ans_counts (symbol) > 0
+
 		& stored_workspace.ans_reuse_freq (kind, symbol) = 0 then
 		    return ("0"b);
+
         end;
 
         return (frequency_sum = 1024);
@@ -8767,26 +8746,20 @@ count_phased_stream:
 
 		    if kind = 2 then
 			  do;
-
 			  call encode_length_value (local_ll, 0,
 			      local_code, local_extra, local_extra_width);
-
 			  phase_value =
 			      mod (frame_phase + block_position, 4) + 1;
 			  symbol = local_code;
-
 			  end;
 		    else
 			  do;
-
 			  call encode_length_value (local_ml, min_match,
 			      local_code, local_extra, local_extra_width);
-
 			  phase_value =
 			      mod (frame_phase + block_position
 			      + local_ll, 4) + 1;
 			  symbol = local_code;
-
 			  end;
 
 		    stored_workspace
@@ -8843,7 +8816,6 @@ phase_group_eval:
         do symbol = 1 to alphabet;
 	      frequency = stored_workspace.ans_phase_group_hist (symbol);
 	      stored_workspace.ans_counts (symbol) = frequency;
-
 	      if frequency > 0 then
 		    do;
 		    used_count = used_count + 1;
@@ -8899,7 +8871,6 @@ phase_group_eval:
 
         do symbol = 1 to alphabet;
 	      frequency = stored_workspace.ans_phase_group_hist (symbol);
-
 	      if frequency > 0 then
 		    do;
 		    model_frequency = stored_workspace.ans_freq (symbol);
@@ -8961,12 +8932,15 @@ phase_group_eval:
 
 		    if reuse_bits < fresh_bits then
 			  do;
+
 			  is_reuse = "1"b;
 			  descriptor_bytes = 1;
 
 			  return (reuse_bits);
+
 			  end;
 		    end;
+
 	      end;
 
         return (fresh_bits);
@@ -9169,6 +9143,7 @@ encode_phase_ans_symbol:
 
 	      if bit_count < 1 then
 		    return ("0"b);
+
 	      bit_count = bit_count - 1;
 
 	      end;
@@ -9252,6 +9227,7 @@ encode_phased_values:
 
 	      if pid ^= 0 then
 		    return ("0"b);
+
 	      group_map (1) = 1;
 	      group_map (2) = 2;
 	      group_map (3) = 1;
@@ -9263,6 +9239,7 @@ encode_phased_values:
 
 	      if pid ^= 0 then
 		    return ("0"b);
+
 	      group_map (1) = 1;
 	      group_map (2) = 1;
 	      group_map (3) = 2;
@@ -9273,9 +9250,7 @@ encode_phased_values:
         do group_no = 1 to 2;
 	      if ^empty_in (group_no) then
 		    do;
-
 		    do index = 1 to alphabet;
-
 			  if reuse_in (group_no) then
 				stored_workspace.ans_freq (index) =
 				    stored_workspace
@@ -9288,7 +9263,6 @@ encode_phased_values:
 				    .
 				    ans_phase_pending_freq (kind,
 				    group_no, index);
-
 		    end;
 
 		    do index = alphabet + 1 to 512;
@@ -9309,13 +9283,11 @@ encode_phased_values:
 			      .ans_phase_threshold (group_no, index) =
 			      stored_workspace.ans_threshold (index);
 		    end;
-
 		    do index = 1 to 1024;
 			  stored_workspace
 			      .ans_phase_estate (group_no, index) =
 			      stored_workspace.ans_estate (index);
 		    end;
-
 		    end;
         end;
 
@@ -9323,7 +9295,6 @@ encode_phased_values:
 
         if kind = 1 then
 	      do;
-
 	      local_cursor = window_n + block_count + 1;
 
 	      do item_index = 1 to last_literal_count;
@@ -9347,6 +9318,7 @@ encode_phased_values:
 		    if ^sequence_load (index, local_ll, local_ml,
 		        local_distance, local_tag) then
 			  return ("0"b);
+
 		    local_cursor = local_cursor - local_ml;
 
 		    do item_index = 1 to local_ll;
@@ -9366,13 +9338,14 @@ encode_phased_values:
 			      symbol, state) then
 				return ("0"b);
 		    end;
+
 	      end;
 	      end;
         else
 	      do;
 	      local_position = block_count - last_literal_count;
-
 	      do index = sequence_count to 1 by -1;
+
 		    if ^sequence_load (index, local_ll, local_ml,
 		        local_distance, local_tag) then
 			  return ("0"b);
@@ -9398,6 +9371,7 @@ encode_phased_values:
 			  return ("0"b);
 
 		    local_position = local_position - local_ll;
+
 	      end;
 	      end;
 
@@ -9448,16 +9422,16 @@ append_phased_descriptor:
 			      .
 			      ans_phase_pending_freq (kind, group_no,
 			      symbol);
+
 		    end;
 
 		    if ^put_tans_descriptor (kind, alphabet) then
 			  return ("0"b);
-
 		    end;
+
         end;
 
         do group_no = 1 to 2;
-
 	      if ^empty_in (group_no) & ^reuse_in (group_no) then
 		    do;
 		    stored_workspace
@@ -9466,7 +9440,6 @@ append_phased_descriptor:
 		    stored_workspace
 		        .ans_phase_pending_valid (kind, group_no) = "1"b;
 		    end;
-
         end;
 
         return ("1"b);
@@ -9592,7 +9565,6 @@ encode_entropy_stream:
 
 	      if ^append_descriptor_byte (0) then
 		    return ("0"b);
-
 	      lz_stream_bits (kind) = 0;
 	      lz_stream_bytes (kind) = 0;
 	      lz_stream_padding (kind) = 0;
@@ -9659,7 +9631,6 @@ encode_entropy_stream:
 
         if fresh_ok then
 	      do;
-
 	      payload_bit_position = old_payload_position;
 	      fresh_ok = encode_ans_values (value_count, state);
 
@@ -9698,6 +9669,7 @@ encode_entropy_stream:
 			  end;
 		    else if compression_level >= 6 then
 			  do;
+
 			  do model_symbol = 1 to alphabet;
 				stored_workspace
 				    .ans_freq (model_symbol) =
@@ -9705,10 +9677,12 @@ encode_entropy_stream:
 				    .
 				    ans_reuse_freq (kind, model_symbol);
 			  end;
+
 			  do model_symbol = alphabet + 1 to 512;
 				stored_workspace
 				    .ans_freq (model_symbol) = 0;
 			  end;
+
 			  payload_bit_position = old_payload_position;
 
 			  if build_encode_table (alphabet) then
@@ -9740,6 +9714,7 @@ encode_entropy_stream:
 
 			  if ^reuse_model then
 				do;
+
 				do model_symbol = 1 to alphabet;
 				        stored_workspace
 					  .ans_freq (model_symbol) =
@@ -9748,11 +9723,13 @@ encode_entropy_stream:
 					  ans_pending_freq (kind,
 					  model_symbol);
 				end;
+
 				do model_symbol = alphabet + 1 to 512;
 				        stored_workspace
 					  .ans_freq (model_symbol) =
 					  0;
 				end;
+
 				payload_bit_position =
 				    old_payload_position;
 
@@ -9786,6 +9763,7 @@ encode_entropy_stream:
         if fresh_ok & compression_level >= 6 & kind <= 3
 	  & value_count >= PHASE_MIN_SYMBOLS then
 	      do;
+
 	      if choose_phased (kind, alphabet, best_bits, phase_pid,
 		phase_descriptor_bytes, phase_empty, phase_reuse) then
 		    do;
@@ -9801,15 +9779,19 @@ encode_entropy_stream:
 			  end;
 		    else
 			  fresh_ok = "0"b;
+
 		    end;
+
 	      end;
 
         if fresh_ok then
 	      do;
+
 	      tans_bytes = divide (tans_bits + 7, 8, 35, 0);
 
 	      if tans_descriptor_bytes + tans_bytes < raw_bytes + 2 then
 		    tans_ok = "1"b;
+
 	      end;
 
         if tans_ok then
@@ -9844,24 +9826,22 @@ encode_entropy_stream:
 
 		    if ^put_tans_descriptor (kind, alphabet) then
 			  tans_ok = "0"b;
+
 		    end;
 
 	      if tans_ok then
 		    do;
-
 		    pad = mod (8 - mod (tans_bits, 8), 8);
 
 		    do index = 1 to pad;
 			  if ^payload_put_bits (0, 1) then
 				tans_ok = "0"b;
-
 		    end;
 
 		    end;
 
 	      if tans_ok then
 		    do;
-
 		    lz_stream_bits (kind) = tans_bits;
 		    lz_stream_padding (kind) = pad;
 		    lz_stream_bytes (kind) =
