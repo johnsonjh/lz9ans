@@ -8645,8 +8645,8 @@ table_cache_covers:
 	      frequency_sum =
 		frequency_sum
 		+ stored_workspace.ans_reuse_freq (kind, symbol);
-	      if stored_workspace.ans_counts (symbol) > 0
 
+	      if stored_workspace.ans_counts (symbol) > 0
 		& stored_workspace.ans_reuse_freq (kind, symbol) = 0 then
 		    return ("0"b);
 
