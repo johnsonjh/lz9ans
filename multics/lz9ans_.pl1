@@ -5321,49 +5321,46 @@ write_frame_header:
 hash3:
         procedure (position) returns (fixed bin (35));
 
-        declare position                fixed bin (35);
-        declare symbol_0                fixed bin (35);
-        declare symbol_1                fixed bin (35);
-        declare symbol_2                fixed bin (35);
-        declare product_0               bit (32) aligned;
-        declare product_1               bit (32) aligned;
-        declare product_2               bit (32) aligned;
-        declare product_part            bit (17) aligned;
-        declare hash_bits               bit (32) aligned;
-        declare shifted_bits            bit (32) aligned;
+        declare position		fixed bin (35);
+        declare symbol_0		fixed bin (35);
+        declare symbol_1		fixed bin (35);
+        declare symbol_2		fixed bin (35);
+        declare product_0		bit (32) aligned;
+        declare product_1		bit (32) aligned;
+        declare product_2		bit (32) aligned;
+        declare product_part		bit (17) aligned;
+        declare hash_bits		bit (32) aligned;
+        declare shifted_bits		bit (32) aligned;
         declare (bit, bool, divide, fixed, mod, substr)
-                                        builtin;
+				builtin;
 
-        symbol_0 =
-          fixed (stored_workspace.match_symbols (position), 17);
-        symbol_1 =
-          fixed (stored_workspace.match_symbols (position + 1), 17);
-        symbol_2 =
-          fixed (stored_workspace.match_symbols (position + 2), 17);
+        symbol_0 = fixed (stored_workspace.match_symbols (position), 17);
+        symbol_1 = fixed (stored_workspace.match_symbols (position + 1), 17);
+        symbol_2 = fixed (stored_workspace.match_symbols (position + 2), 17);
 
         product_part =
-          bit (
-          fixed (
-          mod (symbol_0 * 40503 + divide (symbol_0 * 31153, 65536, 35, 0),
-          65536), 17), 17);
+	  bit (
+	  fixed (
+	  mod (symbol_0 * 40503 + divide (symbol_0 * 31153, 65536, 35, 0),
+	  65536), 17), 17);
         product_0 = substr (product_part, 2, 16);
         product_part = bit (fixed (mod (symbol_0 * 31153, 65536), 17), 17);
         product_0 = product_0 || substr (product_part, 2, 16);
 
         product_part =
-          bit (
-          fixed (
-          mod (symbol_1 * 34283 + divide (symbol_1 * 51831, 65536, 35, 0),
-          65536), 17), 17);
+	  bit (
+	  fixed (
+	  mod (symbol_1 * 34283 + divide (symbol_1 * 51831, 65536, 35, 0),
+	  65536), 17), 17);
         product_1 = substr (product_part, 2, 16);
         product_part = bit (fixed (mod (symbol_1 * 51831, 65536), 17), 17);
         product_1 = product_1 || substr (product_part, 2, 16);
 
         product_part =
-          bit (
-          fixed (
-          mod (symbol_2 * 49842 + divide (symbol_2 * 44605, 65536, 35, 0),
-          65536), 17), 17);
+	  bit (
+	  fixed (
+	  mod (symbol_2 * 49842 + divide (symbol_2 * 44605, 65536, 35, 0),
+	  65536), 17), 17);
         product_2 = substr (product_part, 2, 16);
         product_part = bit (fixed (mod (symbol_2 * 44605, 65536), 17), 17);
         product_2 = product_2 || substr (product_part, 2, 16);
@@ -5510,8 +5507,7 @@ find_match:
 	      candidate_slot = position_link_slot - (position - candidate);
 	      if candidate_slot < 1 then
 		    candidate_slot = candidate_slot + window_n;
-	      next_candidate =
-		stored_workspace.hash_links (candidate_slot);
+	      next_candidate = stored_workspace.hash_links (candidate_slot);
 
 /*
    Once the candidate differs at the current best length it cannot improve
@@ -5888,7 +5884,8 @@ parse_block:
 			  next_link_slot = 1;
 		    call find_cost_match (position + 1, block_end,
 		        position + 1 - literal_start, next_hash,
-		        next_link_slot, next_length, next_distance, next_gain);
+		        next_link_slot, next_length, next_distance,
+		        next_gain);
 
 		    if next_gain > match_gain then
 			  do;
@@ -5983,21 +5980,25 @@ parse_block:
 			  do while (insert_position
 			      < position + match_length
 			      & insert_position + 2 < block_end);
-				call chain_insert (insert_position, insert_hash,
-				    insert_link_slot);
+				call chain_insert (insert_position,
+				    insert_hash, insert_link_slot);
 				insert_position = insert_position + 1;
 				insert_link_slot = insert_link_slot + 1;
 				if insert_link_slot > window_n then
-				      insert_link_slot = 1;
-				if insert_position < position + match_length
-				  & insert_position + 2 < block_end then
-				    do;
-				    if have_next_hash then
-					  insert_hash = next_hash;
-				    else
-					  insert_hash = hash3 (insert_position);
-				    have_next_hash = "0"b;
-				    end;
+				        insert_link_slot = 1;
+				if insert_position
+				    < position + match_length
+				    & insert_position + 2 < block_end
+				    then
+				        do;
+				        if have_next_hash then
+					      insert_hash = next_hash;
+				        else
+					      insert_hash =
+						hash3 (
+						insert_position);
+				        have_next_hash = "0"b;
+				        end;
 			  end;
 
 			  position = position + match_length;
@@ -6594,15 +6595,15 @@ consider_short_cost_match:
 /* ------------------------------------------------------------------------- */
 
 find_cost_match:
-        procedure (position, block_end, pending, hash_value,
-	  position_link_slot, match_length, match_distance, match_gain);
+        procedure (position, block_end, pending, hash_value, position_link_slot,
+	  match_length, match_distance, match_gain);
 
         declare position		fixed bin (35);
         declare block_end		fixed bin (35);
         declare pending		fixed bin (35);
         declare hash_value		fixed bin (35);
         declare position_link_slot	fixed bin (35);
-        declare match_length	fixed bin (35);
+        declare match_length		fixed bin (35);
         declare match_distance	fixed bin (35);
         declare match_gain		fixed bin (35);
         declare history_start		fixed bin (35);
@@ -6691,8 +6692,7 @@ find_cost_match:
 	      candidate_slot = position_link_slot - (position - candidate);
 	      if candidate_slot < 1 then
 		    candidate_slot = candidate_slot + window_n;
-	      next_candidate =
-		stored_workspace.hash_links (candidate_slot);
+	      next_candidate = stored_workspace.hash_links (candidate_slot);
 
 	      if best_length >= 3 & best_length < max_length
 		& stored_workspace.match_symbols (candidate + best_length)
@@ -7076,7 +7076,7 @@ payload_put_bits:
         declare byte_index		fixed bin (35);
         declare bit_offset		fixed bin (35);
         declare remaining_count	fixed bin (35);
-        declare chunk_count	fixed bin (35);
+        declare chunk_count		fixed bin (35);
         declare value_bits		bit (35) aligned;
         declare (bit, fixed, mod, divide, substr)
 				builtin;
@@ -7111,7 +7111,7 @@ payload_put_bits:
 
 	      substr (stored_workspace.payload_octets (byte_index),
 		bit_offset + 2, chunk_count) =
-		    substr (value_bits, source_bit, chunk_count);
+		substr (value_bits, source_bit, chunk_count);
 
 	      payload_bit_position = payload_bit_position + chunk_count;
 	      source_bit = source_bit + chunk_count;
@@ -7817,14 +7817,11 @@ encode_power2:
         procedure (exponent) returns (fixed bin (35));
 
         declare exponent		fixed bin (35);
-        declare power_values	(0:30) fixed bin (35) int static
+        declare power_values		(0:30) fixed bin (35) int static
 				options (constant)
-				init (
-				1, 2, 4, 8,
-				16, 32, 64, 128,
-				256, 512, 1024, 2048,
-				4096, 8192, 16384, 32768,
-				65536, 131072, 262144, 524288,
+				init (1, 2, 4, 8, 16, 32, 64, 128, 256,
+				512, 1024, 2048, 4096, 8192, 16384,
+				32768, 65536, 131072, 262144, 524288,
 				1048576, 2097152, 4194304, 8388608,
 				16777216, 33554432, 67108864, 134217728,
 				268435456, 536870912, 1073741824);
@@ -8056,44 +8053,42 @@ initialize_hash3_tables:
         declare low_bits		bit (13) aligned;
         declare high_bits		bit (13) aligned;
         declare fold_bits		bit (13) aligned;
-        declare (bit, bool, divide, fixed, mod) builtin;
+        declare (bit, bool, divide, fixed, mod)
+				builtin;
 
         do symbol = 0 to 511;
 	      if ^norm_mul32 (symbol, 2654435761, product_hi, product_lo) then
 		    return ("0"b);
 
 	      low_fold = mod (product_lo, 8192);
-	      high_fold =
-		  mod (divide (product_lo, 65536, 35, 0), 8192);
+	      high_fold = mod (divide (product_lo, 65536, 35, 0), 8192);
 	      low_bits = bit (fixed (low_fold, 17), 13);
 	      high_bits = bit (fixed (high_fold, 17), 13);
 	      fold_bits = bool (low_bits, high_bits, "0110"b);
 	      stored_workspace.hash_fold_0 (symbol + 1) =
-		  fixed (fold_bits, 17);
+		fixed (fold_bits, 17);
 
 	      if ^norm_mul32 (symbol, 2246822519, product_hi, product_lo) then
 		    return ("0"b);
 
 	      low_fold = mod (product_lo, 8192);
-	      high_fold =
-		  mod (divide (product_lo, 65536, 35, 0), 8192);
+	      high_fold = mod (divide (product_lo, 65536, 35, 0), 8192);
 	      low_bits = bit (fixed (low_fold, 17), 13);
 	      high_bits = bit (fixed (high_fold, 17), 13);
 	      fold_bits = bool (low_bits, high_bits, "0110"b);
 	      stored_workspace.hash_fold_1 (symbol + 1) =
-		  fixed (fold_bits, 17);
+		fixed (fold_bits, 17);
 
 	      if ^norm_mul32 (symbol, 3266489917, product_hi, product_lo) then
 		    return ("0"b);
 
 	      low_fold = mod (product_lo, 8192);
-	      high_fold =
-		  mod (divide (product_lo, 65536, 35, 0), 8192);
+	      high_fold = mod (divide (product_lo, 65536, 35, 0), 8192);
 	      low_bits = bit (fixed (low_fold, 17), 13);
 	      high_bits = bit (fixed (high_fold, 17), 13);
 	      fold_bits = bool (low_bits, high_bits, "0110"b);
 	      stored_workspace.hash_fold_2 (symbol + 1) =
-		  fixed (fold_bits, 17);
+		fixed (fold_bits, 17);
         end;
 
         return ("1"b);
