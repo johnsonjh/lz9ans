@@ -8550,6 +8550,7 @@ encode_ans_symbol:
         declare count_value		fixed bin (35);
         declare table_index		fixed bin (35);
         declare remainder_value	fixed bin (35);
+        declare power_value		fixed bin (35);
         declare (divide, mod)		builtin;
 
         if symbol < 0 | symbol > 511 | state < 0 | state > 1023 then
@@ -8574,8 +8575,9 @@ encode_ans_symbol:
 
 	      end;
 
-        count_value = divide (y_value, encode_power2 (bit_count), 35, 0);
-        remainder_value = mod (y_value, encode_power2 (bit_count));
+        power_value = encode_power2 (bit_count);
+        count_value = divide (y_value, power_value, 35, 0);
+        remainder_value = mod (y_value, power_value);
 
         if count_value < frequency | count_value >= 2 * frequency then
 	      return ("0"b);
@@ -9247,6 +9249,7 @@ encode_phase_ans_symbol:
         declare count_value		fixed bin (35);
         declare table_index		fixed bin (35);
         declare remainder_value	fixed bin (35);
+        declare power_value		fixed bin (35);
         declare symbol_index		fixed bin (35);
         declare (divide, mod)		builtin;
 
@@ -9284,8 +9287,9 @@ encode_phase_ans_symbol:
 
 	      end;
 
-        count_value = divide (y_value, encode_power2 (bit_count), 35, 0);
-        remainder_value = mod (y_value, encode_power2 (bit_count));
+        power_value = encode_power2 (bit_count);
+        count_value = divide (y_value, power_value, 35, 0);
+        remainder_value = mod (y_value, power_value);
 
         if count_value < frequency | count_value >= 2 * frequency then
 	      return ("0"b);
