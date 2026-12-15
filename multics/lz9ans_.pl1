@@ -5321,30 +5321,59 @@ write_frame_header:
 hash3:
         procedure (position) returns (fixed bin (35));
 
-        declare position		fixed bin (35);
-        declare symbol_0		fixed bin (35);
-        declare symbol_1		fixed bin (35);
-        declare symbol_2		fixed bin (35);
-        declare hash_bits		bit (13) aligned;
-        declare (bit, bool, fixed)	builtin;
+        declare position                fixed bin (35);
+        declare symbol_0                fixed bin (35);
+        declare symbol_1                fixed bin (35);
+        declare symbol_2                fixed bin (35);
+        declare product_0               bit (32) aligned;
+        declare product_1               bit (32) aligned;
+        declare product_2               bit (32) aligned;
+        declare product_part            bit (17) aligned;
+        declare hash_bits               bit (32) aligned;
+        declare shifted_bits            bit (32) aligned;
+        declare (bit, bool, divide, fixed, mod, substr)
+                                        builtin;
 
         symbol_0 =
-	  fixed (stored_workspace.match_symbols (position), 17) + 1;
+          fixed (stored_workspace.match_symbols (position), 17);
         symbol_1 =
-	  fixed (stored_workspace.match_symbols (position + 1), 17) + 1;
+          fixed (stored_workspace.match_symbols (position + 1), 17);
         symbol_2 =
-	  fixed (stored_workspace.match_symbols (position + 2), 17) + 1;
+          fixed (stored_workspace.match_symbols (position + 2), 17);
 
-        hash_bits =
-	  bit (fixed (stored_workspace.hash_fold_0 (symbol_0), 17), 13);
-        hash_bits = bool (hash_bits,
-	  bit (fixed (stored_workspace.hash_fold_1 (symbol_1), 17), 13),
-	  "0110"b);
-        hash_bits = bool (hash_bits,
-	  bit (fixed (stored_workspace.hash_fold_2 (symbol_2), 17), 13),
-	  "0110"b);
+        product_part =
+          bit (
+          fixed (
+          mod (symbol_0 * 40503 + divide (symbol_0 * 31153, 65536, 35, 0),
+          65536), 17), 17);
+        product_0 = substr (product_part, 2, 16);
+        product_part = bit (fixed (mod (symbol_0 * 31153, 65536), 17), 17);
+        product_0 = product_0 || substr (product_part, 2, 16);
 
-        return (fixed (hash_bits, 17));
+        product_part =
+          bit (
+          fixed (
+          mod (symbol_1 * 34283 + divide (symbol_1 * 51831, 65536, 35, 0),
+          65536), 17), 17);
+        product_1 = substr (product_part, 2, 16);
+        product_part = bit (fixed (mod (symbol_1 * 51831, 65536), 17), 17);
+        product_1 = product_1 || substr (product_part, 2, 16);
+
+        product_part =
+          bit (
+          fixed (
+          mod (symbol_2 * 49842 + divide (symbol_2 * 44605, 65536, 35, 0),
+          65536), 17), 17);
+        product_2 = substr (product_part, 2, 16);
+        product_part = bit (fixed (mod (symbol_2 * 44605, 65536), 17), 17);
+        product_2 = product_2 || substr (product_part, 2, 16);
+
+        hash_bits = bool (product_0, product_1, "0110"b);
+        hash_bits = bool (hash_bits, product_2, "0110"b);
+        shifted_bits = (16)"0"b || substr (hash_bits, 1, 16);
+        hash_bits = bool (hash_bits, shifted_bits, "0110"b);
+
+        return (fixed (substr (hash_bits, 20, 13), 17));
 
         end hash3;
 
