@@ -5351,14 +5351,13 @@ hash3:
 /* ------------------------------------------------------------------------- */
 
 chain_insert:
-        procedure (position, hash_value);
+        procedure (position, hash_value, link_slot);
+
+/* LINK_SLOT is maintained by PARSE_BLOCK; no modulo is needed here. */
 
         declare position		fixed bin (35);
         declare hash_value		fixed bin (35);
         declare link_slot		fixed bin (35);
-        declare mod			builtin;
-
-        link_slot = mod (position - 1, window_n) + 1;
         stored_workspace.hash_links (link_slot) =
 	  stored_workspace.hash_heads (hash_value + 1);
         stored_workspace.hash_heads (hash_value + 1) = position;
@@ -5419,12 +5418,13 @@ consider_match:
 /* ------------------------------------------------------------------------- */
 
 find_match:
-        procedure (position, block_end, hash_value, match_length,
-	  match_distance);
+        procedure (position, block_end, hash_value, position_link_slot,
+	  match_length, match_distance);
 
         declare position		fixed bin (35);
         declare block_end		fixed bin (35);
         declare hash_value		fixed bin (35);
+        declare position_link_slot	fixed bin (35);
         declare match_length		fixed bin (35);
         declare match_distance	fixed bin (35);
         declare history_start		fixed bin (35);
@@ -5433,9 +5433,9 @@ find_match:
         declare best_distance		fixed bin (35);
         declare candidate		fixed bin (35);
         declare next_candidate	fixed bin (35);
+        declare candidate_slot	fixed bin (35);
         declare candidate_count	fixed bin (35);
         declare repeat_index		fixed bin (35);
-        declare mod			builtin;
 
         history_start = window_n - history_length + 1;
         match_length = 0;
@@ -5476,9 +5476,13 @@ find_match:
 	  & candidate < position & position - candidate <= window_n
 	  & best_length < max_length);
 
+/* Candidate distance is bounded by one window, so one slot wrap suffices. */
+
+	      candidate_slot = position_link_slot - (position - candidate);
+	      if candidate_slot < 1 then
+		    candidate_slot = candidate_slot + window_n;
 	      next_candidate =
-		stored_workspace
-		.hash_links (mod (candidate - 1, window_n) + 1);
+		stored_workspace.hash_links (candidate_slot);
 
 /*
    Once the candidate differs at the current best length it cannot improve
@@ -5741,6 +5745,9 @@ parse_block:
         declare repeat_index		fixed bin (35);
         declare insert_position	fixed bin (35);
         declare insert_hash		fixed bin (35);
+        declare position_link_slot	fixed bin (35);
+        declare next_link_slot	fixed bin (35);
+        declare insert_link_slot	fixed bin (35);
         declare sequence_ok		bit (1) aligned;
         declare have_cached_hash	bit (1) aligned;
         declare have_cached_match	bit (1) aligned;
@@ -5788,11 +5795,15 @@ parse_block:
 	      if insert_position + 2 < block_end then
 		    do;
 		    insert_hash = hash3 (insert_position);
-		    call chain_insert (insert_position, insert_hash);
+		    call chain_insert (insert_position, insert_hash,
+		        insert_position);
 		    end;
         end;
 
+/* POSITION_LINK_SLOT maps POSITION to its one-based hash-link ring slot. */
+
         position = window_n + 1;
+        position_link_slot = 1;
         literal_start = position;
 
         do while (position < block_end);
@@ -5820,11 +5831,12 @@ parse_block:
 		    end;
 	      else if cost_parser then
 		    call find_cost_match (position, block_end,
-		        position - literal_start, hash_value, match_length,
-		        match_distance, match_gain);
+		        position - literal_start, hash_value,
+		        position_link_slot, match_length, match_distance,
+		        match_gain);
 	      else if position + min_match - 1 < block_end then
 		    call find_match (position, block_end, hash_value,
-		        match_length, match_distance);
+		        position_link_slot, match_length, match_distance);
 
 	      lazy_skip = "0"b;
 
@@ -5842,17 +5854,21 @@ parse_block:
 		    do;
 		    next_hash = hash3 (position + 1);
 		    have_next_hash = "1"b;
+		    next_link_slot = position_link_slot + 1;
+		    if next_link_slot > window_n then
+			  next_link_slot = 1;
 		    call find_cost_match (position + 1, block_end,
 		        position + 1 - literal_start, next_hash,
-		        next_length, next_distance, next_gain);
+		        next_link_slot, next_length, next_distance, next_gain);
 
 		    if next_gain > match_gain then
 			  do;
 
 			  if position + 2 < block_end then
-				call chain_insert (position, hash_value);
-
+				call chain_insert (position, hash_value,
+				    position_link_slot);
 			  position = position + 1;
+			  position_link_slot = next_link_slot;
 			  cached_hash = next_hash;
 			  have_cached_hash = "1"b;
 
@@ -5933,12 +5949,17 @@ parse_block:
 
 			  insert_position = position;
 			  insert_hash = hash_value;
+			  insert_link_slot = position_link_slot;
 
 			  do while (insert_position
 			      < position + match_length
 			      & insert_position + 2 < block_end);
-				call chain_insert (insert_position, insert_hash);
+				call chain_insert (insert_position, insert_hash,
+				    insert_link_slot);
 				insert_position = insert_position + 1;
+				insert_link_slot = insert_link_slot + 1;
+				if insert_link_slot > window_n then
+				      insert_link_slot = 1;
 				if insert_position < position + match_length
 				  & insert_position + 2 < block_end then
 				    do;
@@ -5951,15 +5972,23 @@ parse_block:
 			  end;
 
 			  position = position + match_length;
+			  position_link_slot =
+			      position_link_slot + match_length;
+			  if position_link_slot > window_n then
+				position_link_slot =
+				    position_link_slot - window_n;
 			  literal_start = position;
 			  end;
 		    else
 			  do;
 
 			  if position + 2 < block_end then
-				call chain_insert (position, hash_value);
-
+				call chain_insert (position, hash_value,
+				    position_link_slot);
 			  position = position + 1;
+			  position_link_slot = position_link_slot + 1;
+			  if position_link_slot > window_n then
+				position_link_slot = 1;
 
 			  end;
 		    end;
@@ -6536,14 +6565,15 @@ consider_short_cost_match:
 /* ------------------------------------------------------------------------- */
 
 find_cost_match:
-        procedure (position, block_end, pending, hash_value, match_length,
-	  match_distance, match_gain);
+        procedure (position, block_end, pending, hash_value,
+	  position_link_slot, match_length, match_distance, match_gain);
 
         declare position		fixed bin (35);
         declare block_end		fixed bin (35);
         declare pending		fixed bin (35);
         declare hash_value		fixed bin (35);
-        declare match_length		fixed bin (35);
+        declare position_link_slot	fixed bin (35);
+        declare match_length	fixed bin (35);
         declare match_distance	fixed bin (35);
         declare match_gain		fixed bin (35);
         declare history_start		fixed bin (35);
@@ -6554,9 +6584,9 @@ find_cost_match:
         declare best_gain		fixed bin (35);
         declare candidate		fixed bin (35);
         declare next_candidate	fixed bin (35);
+        declare candidate_slot	fixed bin (35);
         declare candidate_count	fixed bin (35);
         declare repeat_index		fixed bin (35);
-        declare mod			builtin;
 
         history_start = window_n - history_length + 1;
         match_length = 0;
@@ -6626,9 +6656,14 @@ find_cost_match:
 
         do while (candidate_count < search_depth & candidate >= history_start
 	  & candidate < position & position - candidate <= window_n);
+
+/* Candidate distance is bounded by one window, so one slot wrap suffices. */
+
+	      candidate_slot = position_link_slot - (position - candidate);
+	      if candidate_slot < 1 then
+		    candidate_slot = candidate_slot + window_n;
 	      next_candidate =
-		stored_workspace
-		.hash_links (mod (candidate - 1, window_n) + 1);
+		stored_workspace.hash_links (candidate_slot);
 
 	      if best_length >= 3 & best_length < max_length
 		& stored_workspace.match_symbols (candidate + best_length)
