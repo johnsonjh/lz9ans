@@ -3478,6 +3478,9 @@ encode_frame:
 	        2 sequence_words	(32770) bit (36) aligned,
 	        2 hash_heads	(8192) fixed bin (35) aligned,
 	        2 hash_links	(65536) fixed bin (35) aligned,
+	        2 hash_fold_0	(512) fixed bin (35) aligned,
+	        2 hash_fold_1	(512) fixed bin (35) aligned,
+	        2 hash_fold_2	(512) fixed bin (35) aligned,
 	        2 match_symbols	(98304) bit (9) unaligned,
 	        2 packed_payload	bit (294912) unaligned,
 	        2 payload_octets	(81920) bit (9) unaligned,
@@ -4622,6 +4625,9 @@ encode_frame:
 
         allocate stored_workspace set (stored_workspace_ptr);
 
+        if ^initialize_hash3_tables () then
+	      go to encode_cleanup;
+
 /*
    Model caches are scoped to this frame; pending models are scoped to one LZ
    candidate and are committed only after that candidate is written.
@@ -5319,71 +5325,39 @@ hash3:
         declare symbol_0		fixed bin (35);
         declare symbol_1		fixed bin (35);
         declare symbol_2		fixed bin (35);
-        declare product_0		bit (32) aligned;
-        declare product_1		bit (32) aligned;
-        declare product_2		bit (32) aligned;
-        declare product_part		bit (17) aligned;
-        declare hash_bits		bit (32) aligned;
-        declare shifted_bits		bit (32) aligned;
-        declare (bit, bool, divide, fixed, mod, substr)
-				builtin;
+        declare hash_bits		bit (13) aligned;
+        declare (bit, bool, fixed)	builtin;
 
-        symbol_0 = fixed (stored_workspace.match_symbols (position), 17);
-        symbol_1 = fixed (stored_workspace.match_symbols (position + 1), 17);
-        symbol_2 = fixed (stored_workspace.match_symbols (position + 2), 17);
+        symbol_0 =
+	  fixed (stored_workspace.match_symbols (position), 17) + 1;
+        symbol_1 =
+	  fixed (stored_workspace.match_symbols (position + 1), 17) + 1;
+        symbol_2 =
+	  fixed (stored_workspace.match_symbols (position + 2), 17) + 1;
 
-/*
-   Each 32-bit multiplier is split into 16-bit halves. This computes the
-   product modulo 2**32 without requiring a 64-bit PL/I arithmetic type.
-*/
+        hash_bits =
+	  bit (fixed (stored_workspace.hash_fold_0 (symbol_0), 17), 13);
+        hash_bits = bool (hash_bits,
+	  bit (fixed (stored_workspace.hash_fold_1 (symbol_1), 17), 13),
+	  "0110"b);
+        hash_bits = bool (hash_bits,
+	  bit (fixed (stored_workspace.hash_fold_2 (symbol_2), 17), 13),
+	  "0110"b);
 
-        product_part =
-	  bit (
-	  fixed (
-	  mod (symbol_0 * 40503 + divide (symbol_0 * 31153, 65536, 35, 0),
-	  65536), 17), 17);
-        product_0 = substr (product_part, 2, 16);
-        product_part = bit (fixed (mod (symbol_0 * 31153, 65536), 17), 17);
-        product_0 = product_0 || substr (product_part, 2, 16);
-
-        product_part =
-	  bit (
-	  fixed (
-	  mod (symbol_1 * 34283 + divide (symbol_1 * 51831, 65536, 35, 0),
-	  65536), 17), 17);
-        product_1 = substr (product_part, 2, 16);
-        product_part = bit (fixed (mod (symbol_1 * 51831, 65536), 17), 17);
-        product_1 = product_1 || substr (product_part, 2, 16);
-
-        product_part =
-	  bit (
-	  fixed (
-	  mod (symbol_2 * 49842 + divide (symbol_2 * 44605, 65536, 35, 0),
-	  65536), 17), 17);
-        product_2 = substr (product_part, 2, 16);
-        product_part = bit (fixed (mod (symbol_2 * 44605, 65536), 17), 17);
-        product_2 = product_2 || substr (product_part, 2, 16);
-
-        hash_bits = bool (product_0, product_1, "0110"b);
-        hash_bits = bool (hash_bits, product_2, "0110"b);
-        shifted_bits = (16)"0"b || substr (hash_bits, 1, 16);
-        hash_bits = bool (hash_bits, shifted_bits, "0110"b);
-
-        return (fixed (substr (hash_bits, 20, 13), 17));
+        return (fixed (hash_bits, 17));
 
         end hash3;
 
 /* ------------------------------------------------------------------------- */
 
 chain_insert:
-        procedure (position);
+        procedure (position, hash_value);
 
         declare position		fixed bin (35);
         declare hash_value		fixed bin (35);
         declare link_slot		fixed bin (35);
         declare mod			builtin;
 
-        hash_value = hash3 (position);
         link_slot = mod (position - 1, window_n) + 1;
         stored_workspace.hash_links (link_slot) =
 	  stored_workspace.hash_heads (hash_value + 1);
@@ -5766,9 +5740,11 @@ parse_block:
         declare tag			fixed bin (35);
         declare repeat_index		fixed bin (35);
         declare insert_position	fixed bin (35);
+        declare insert_hash		fixed bin (35);
         declare sequence_ok		bit (1) aligned;
         declare have_cached_hash	bit (1) aligned;
         declare have_cached_match	bit (1) aligned;
+        declare have_next_hash	bit (1) aligned;
         declare lazy_skip		bit (1) aligned;
         declare lazy_max_length	fixed bin (35);
 
@@ -5810,7 +5786,10 @@ parse_block:
 
         do insert_position = history_start to window_n;
 	      if insert_position + 2 < block_end then
-		    call chain_insert (insert_position);
+		    do;
+		    insert_hash = hash3 (insert_position);
+		    call chain_insert (insert_position, insert_hash);
+		    end;
         end;
 
         position = window_n + 1;
@@ -5827,6 +5806,7 @@ parse_block:
 	      else
 		    hash_value = 0;
 
+	      have_next_hash = "0"b;
 	      match_length = 0;
 	      match_distance = 0;
 	      match_gain = 0;
@@ -5861,6 +5841,7 @@ parse_block:
 		then
 		    do;
 		    next_hash = hash3 (position + 1);
+		    have_next_hash = "1"b;
 		    call find_cost_match (position + 1, block_end,
 		        position + 1 - literal_start, next_hash,
 		        next_length, next_distance, next_gain);
@@ -5869,7 +5850,7 @@ parse_block:
 			  do;
 
 			  if position + 2 < block_end then
-				call chain_insert (position);
+				call chain_insert (position, hash_value);
 
 			  position = position + 1;
 			  cached_hash = next_hash;
@@ -5951,12 +5932,22 @@ parse_block:
 				call promote_repeat (match_distance);
 
 			  insert_position = position;
+			  insert_hash = hash_value;
 
 			  do while (insert_position
 			      < position + match_length
 			      & insert_position + 2 < block_end);
-				call chain_insert (insert_position);
+				call chain_insert (insert_position, insert_hash);
 				insert_position = insert_position + 1;
+				if insert_position < position + match_length
+				  & insert_position + 2 < block_end then
+				    do;
+				    if have_next_hash then
+					  insert_hash = next_hash;
+				    else
+					  insert_hash = hash3 (insert_position);
+				    have_next_hash = "0"b;
+				    end;
 			  end;
 
 			  position = position + match_length;
@@ -5966,7 +5957,7 @@ parse_block:
 			  do;
 
 			  if position + 2 < block_end then
-				call chain_insert (position);
+				call chain_insert (position, hash_value);
 
 			  position = position + 1;
 
@@ -7963,6 +7954,65 @@ norm_mul32:
         return ("1"b);
 
         end norm_mul32;
+
+/* ------------------------------------------------------------------------- */
+
+/* Precompute the three folded hash contributions for every 9-bit symbol. */
+
+initialize_hash3_tables:
+        procedure returns (bit (1));
+
+        declare symbol		fixed bin (35);
+        declare product_hi		fixed bin (35);
+        declare product_lo		fixed bin (35);
+        declare low_fold		fixed bin (35);
+        declare high_fold		fixed bin (35);
+        declare low_bits		bit (13) aligned;
+        declare high_bits		bit (13) aligned;
+        declare fold_bits		bit (13) aligned;
+        declare (bit, bool, divide, fixed, mod) builtin;
+
+        do symbol = 0 to 511;
+	      if ^norm_mul32 (symbol, 2654435761, product_hi, product_lo) then
+		    return ("0"b);
+
+	      low_fold = mod (product_lo, 8192);
+	      high_fold =
+		  mod (divide (product_lo, 65536, 35, 0), 8192);
+	      low_bits = bit (fixed (low_fold, 17), 13);
+	      high_bits = bit (fixed (high_fold, 17), 13);
+	      fold_bits = bool (low_bits, high_bits, "0110"b);
+	      stored_workspace.hash_fold_0 (symbol + 1) =
+		  fixed (fold_bits, 17);
+
+	      if ^norm_mul32 (symbol, 2246822519, product_hi, product_lo) then
+		    return ("0"b);
+
+	      low_fold = mod (product_lo, 8192);
+	      high_fold =
+		  mod (divide (product_lo, 65536, 35, 0), 8192);
+	      low_bits = bit (fixed (low_fold, 17), 13);
+	      high_bits = bit (fixed (high_fold, 17), 13);
+	      fold_bits = bool (low_bits, high_bits, "0110"b);
+	      stored_workspace.hash_fold_1 (symbol + 1) =
+		  fixed (fold_bits, 17);
+
+	      if ^norm_mul32 (symbol, 3266489917, product_hi, product_lo) then
+		    return ("0"b);
+
+	      low_fold = mod (product_lo, 8192);
+	      high_fold =
+		  mod (divide (product_lo, 65536, 35, 0), 8192);
+	      low_bits = bit (fixed (low_fold, 17), 13);
+	      high_bits = bit (fixed (high_fold, 17), 13);
+	      fold_bits = bool (low_bits, high_bits, "0110"b);
+	      stored_workspace.hash_fold_2 (symbol + 1) =
+		  fixed (fold_bits, 17);
+        end;
+
+        return ("1"b);
+
+        end initialize_hash3_tables;
 
 /* ------------------------------------------------------------------------- */
 
