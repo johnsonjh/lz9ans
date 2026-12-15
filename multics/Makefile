@@ -51,13 +51,16 @@ enc-profile: .FORCE
 	profile lz9ans -rs
 	lz9ans c >ldd>sss>o>bound_memo_.archive out-c
 	fo out-c.txt; profile lz9ans; ro
+	st -bc out-c
 	profile lz9ans -rs
 	lz9ans c9 >ldd>sss>o>bound_memo_.archive out-c9
 	fo out-c9.txt; profile lz9ans; ro
+	st -bc out-c9
 	profile lz9ans -rs
 	lz9ans c8 out out-c8
 	fo out-c8.txt; profile lz9ans; ro
 	profile lz9ans -rs
+	st -bc out-c8
 
 ##############################################################################
 
