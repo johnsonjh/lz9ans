@@ -7788,19 +7788,22 @@ encode_power2:
         procedure (exponent) returns (fixed bin (35));
 
         declare exponent		fixed bin (35);
-        declare power_value		fixed bin (35);
-        declare power_index		fixed bin (35);
+        declare power_values	(0:30) fixed bin (35) int static
+				options (constant)
+				init (
+				1, 2, 4, 8,
+				16, 32, 64, 128,
+				256, 512, 1024, 2048,
+				4096, 8192, 16384, 32768,
+				65536, 131072, 262144, 524288,
+				1048576, 2097152, 4194304, 8388608,
+				16777216, 33554432, 67108864, 134217728,
+				268435456, 536870912, 1073741824);
 
         if exponent < 0 | exponent > 30 then
 	      return (0);
 
-        power_value = 1;
-
-        do power_index = 1 to exponent;
-	      power_value = power_value * 2;
-        end;
-
-        return (power_value);
+        return (power_values (exponent));
 
         end encode_power2;
 
