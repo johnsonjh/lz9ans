@@ -7046,6 +7046,8 @@ payload_put_bits:
         declare source_bit		fixed bin (35);
         declare byte_index		fixed bin (35);
         declare bit_offset		fixed bin (35);
+        declare remaining_count	fixed bin (35);
+        declare chunk_count	fixed bin (35);
         declare value_bits		bit (35) aligned;
         declare (bit, fixed, mod, divide, substr)
 				builtin;
@@ -7057,23 +7059,40 @@ payload_put_bits:
 	      return ("1"b);
 
         value_bits = bit (fixed (value, 35), 35);
+        source_bit = 36 - count;
+        remaining_count = count;
+        byte_index = divide (payload_bit_position, 8, 35, 0) + 1;
+        bit_offset = mod (payload_bit_position, 8);
 
-        do source_bit = 36 - count to 35;
+/* Copy one byte fragment at a time; source and destination stay MSB-first. */
+
+        do while (remaining_count > 0);
 
 	      if payload_bit_position >= 81920 * 8 then
 		    return ("0"b);
 
-	      byte_index = divide (payload_bit_position, 8, 35, 0) + 1;
-	      bit_offset = mod (payload_bit_position, 8);
+	      chunk_count = 8 - bit_offset;
+
+	      if chunk_count > remaining_count then
+		    chunk_count = remaining_count;
 
 	      if bit_offset = 0 then
 		    stored_workspace.payload_octets (byte_index) =
 		        "0"b || "00000000"b;
 
 	      substr (stored_workspace.payload_octets (byte_index),
-		bit_offset + 2, 1) = substr (value_bits, source_bit, 1);
+		bit_offset + 2, chunk_count) =
+		    substr (value_bits, source_bit, chunk_count);
 
-	      payload_bit_position = payload_bit_position + 1;
+	      payload_bit_position = payload_bit_position + chunk_count;
+	      source_bit = source_bit + chunk_count;
+	      remaining_count = remaining_count - chunk_count;
+
+	      if remaining_count > 0 then
+		    do;
+		    byte_index = byte_index + 1;
+		    bit_offset = 0;
+		    end;
         end;
 
         return ("1"b);
