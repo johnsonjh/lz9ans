@@ -377,5 +377,7 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
 
 ## License
 
-**LZ9ANS** is made available under the terms of the
+* **LZ9ANS** is made available under the terms of the
   [MIT&nbsp;License](LICENSE).
+* Some miscellaneous files are distributed under [other licenses](LICENSES).
+* An [SPDX Software Bill of Materials](SBOM.spdx) is provided.
