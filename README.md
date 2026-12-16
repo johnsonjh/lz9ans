@@ -246,13 +246,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>PL/1</th>
                 <th>1</th>
-                <th>10380</th>
-                <th>2277</th>
-                <th>415</th>
-                <th>7688</th>
-                <th>1000</th>
-                <th>292068</th>
-                <th>5332</th>
+                <th>10515</th>
+                <th>2292</th>
+                <th>418</th>
+                <th>7805</th>
+                <th>1015</th>
+                <th>297321</th>
+                <th>5418</th>
         </tr><tr>
                 <th>Markdown</th>
                 <th>2</th>
@@ -266,13 +266,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>Makefile</th>
                 <th>3</th>
-                <th>481</th>
+                <th>484</th>
                 <th>90</th>
                 <th>119</th>
-                <th>272</th>
+                <th>275</th>
                 <th>30</th>
-                <th>17275</th>
-                <th>255</th>
+                <th>17319</th>
+                <th>258</th>
         </tr><tr>
                 <th>C Header</th>
                 <th>1</th>
@@ -317,13 +317,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>27977</th>
-                <th>5412</th>
-                <th>1018</th>
-                <th>21547</th>
-                <th>3346</th>
-                <th>841955</th>
-                <th>14303</th>
+                <th>28115</th>
+                <th>5427</th>
+                <th>1021</th>
+                <th>21667</th>
+                <th>3361</th>
+                <th>847252</th>
+                <th>14392</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 
