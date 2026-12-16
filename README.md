@@ -128,7 +128,8 @@ any C89‑conforming compiler should&nbsp;suffice.
   * To build using Oracle Studio C/C++ 12.6 on 64‑bit Solaris&nbsp;11.4:
 
     ```sh
-    env CC="suncc" THREAD_CFLAGS= THREAD_LDFLAGS= EXTRA_CFLAGS="-m64" gmake
+    env CC="suncc" THREAD_CFLAGS= THREAD_LDFLAGS= \
+        EXTRA_CFLAGS="-m64" gmake
     ```
 
   * To build using IBM XL C/C++ V16.1 on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
@@ -141,7 +142,8 @@ any C89‑conforming compiler should&nbsp;suffice.
   * To build using GNU GCC on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
 
     ```sh
-    env OBJECT_MODE="64" CC="gcc" EXTRA_CFLAGS="-maix64" gmake
+    env OBJECT_MODE="64" CC="gcc" \
+        EXTRA_CFLAGS="-maix64" gmake
     ```
 
 * The CRC‑32/ISO‑HDLC hardware acceleration code is *not* strictly
