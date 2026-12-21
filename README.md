@@ -255,23 +255,23 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         </tr><tr>
                 <th>PL/1</th>
                 <th>1</th>
-                <th>10515</th>
-                <th>2292</th>
-                <th>418</th>
-                <th>7805</th>
-                <th>1015</th>
-                <th>297321</th>
-                <th>5418</th>
+                <th>11308</th>
+                <th>2463</th>
+                <th>430</th>
+                <th>8415</th>
+                <th>1126</th>
+                <th>317623</th>
+                <th>5724</th>
         </tr><tr>
                 <th>Markdown</th>
                 <th>2</th>
-                <th>2817</th>
-                <th>632</th>
+                <th>2825</th>
+                <th>634</th>
                 <th>0</th>
-                <th>2185</th>
+                <th>2191</th>
                 <th>0</th>
-                <th>144018</th>
-                <th>2146</th>
+                <th>144383</th>
+                <th>2152</th>
         </tr><tr>
                 <th>Makefile</th>
                 <th>3</th>
@@ -326,13 +326,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>28115</th>
-                <th>5427</th>
-                <th>1021</th>
-                <th>21667</th>
-                <th>3361</th>
-                <th>847252</th>
-                <th>14392</th>
+                <th>28916</th>
+                <th>5600</th>
+                <th>1033</th>
+                <th>22283</th>
+                <th>3472</th>
+                <th>867919</th>
+                <th>14704</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 
