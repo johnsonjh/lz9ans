@@ -81,7 +81,7 @@ in entropy decoding and LZ match&nbsp;processing.
 
 * A 12‑page white paper,
   “**LZ9ANS: A High‑Performance Modern 9‑bit Compression Architecture**”
-  (*view*:
+  (*view&nbsp;PDF*:
   [GitLab](https://gitlab.com/johnsonjh/lz9ans/-/raw/master/docs/lz9ans_wp/lz9ans_wp.pdf?inline=true),
   [GitHub](https://raw.githubusercontent.com/johnsonjh/lz9ans/master/docs/lz9ans_wp/lz9ans_wp.pdf)),
   details the codec design, with a focus on the features that are most valuable
