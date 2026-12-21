@@ -41,10 +41,13 @@ lz9ans:
 				fixed bin (35));
         declare hcs_$delentry_file	entry (char (*), char (*),
 				fixed bin (35));
+        declare fs_util_$get_bit_count entry (char (*), char (*),
+				fixed bin (24), fixed bin (35));
         declare get_pdir_		entry returns (char (168));
         declare unique_chars_		entry (bit (*)) returns (char (15));
         declare com_err_		entry options (variable);
         declare ioa_		entry options (variable);
+        declare ioa_$ioa_stream entry options (variable);
         declare lz9ans_crc_$update_v1	entry (bit (32) aligned,
 				bit (32) aligned, bit (8) aligned,
 				fixed bin (35) aligned,
@@ -76,6 +79,10 @@ lz9ans:
         declare CRC_XOR		bit (4) aligned int static
 				options (constant) init ("0110"b);
 
+        declare PROGRAM_VERSION	char (21) int static
+				options (constant)
+				init ("v0.9.55r (2026-12-21)");
+
         declare nargs		fixed bin;
         declare argno		fixed bin;
         declare argp		ptr;
@@ -100,13 +107,23 @@ lz9ans:
         declare operation_mode	fixed bin (35) initial (-1);
         declare compression_level	fixed bin (35) initial (5);
         declare compression_level_seen	bit (1) aligned initial ("0"b);
+        declare verbose		bit (1) aligned initial ("0"b);
+        declare verbose_seen		bit (1) aligned initial ("0"b);
+        declare verbose_option	bit (1) aligned initial ("0"b);
+        declare window_option_form	fixed bin (35) initial (0);
         declare window_size		fixed bin (35) initial (32768);
         declare option_window_size	fixed bin (35) initial (0);
         declare window_option_seen	bit (1) aligned initial ("0"b);
+        declare input_bit_count	fixed bin (24) initial (0);
+        declare output_bit_count	fixed bin (24) initial (0);
+        declare bit_count_code	fixed bin (35) initial (0);
+        declare report_value		float bin (63);
         declare delete_output		bit (1) aligned initial ("0"b);
         declare mode8_error		bit (1) aligned initial ("0"b);
-        declare output_directory	char (168) aligned;
-        declare output_entry		char (32) aligned;
+        declare input_directory	char (168) unaligned;
+        declare input_entry		char (32) unaligned;
+        declare output_directory	char (168) unaligned;
+        declare output_entry		char (32) unaligned;
         declare delete_directory	char (168) unaligned;
         declare delete_entry		char (32) unaligned;
         declare resolved_path_len	fixed bin;
@@ -115,23 +132,168 @@ lz9ans:
 
         call cu_$arg_count (nargs, code);
 
-        if code ^= 0 | nargs < 3 | nargs > 5 then
+        if code ^= 0 then
 	      do;
 
-	      call ioa_ ("LZ9ANS Multics PL/1 reference compressor/decompressor");
-	      call ioa_ ("");
-	      call ioa_ ("Usage:");
-	      call ioa_ ("  ../lz9ans <c8|c9|c> <input> <output> [-1..-9] " ||
-		"[-64k|-32k]");
-	      call ioa_ ("  ../lz9ans d <input> <output>");
-	      call ioa_ ("");
-	      call ioa_ ("  c8: 8-bit input; c9: 9-bit input, " ||
-		"c: determine automatically");
-	      call ioa_ ("");
-	      call ioa_ ("  -1..-9            1-4: fast; 5-8: tight; " ||
-		"9: maximum (default: -5)");
-	      call ioa_ ("  -64k (-32k)       use 64k (or 32k) history window " ||
-		"(default: 32k)");
+	      call com_err_ (code, "lz9ans",
+		"Cannot obtain command-line argument count.");
+
+	      return;
+
+	      end;
+
+/* Help takes precedence over every other command-line argument. */
+
+        do argno = 1 to nargs;
+
+	      call cu_$arg_ptr (argno, argp, argl, code);
+
+	      if code ^= 0 then
+		    do;
+
+		    call com_err_ (code, "lz9ans",
+			"Cannot obtain command-line argument.");
+
+		    return;
+
+		    end;
+
+	      if argl = 2 then
+		    do;
+
+		    if substr (argp -> arg_text, 1, 2) = "-h" then
+			  do;
+
+			  call show_usage;
+
+			  return;
+
+			  end;
+
+		    end;
+	      else if argl = 6 then
+		    do;
+
+		    if substr (argp -> arg_text, 1, 6) = "--help" then
+			  do;
+
+			  call show_usage;
+
+			  return;
+
+			  end;
+
+		    end;
+
+        end;
+
+/* License and version output are valid only as the sole argument. */
+
+        do argno = 1 to nargs;
+
+	      call cu_$arg_ptr (argno, argp, argl, code);
+
+	      if code ^= 0 then
+		    do;
+
+		    call com_err_ (code, "lz9ans",
+			"Cannot obtain command-line argument.");
+
+		    return;
+
+		    end;
+
+	      if argl = 2 then
+		    do;
+
+		    if substr (argp -> arg_text, 1, 2) = "-L" then
+			  do;
+
+			  if nargs ^= 1 then
+			        do;
+
+			        call com_err_ (0, "lz9ans",
+				    "The '--license' option is only valid in isolation.");
+
+			        return;
+
+			        end;
+
+			  call show_license;
+
+			  return;
+
+			  end;
+
+		    if substr (argp -> arg_text, 1, 2) = "-V" then
+			  do;
+
+			  if nargs ^= 1 then
+			        do;
+
+			        call com_err_ (0, "lz9ans",
+				    "The '--version' option is only valid in isolation.");
+
+			        return;
+
+			        end;
+
+			  call show_version;
+
+			  return;
+
+			  end;
+
+		    end;
+	      else if argl = 9 then
+		    do;
+
+		    if substr (argp -> arg_text, 1, 9) = "--license" then
+			  do;
+
+			  if nargs ^= 1 then
+			        do;
+
+			        call com_err_ (0, "lz9ans",
+				    "The '--license' option is only valid in isolation.");
+
+			        return;
+
+			        end;
+
+			  call show_license;
+
+			  return;
+
+			  end;
+
+		    if substr (argp -> arg_text, 1, 9) = "--version" then
+			  do;
+
+			  if nargs ^= 1 then
+			        do;
+
+			        call com_err_ (0, "lz9ans",
+				    "The '--version' option is only valid in isolation.");
+
+			        return;
+
+			        end;
+
+			  call show_version;
+
+			  return;
+
+			  end;
+
+		    end;
+
+        end;
+
+        if nargs < 3 then
+	      do;
+
+	      call show_usage;
 
 	      return;
 
@@ -188,18 +350,11 @@ lz9ans:
 
 	      end;
 
-        if operation_mode < 0 & nargs ^= 3 then
-	      do;
+/* Parse options for compression and decompression. */
 
-	      call com_err_ (0, "lz9ans",
-		"Decompression does not accept compression options.");
+        argno = 4;
 
-	      return;
-
-	      end;
-
-        if operation_mode >= 0 then
-	      do argno = 4 to nargs;
+        do while (argno <= nargs);
 
 	      call cu_$arg_ptr (argno, argp, argl, code);
 
@@ -207,125 +362,238 @@ lz9ans:
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-			"Cannot obtain compression option.");
+			"Cannot obtain command-line option.");
 
 		    return;
 
 		    end;
 
-	      if argl = 4 then
+	      verbose_option = "0"b;
+	      window_option_form = 0;
+
+	      if argl = 2 then
 		    do;
 
-		    /* Compare individual characters in the unaligned argument. */
-		    if substr (argp -> arg_text, 1, 1) = "-" &
-		        substr (argp -> arg_text, 2, 1) = "3" &
-		        substr (argp -> arg_text, 3, 1) = "2" &
-		        (substr (argp -> arg_text, 4, 1) = "k" |
-		         substr (argp -> arg_text, 4, 1) = "K") then
-			  option_window_size = 32768;
-		    else if substr (argp -> arg_text, 1, 1) = "-" &
-		        substr (argp -> arg_text, 2, 1) = "6" &
-		        substr (argp -> arg_text, 3, 1) = "4" &
-		        (substr (argp -> arg_text, 4, 1) = "k" |
-		         substr (argp -> arg_text, 4, 1) = "K") then
-			  option_window_size = 65536;
-		    else
+		    verbose_option = substr (argp -> arg_text, 1, 2) = "-v";
+
+		    if substr (argp -> arg_text, 1, 2) = "-w" then
+			  window_option_form = 1;
+
+		    end;
+	      else if argl = 6 then
+		    do;
+
+		    if substr (argp -> arg_text, 1, 3) = "-w=" then
+			  window_option_form = 2;
+
+		    end;
+	      else if argl = 9 then
+		    verbose_option =
+		        substr (argp -> arg_text, 1, 9) = "--verbose";
+	      else if argl = 12 then
+		    do;
+
+		    if substr (argp -> arg_text, 1, 9) = "--window=" then
+			  window_option_form = 3;
+
+		    end;
+
+	      if verbose_option then
+		    do;
+
+		    if verbose_seen then
 			  do;
 
 			  call com_err_ (0, "lz9ans",
-			      "Unrecognized compression option.");
+			      "A verbose option may be specified only once.");
 
 			  return;
 
 			  end;
+
+		    verbose = "1"b;
+		    verbose_seen = "1"b;
+		    argno = argno + 1;
+
+		    end;
+	      else if operation_mode >= 0 & window_option_form ^= 0 then
+		    do;
 
 		    if window_option_seen then
 			  do;
 
-			  if window_size ^= option_window_size then
-				call com_err_ (0, "lz9ans",
-				    "The -32k and -64k options are mutually exclusive.");
-			  else
-				call com_err_ (0, "lz9ans",
-				    "A history-window option may be specified only once.");
+			  call com_err_ (0, "lz9ans",
+			      "A history-window option may be specified only once.");
 
 			  return;
 
 			  end;
 
-		    window_option_seen = "1"b;
-		    window_size = option_window_size;
-
-		    end;
-	      else if argl = 2 then
-		    do;
-
-		    if substr (argp -> arg_text, 1, 1) = "-" then
+		    if window_option_form = 1 then
 			  do;
 
-			  if compression_level_seen then
+			  if argno = nargs then
 				do;
 
 				call com_err_ (0, "lz9ans",
-				    "A compression level may be specified only once.");
+				    "The -w option requires 32k or 64k.");
 
 				return;
 
 				end;
 
-			  compression_level_seen = "1"b;
+			  argno = argno + 1;
+			  call cu_$arg_ptr (argno, argp, argl, code);
 
-			  if substr (argp -> arg_text, 2, 1) = "1" then
-				compression_level = 1;
-			  else if substr (argp -> arg_text, 2, 1) = "2" then
-				compression_level = 2;
-			  else if substr (argp -> arg_text, 2, 1) = "3" then
-				compression_level = 3;
-			  else if substr (argp -> arg_text, 2, 1) = "4" then
-				compression_level = 4;
-			  else if substr (argp -> arg_text, 2, 1) = "5" then
-				compression_level = 5;
-			  else if substr (argp -> arg_text, 2, 1) = "6" then
-				compression_level = 6;
-			  else if substr (argp -> arg_text, 2, 1) = "7" then
-				compression_level = 7;
-			  else if substr (argp -> arg_text, 2, 1) = "8" then
-				compression_level = 8;
-			  else if substr (argp -> arg_text, 2, 1) = "9" then
-				compression_level = 9;
+			  if code ^= 0 then
+				do;
+
+				call com_err_ (code, "lz9ans",
+				    "Cannot obtain history-window value.");
+
+				return;
+
+				end;
+
+			  if argl ^= 3 then
+				do;
+
+				call com_err_ (0, "lz9ans",
+				    "The window must be 32k or 64k.");
+
+				return;
+
+				end;
+
+			  if substr (argp -> arg_text, 1, 2) = "32" &
+			      (substr (argp -> arg_text, 3, 1) = "k" |
+			       substr (argp -> arg_text, 3, 1) = "K") then
+				option_window_size = 32768;
+			  else if substr (argp -> arg_text, 1, 2) = "64" &
+			      (substr (argp -> arg_text, 3, 1) = "k" |
+			       substr (argp -> arg_text, 3, 1) = "K") then
+				option_window_size = 65536;
 			  else
 				do;
 
 				call com_err_ (0, "lz9ans",
-				    "Compression level must be -1 through -9.");
+				    "The window must be 32k or 64k.");
 
 				return;
 
 				end;
 
+			  end;
+		    else if window_option_form = 2 then
+			  do;
+
+			  if substr (argp -> arg_text, 4, 2) = "32" &
+			      (substr (argp -> arg_text, 6, 1) = "k" |
+			       substr (argp -> arg_text, 6, 1) = "K") then
+				option_window_size = 32768;
+			  else if substr (argp -> arg_text, 4, 2) = "64" &
+			      (substr (argp -> arg_text, 6, 1) = "k" |
+			       substr (argp -> arg_text, 6, 1) = "K") then
+				option_window_size = 65536;
+			  else
+				do;
+
+				call com_err_ (0, "lz9ans",
+				    "The window must be 32k or 64k.");
+
+				return;
+
+				end;
 			  end;
 		    else
 			  do;
 
+			  if substr (argp -> arg_text, 10, 2) = "32" &
+			      (substr (argp -> arg_text, 12, 1) = "k" |
+			       substr (argp -> arg_text, 12, 1) = "K") then
+				option_window_size = 32768;
+			  else if substr (argp -> arg_text, 10, 2) = "64" &
+			      (substr (argp -> arg_text, 12, 1) = "k" |
+			       substr (argp -> arg_text, 12, 1) = "K") then
+				option_window_size = 65536;
+			  else
+				do;
+
+				call com_err_ (0, "lz9ans",
+				    "The window must be 32k or 64k.");
+
+				return;
+
+				end;
+			  end;
+
+		    window_option_seen = "1"b;
+		    window_size = option_window_size;
+		    argno = argno + 1;
+
+		    end;
+	      else if operation_mode >= 0 & argl = 2 &
+		  substr (argp -> arg_text, 1, 1) = "-" then
+		    do;
+
+		    if compression_level_seen then
+			  do;
+
 			  call com_err_ (0, "lz9ans",
-			      "Unrecognized compression option.");
+			      "A compression level may be specified only once.");
 
 			  return;
 
 			  end;
+
+		    compression_level_seen = "1"b;
+
+		    if substr (argp -> arg_text, 2, 1) = "1" then
+			  compression_level = 1;
+		    else if substr (argp -> arg_text, 2, 1) = "2" then
+			  compression_level = 2;
+		    else if substr (argp -> arg_text, 2, 1) = "3" then
+			  compression_level = 3;
+		    else if substr (argp -> arg_text, 2, 1) = "4" then
+			  compression_level = 4;
+		    else if substr (argp -> arg_text, 2, 1) = "5" then
+			  compression_level = 5;
+		    else if substr (argp -> arg_text, 2, 1) = "6" then
+			  compression_level = 6;
+		    else if substr (argp -> arg_text, 2, 1) = "7" then
+			  compression_level = 7;
+		    else if substr (argp -> arg_text, 2, 1) = "8" then
+			  compression_level = 8;
+		    else if substr (argp -> arg_text, 2, 1) = "9" then
+			  compression_level = 9;
+		    else
+			  do;
+
+			  call com_err_ (0, "lz9ans",
+			      "Compression level must be -1 through -9.");
+
+			  return;
+
+			  end;
+
+		    argno = argno + 1;
 
 		    end;
 	      else
 		    do;
 
-		    call com_err_ (0, "lz9ans",
-			"Unrecognized compression option.");
+		    if operation_mode < 0 then
+			  call com_err_ (0, "lz9ans",
+			      "Decompression accepts only -v or --verbose.");
+		    else
+			  call com_err_ (0, "lz9ans",
+			      "Unrecognized compression option.");
 
 		    return;
 
 		    end;
 
-	      end;
+        end;
 
         argno = 2;
 
@@ -359,18 +627,50 @@ lz9ans:
         out_path = argp -> arg_text;
         out_path_len = argl;
 
-        if operation_mode >= 0 then
+        if verbose then
 	      do;
-	      resolved_path_len = argl;
+	      resolved_path_len = in_path_len;
 
-	      call expand_path_ (argp, resolved_path_len,
+	      call expand_path_ (addr (in_path), resolved_path_len,
+		addr (input_directory), addr (input_entry), code);
+
+	      if code ^= 0 then
+		    do;
+
+		    call com_err_ (code, "lz9ans",
+			"Cannot resolve input pathname for verbose reporting.");
+
+		    return;
+
+		    end;
+
+	      bit_count_code = 0;
+	      call fs_util_$get_bit_count (input_directory, input_entry,
+		input_bit_count, bit_count_code);
+
+	      if bit_count_code ^= 0 then
+		    do;
+
+		    call com_err_ (bit_count_code, "lz9ans",
+			"Cannot determine input file bit count for verbose reporting.");
+
+		    return;
+
+		    end;
+	      end;
+
+        if operation_mode >= 0 | verbose then
+	      do;
+	      resolved_path_len = out_path_len;
+
+	      call expand_path_ (addr (out_path), resolved_path_len,
 		addr (output_directory), addr (output_entry), code);
 
 	      if code ^= 0 then
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-		        "Cannot resolve output pathname for cleanup.");
+			"Cannot resolve output pathname for cleanup/reporting.");
 
 		    return;
 
@@ -490,6 +790,8 @@ command_cleanup:
 		    if operation_mode >= 0 then
 			  delete_output = "1"b;
 
+		    okay = "0"b;
+
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error closing output file ^a", out_path);
 
@@ -509,8 +811,28 @@ command_cleanup:
 		    if operation_mode >= 0 then
 			  delete_output = "1"b;
 
+		    okay = "0"b;
+
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error detaching output file ^a", out_path);
+
+		    end;
+	      end;
+
+        if verbose & okay & ^delete_output then
+	      do;
+
+	      bit_count_code = 0;
+	      call fs_util_$get_bit_count (output_directory, output_entry,
+		output_bit_count, bit_count_code);
+
+	      if bit_count_code ^= 0 then
+		    do;
+
+		    call com_err_ (bit_count_code, "lz9ans",
+			"Cannot determine output file bit count for verbose reporting.");
+
+		    okay = "0"b;
 
 		    end;
 	      end;
@@ -538,8 +860,14 @@ command_cleanup:
 	      call iox_$close (in_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
+		    do;
+
+		    okay = "0"b;
+
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error closing input file ^a", in_path);
+
+		    end;
 
 	      end;
 
@@ -551,15 +879,163 @@ command_cleanup:
 	      call iox_$detach_iocb (in_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
+		    do;
+
+		    okay = "0"b;
+
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error detaching input file ^a", in_path);
+
+		    end;
+
+	      end;
+
+        if verbose & okay then
+	      do;
+
+	      call ioa_$ioa_stream ("error_output",
+		"Input size  : ^d bits", input_bit_count);
+	      call ioa_$ioa_stream ("error_output",
+		"Output size : ^d bits", output_bit_count);
+
+	      if input_bit_count = 0 then
+		    do;
+
+		    if operation_mode >= 0 then
+			  call ioa_$ioa_stream ("error_output",
+		"Compression ratio : n/a (empty input)");
+		    else
+			  call ioa_$ioa_stream ("error_output",
+		"Output/input size ratio : n/a (empty input)");
+
+		    end;
+	      else if operation_mode >= 0 then
+		    do;
+
+		    report_value = output_bit_count;
+		    report_value = report_value / input_bit_count * 100;
+		    call ioa_$ioa_stream ("error_output",
+			"Compression ratio (output/input)  : ^.2f%",
+			report_value);
+
+		    if output_bit_count = 0 then
+			  report_value = 0;
+		    else
+			  do;
+			  report_value = input_bit_count;
+			  report_value = report_value / output_bit_count;
+			  end;
+
+		    call ioa_$ioa_stream ("error_output",
+			"Compression factor (input/output) : ^.3f:1",
+			report_value);
+
+		    end;
+	      else
+		    do;
+
+		    report_value = output_bit_count;
+		    report_value = report_value / input_bit_count * 100;
+		    call ioa_$ioa_stream ("error_output",
+		"Output/input size ratio : ^.2f%", report_value);
+
+		    end;
 
 	      end;
 
         return;
 
+show_usage:
+	      procedure;
+
+	      call ioa_ ("LZ9ANS Multics reference compressor/decompressor ^a",
+		PROGRAM_VERSION);
+	      call ioa_ ("");
+	      call ioa_ ("Usage:");
+	      call ioa_ ("  ../lz9ans <c8|c9|c> <input> <output> [-1..-9] " ||
+		"[-v] [-w=W]");
+	      call ioa_ ("  ../lz9ans d <input> <output> [-v]");
+	      call ioa_ ("");
+	      call ioa_ ("  c8: 8-bit input; c9: 9-bit input, " ||
+		"c: determine automatically");
+	      call ioa_ ("");
+	      call ioa_ ("  -1..-9            1-4: fast; 5-8: tight; " ||
+		"9: maximum (default: -5)");
+	      call ioa_ ("  -v, --verbose     report file size and compression " ||
+		"ratio details");
+	      call ioa_ ("  -w, --window=W    use W (32k or 64k) history window " ||
+		"(default: 32k)");
+	      call ioa_ ("  -L, --license     show the license " ||
+		"terms and conditions and exit");
+	      call ioa_ ("  -V, --version     show program version and exit");
+	      call ioa_ ("  -h, --help        show this help text and exit");
+
+	      return;
+
+	      end show_usage;
+
 /* ------------------------------------------------------------------------- */
 
+show_license:
+	      procedure;
+
+	      call ioa_ ("MIT License");
+	      call ioa_ ("");
+	      call ioa_ ("Copyright (c) 2025-2026 Jeffrey H. Johnson " ||
+		"<johnsonjh.dev@gmail.com>");
+	      call ioa_ ("Copyright (c) 2025-2026 The DPS8M Development " ||
+		"Team");
+	      call ioa_ ("");
+	      call ioa_ ("Permission is hereby granted, free of charge, to " ||
+		"any person obtaining");
+	      call ioa_ ("a copy of this software and associated " ||
+		"documentation files (the");
+	      call ioa_ ("""Software""), to deal in the Software without " ||
+		"restriction, including");
+	      call ioa_ ("without limitation the rights to use, copy, " ||
+		"modify, merge, publish,");
+	      call ioa_ ("distribute, sublicense, and/or sell copies of " ||
+		"the Software, and to");
+	      call ioa_ ("permit persons to whom the Software is furnished " ||
+		"to do so, subject");
+	      call ioa_ ("to the following conditions:");
+	      call ioa_ ("");
+	      call ioa_ ("The above copyright notice and this permission " ||
+		"notice shall be");
+	      call ioa_ ("included in all copies or substantial portions " ||
+		"of the Software.");
+	      call ioa_ ("");
+	      call ioa_ ("THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT " ||
+		"WARRANTY OF ANY KIND,");
+	      call ioa_ ("EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO " ||
+		"THE WARRANTIES OF");
+	      call ioa_ ("MERCHANTABILITY, FITNESS FOR A PARTICULAR " ||
+		"PURPOSE AND NONINFRINGEMENT.");
+	      call ioa_ ("IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT " ||
+		"HOLDERS BE LIABLE FOR ANY");
+	      call ioa_ ("CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN " ||
+		"ACTION OF CONTRACT,");
+	      call ioa_ ("TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN " ||
+		"CONNECTION WITH THE");
+	      call ioa_ ("SOFTWARE OR THE USE OR OTHER DEALINGS IN THE " ||
+		"SOFTWARE.");
+
+	      return;
+
+	      end show_license;
+
+/* ------------------------------------------------------------------------- */
+
+show_version:
+	      procedure;
+
+	      call ioa_ ("lz9ans ^a", PROGRAM_VERSION);
+
+	      return;
+
+	      end show_version;
+
+/* ------------------------------------------------------------------------- */
 decode_frame:
         procedure (input_iocb, output_iocb, success);
 
