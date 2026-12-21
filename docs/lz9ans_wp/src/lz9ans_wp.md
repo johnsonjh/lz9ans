@@ -6,7 +6,7 @@
 title: LZ9ANS
 subtitle: A High-Performance Modern 9-bit Compression Architecture
 author: Jeffrey H. Johnson
-date: December 7th 2026
+date: December 21st 2026
 documentclass: extarticle
 fontsize: 10pt
 classoption:
@@ -1270,6 +1270,14 @@ Additional information and the complete MIT licensed source code is available:
 * **GitHub**: [`https://github.com/johnsonjh/lz9ans`](https://github.com/johnsonjh/lz9ans)
 
 * **GitLab**: [`https://gitlab.com/johnsonjh/lz9ans`](https://gitlab.com/johnsonjh/lz9ans)
+
+### Disclosure
+
+During the preparation of this work, the author made use of various generative
+artificial intelligence models (Gemini‑4‑Hydrogen, Gemini‑3.8‑Flash, Grok‑4.7,
+Claude‑Sonnet‑5.5, GPT‑6.3‑Astra, and GPT‑5.6‑Luna).  The entirety of the work
+was independently reviewed and the author takes full responsibility for the
+final text.
 
 ### See Also
 
