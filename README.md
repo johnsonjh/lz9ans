@@ -125,28 +125,29 @@ any C89‑conforming compiler should&nbsp;suffice.
   `EXTRA_CFLAGS`, `EXTRA_LDFLAGS`) can be set to influence the build,
   for&nbsp;example:
 
-  * To build using Oracle Studio C/C++ 12.6 on 64‑bit Solaris&nbsp;11.4:
+  * To build using **Oracle Studio C/C++** 12.6 on 64‑bit Solaris&nbsp;11.4:
 
     ```sh
     env CC="suncc" THREAD_CFLAGS= THREAD_LDFLAGS= \
         EXTRA_CFLAGS="-m64" gmake
     ```
 
-  * To build using IBM XL C/C++ V16.1 on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
+  * To build using **IBM XL C/C++** V16.1 on 64‑bit IBM AIX 7.1 TL4
+    and&nbsp;later:
 
     ```sh
     env OBJECT_MODE="64" THREAD_CFLAGS= THREAD_LDFLAGS= \
         EXTRA_CFLAGS="-q64" CC="xlc_r" gmake
     ```
 
-  * To build using GNU GCC on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
+  * To build using **GNU GCC** on 64‑bit IBM AIX 7.1 TL4 and&nbsp;later:
 
     ```sh
     env OBJECT_MODE="64" CC="gcc" \
         EXTRA_CFLAGS="-maix64" gmake
     ```
 
-  * To build using DMD ImportC (tested on Linux with DMD&nbsp;v2.114.0):
+  * To build using **DMD ImportC** (tested on Linux with DMD&nbsp;v2.114.0):
 
     ```sh
     dmd -inline -betterC -nothrow -fPIC -fPIE \
