@@ -208,8 +208,15 @@ Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1&nbsp;compiler.
 
 * Usage of AI (artificial intelligence) tools by contributors *is* currently
   permitted, subject to the same terms and conditions as the
-  [LLVM AI Tool Use Policy](https://llvm.org/docs/AIToolPolicy.html), but
-  this permission may be withdrawn at any time and without&nbsp;notice.
+  [LLVM AI Tool Use Policy](https://llvm.org/docs/AIToolPolicy.html) (last
+  reviewed `2026‑12-21`), but this permission may be withdrawn at any time and
+  without&nbsp;notice.
+
+* In addition to the terms and conditions of the
+  [LLVM AI Tool Use Policy](https://llvm.org/docs/AIToolPolicy.html), all usage
+  of any large languages model or other generative artificial intelligence
+  tool ***must*** include a note *in the contributed source code*
+  (*e.g.*,&nbsp;`AI/LLM code generation was used for this file [or function]`).
 
 ## Notes
 
