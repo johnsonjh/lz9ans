@@ -1213,11 +1213,11 @@ show_license:
         procedure;
 
         call ioa_ ("MIT License");
-        call ioa_ ("");
+        call ioa_ (""); /* REUSE-IgnoreStart */
         call ioa_ ("Copyright (c) 2025-2026 Jeffrey H. Johnson "
 	  || "<johnsonjh.dev@gmail.com>");
-        call ioa_ ("Copyright (c) 2025-2026 The DPS8M Development " || "Team");
-        call ioa_ ("");
+        call ioa_ ("Copyright (c) 2025-2026 The DPS8M Development Team");
+        call ioa_ (""); /* REUSE-IgnoreEnd */
         call ioa_ ("Permission is hereby granted, free of charge, to "
 	  || "any person obtaining");
         call ioa_ ("a copy of this software and associated "
