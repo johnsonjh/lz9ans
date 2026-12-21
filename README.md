@@ -146,6 +146,19 @@ any C89‑conforming compiler should&nbsp;suffice.
         EXTRA_CFLAGS="-maix64" gmake
     ```
 
+  * To build using DMD ImportC (tested on Linux with DMD&nbsp;v2.114.0):
+
+    ```sh
+    dmd -inline -betterC -nothrow -fPIC -fPIE \
+        -O -release -check=off -boundscheck=off \
+        -verrors=0 lz9ans.c -P-DLZ9ANS_PTHREAD
+    ```
+
+  * Other compilers tested and known to work correctly include Open64,
+    CompCert&nbsp;C, Chamois‑CompCert&nbsp;C,
+    NVIDIA&nbsp;HPC&nbsp;SDK&nbsp;C/C++, and PCC (the
+    Portable&nbsp;C&nbsp;Compiler).
+
 * The CRC‑32/ISO‑HDLC hardware acceleration code is *not* strictly
   C89‑conforming.  If it causes you issues when compiling, you should define
   `LZ9ANS_NO_CRC32_HW` to exclude&nbsp;it.
@@ -245,13 +258,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         <tbody><tr>
                 <th>C</th>
                 <th>1</th>
-                <th>13590</th>
+                <th>13594</th>
                 <th>2307</th>
                 <th>378</th>
-                <th>10905</th>
-                <th>2267</th>
-                <th>367009</th>
-                <th>6275</th>
+                <th>10909</th>
+                <th>2271</th>
+                <th>367227</th>
+                <th>6278</th>
         </tr><tr>
                 <th>PL/1</th>
                 <th>1</th>
@@ -326,13 +339,13 @@ by&nbsp;[`scc`](https://github.com/boyter/scc):
         <tfoot><tr>
                 <th>Total</th>
                 <th>11</th>
-                <th>28916</th>
+                <th>28920</th>
                 <th>5600</th>
                 <th>1033</th>
-                <th>22283</th>
-                <th>3472</th>
-                <th>867919</th>
-                <th>14704</th>
+                <th>22287</th>
+                <th>3476</th>
+                <th>868137</th>
+                <th>14707</th>
         </tr></tfoot></table>
 <!-- scc-end -->
 

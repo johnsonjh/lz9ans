@@ -81,7 +81,7 @@ lz9ans:
 
         declare PROGRAM_VERSION	char (21) int static
 				options (constant)
-				init ("v0.9.55r (2026-12-21)");
+				init ("v0.9.55s (2026-12-21)");
 
         declare nargs		fixed bin;
         declare argno		fixed bin;

@@ -16,7 +16,7 @@
 /*****************************************************************************/
 
 #undef LZ9VER
-#define LZ9VER "v0.9.55 (2026-12-05)"
+#define LZ9VER "v0.9.55s (2026-12-21)"
 
 /*****************************************************************************/
 
@@ -1955,7 +1955,8 @@ crc_bytes (const unsigned char *p, unsigned int n)
 static HOT LZ9_INLINE void
 pack8_symbols (const unsigned short *v, unsigned char *p)
 {
-#if defined(__GNUC__) && (defined(__x86_64__) || defined(__amd64__))
+#if !defined(__OPENCC__) && defined(__GNUC__) && (defined(__x86_64__) \
+    || defined(__amd64__))
   lz9_u64 w0, w1, hi, hi_be;
 
   w0 = ((lz9_u64)v[0] << 27) | ((lz9_u64)v[1] << 18) | ((lz9_u64)v[2] << 9)
@@ -1976,7 +1977,7 @@ pack8_symbols (const unsigned short *v, unsigned char *p)
   p[6] = (unsigned char)(((v[5] & 63U) << 2) | (v[6] >> 7));
   p[7] = (unsigned char)(((v[6] & 127U) << 1) | (v[7] >> 8));
   p[8] = (unsigned char)v[7];
-#endif /* if defined(__GNUC__) && (defined(__x86_64__)
+#endif /* if !defined(__OPENCC__) && defined(__GNUC__) && (defined(__x86_64__)
           || defined(__amd64__)) */
 }
 
@@ -1985,7 +1986,8 @@ pack8_symbols (const unsigned short *v, unsigned char *p)
 static HOT LZ9_INLINE void
 pack8_bytes (const unsigned char *v, unsigned char *p)
 {
-#if defined(__GNUC__) && (defined(__x86_64__) || defined(__amd64__))
+#if !defined(__OPENCC__) && defined(__GNUC__) && (defined(__x86_64__) \
+    || defined(__amd64__))
   lz9_u64 w0, w1, hi, hi_be;
 
   w0 = ((lz9_u64)v[0] << 27) | ((lz9_u64)v[1] << 18) | ((lz9_u64)v[2] << 9)
@@ -2006,7 +2008,7 @@ pack8_bytes (const unsigned char *v, unsigned char *p)
   p[6] = (unsigned char)(((v[5] & 63U) << 2) | (v[6] >> 7));
   p[7] = (unsigned char)((v[6] & 127U) << 1);
   p[8] = v[7];
-#endif /* if defined(__GNUC__) && (defined(__x86_64__)
+#endif /* if !defined(__OPENCC__) && defined(__GNUC__) && (defined(__x86_64__)
           || defined(__amd64__)) */
 }
 
@@ -10710,7 +10712,8 @@ read_next_input_block (FILE *in, unsigned int mode, unsigned long elements,
 
       if (*nbits == 0U)
         {
-# if defined(__GNUC__) && (defined(__x86_64__) || defined(__amd64__))
+# if !defined(__OPENCC__) && defined(__GNUC__) && (defined(__x86_64__) \
+     || defined(__amd64__))
           while (i + 8U <= n)
             {
               const unsigned char *p = raw + byte_pos;
@@ -10761,8 +10764,8 @@ read_next_input_block (FILE *in, unsigned int mode, unsigned long elements,
               byte_pos += 9U;
               i += 8U;
             }
-# endif /* if defined(__GNUC__) && (defined(__x86_64__) \
-           || defined(__amd64__)) */
+# endif /* if !defined(__OPENCC__) && defined(__GNUC__) \
+           && (defined(__x86_64__) || defined(__amd64__)) */
         }
 
       while (i < n)
@@ -11507,7 +11510,8 @@ encode_file (FILE *in, FILE *out, unsigned int mode, unsigned long elements,
 
           if (nbits == 0)
             {
-#if defined(__GNUC__) && (defined(__x86_64__) || defined(__amd64__))
+#if !defined(__OPENCC__) && defined(__GNUC__) && (defined(__x86_64__) \
+    || defined(__amd64__))
               while (i + 8U <= n)
                 {
                   const unsigned char *p = e.stage + byte_pos;
@@ -11558,8 +11562,8 @@ encode_file (FILE *in, FILE *out, unsigned int mode, unsigned long elements,
                   byte_pos += 9U;
                   i += 8U;
                 }
-#endif /* if defined(__GNUC__) && (defined(__x86_64__) \
-          || defined(__amd64__)) */
+#endif /* if !defined(__OPENCC__) && defined(__GNUC__) \
+          && (defined(__x86_64__) || defined(__amd64__)) */
             }
 
           while (i < n)
