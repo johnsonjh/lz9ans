@@ -150,21 +150,21 @@ any C89‑conforming compiler should&nbsp;suffice.
 
     ```sh
     dmd -inline -betterC -nothrow -fPIC -fPIE \
-        -O -release -check=off -boundscheck=off \
-        -verrors=0 lz9ans.c -P-DLZ9ANS_PTHREAD
+        -O -release -check="off" -boundscheck="off" \
+        -verrors="0" lz9ans.c -P-DLZ9ANS_PTHREAD
     ```
 
-  * Other compilers tested and known to work correctly include Open64,
-    CompCert&nbsp;C, Chamois‑CompCert&nbsp;C,
-    NVIDIA&nbsp;HPC&nbsp;SDK&nbsp;C/C++, and PCC (the
-    Portable&nbsp;C&nbsp;Compiler).
+  * Other compilers tested and known to work correctly include **Open64**,
+    **CompCert&nbsp;C**, **Chamois‑CompCert&nbsp;C**,
+    **NVIDIA&nbsp;HPC&nbsp;SDK&nbsp;C/C++**, and **PCC** (the
+    **Portable&nbsp;C&nbsp;Compiler**).
 
 * The CRC‑32/ISO‑HDLC hardware acceleration code is *not* strictly
   C89‑conforming.  If it causes you issues when compiling, you should define
   `LZ9ANS_NO_CRC32_HW` to exclude&nbsp;it.
 
 * MS‑DOS (non‑threaded) builds using recent versions of
-  [DJGPP](https://www.delorie.com/djgpp/) *are*&nbsp;supported.
+  [**DJGPP**](https://www.delorie.com/djgpp/) *are*&nbsp;supported.
 
 * Advanced users should review the [`GNUmakefile`](GNUmakefile) to see all
   available targets and&nbsp;options.
@@ -177,8 +177,8 @@ any C89‑conforming compiler should&nbsp;suffice.
 #### MSVC
 
 * To build a “*Winthread*”‑enabled binary for Windows using a recent version of
-  the Microsoft Visual Studio C/C++ compiler, from a **Developer Command Prompt
-  for Visual Studio**&nbsp;window,&nbsp;run:
+  the **Microsoft Visual Studio C/C++** compiler, from a **Developer Command
+  Prompt for Visual Studio**&nbsp;window,&nbsp;run:
 
   ```sh
   msvcbuild.bat
@@ -187,23 +187,25 @@ any C89‑conforming compiler should&nbsp;suffice.
 #### MinGW‑w64
 
 * To build a “*WinPthread*”‑enabled binary for Windows using a recent version
-  of the GCC MinGW‑w64 compiler (64‑bit and 32‑bit are
+  of the **GCC MinGW‑w64** compiler (64‑bit and 32‑bit are
   both&nbsp;supported),&nbsp;run:
 
   ```sh
   env CC="x86_64-w64-mingw32ucrt-gcc" make
   ```
 
-  **NB**: Your MinGW‑w64 compiler may be named differently (*e.g.*,
+  **NB**: Your **GCC MinGW‑w64** compiler may be named differently (*e.g.*,
   `x86_64‑w64‑mingw32‑gcc`, `i686‑w64‑mingw32‑gcc`).
 
 ### Multics PL/1
 
 An *experimental* [work‑in‑progress implementation](multics/) is available for
-**Multics**, written in Multics&nbsp;PL/1.  It is being developed on
-Multics&nbsp;MR12.9 using Release 33f of the Multics&nbsp;PL/1&nbsp;compiler.
+**Multics**, written in **Multics&nbsp;PL/1**.  It is being developed on
+**Multics&nbsp;MR12.9** using **Release 33f** of the
+**Multics&nbsp;PL/1**&nbsp;compiler.
 
-* To build the experimental Multics&nbsp;PL/1&nbsp;implementation,&nbsp;run:
+* To build the experimental
+  **Multics&nbsp;PL/1&nbsp;**implementation,&nbsp;run:
 
   ```
   >sl3p>cc>e>make
