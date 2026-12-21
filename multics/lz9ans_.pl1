@@ -41,13 +41,13 @@ lz9ans:
 				fixed bin (35));
         declare hcs_$delentry_file	entry (char (*), char (*),
 				fixed bin (35));
-        declare fs_util_$get_bit_count entry (char (*), char (*),
+        declare fs_util_$get_bit_count	entry (char (*), char (*),
 				fixed bin (24), fixed bin (35));
         declare get_pdir_		entry returns (char (168));
         declare unique_chars_		entry (bit (*)) returns (char (15));
         declare com_err_		entry options (variable);
         declare ioa_		entry options (variable);
-        declare ioa_$ioa_stream entry options (variable);
+        declare ioa_$ioa_stream	entry options (variable);
         declare lz9ans_crc_$update_v1	entry (bit (32) aligned,
 				bit (32) aligned, bit (8) aligned,
 				fixed bin (35) aligned,
@@ -140,7 +140,8 @@ lz9ans:
         declare delete_entry		char (32) unaligned;
         declare resolved_path_len	fixed bin;
 
-        declare (null, addr, mod, divide, substr)	builtin;
+        declare (null, addr, mod, divide, substr)
+				builtin;
 
         call cu_$arg_count (nargs, code);
 
@@ -164,7 +165,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-			"Cannot obtain command-line argument.");
+		        "Cannot obtain command-line argument.");
 
 		    return;
 
@@ -209,7 +210,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-			"Cannot obtain command-line argument.");
+		        "Cannot obtain command-line argument.");
 
 		    return;
 
@@ -222,14 +223,15 @@ lz9ans:
 			  do;
 
 			  if nargs ^= 1 then
-			        do;
+				do;
 
-			        call com_err_ (0, "lz9ans",
-				    "The '--license' option is only valid in isolation.");
+				call com_err_ (0, "lz9ans",
+				    "The '--license' option is only valid in isolation."
+				    );
 
-			        return;
+				return;
 
-			        end;
+				end;
 
 			  call show_license;
 
@@ -241,14 +243,15 @@ lz9ans:
 			  do;
 
 			  if nargs ^= 1 then
-			        do;
+				do;
 
-			        call com_err_ (0, "lz9ans",
-				    "The '--version' option is only valid in isolation.");
+				call com_err_ (0, "lz9ans",
+				    "The '--version' option is only valid in isolation."
+				    );
 
-			        return;
+				return;
 
-			        end;
+				end;
 
 			  call show_version;
 
@@ -264,14 +267,15 @@ lz9ans:
 			  do;
 
 			  if nargs ^= 1 then
-			        do;
+				do;
 
-			        call com_err_ (0, "lz9ans",
-				    "The '--license' option is only valid in isolation.");
+				call com_err_ (0, "lz9ans",
+				    "The '--license' option is only valid in isolation."
+				    );
 
-			        return;
+				return;
 
-			        end;
+				end;
 
 			  call show_license;
 
@@ -283,14 +287,15 @@ lz9ans:
 			  do;
 
 			  if nargs ^= 1 then
-			        do;
+				do;
 
-			        call com_err_ (0, "lz9ans",
-				    "The '--version' option is only valid in isolation.");
+				call com_err_ (0, "lz9ans",
+				    "The '--version' option is only valid in isolation."
+				    );
 
-			        return;
+				return;
 
-			        end;
+				end;
 
 			  call show_version;
 
@@ -374,7 +379,7 @@ lz9ans:
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-			"Cannot obtain command-line option.");
+		        "Cannot obtain command-line option.");
 
 		    return;
 
@@ -417,7 +422,8 @@ lz9ans:
 			  do;
 
 			  call com_err_ (0, "lz9ans",
-			      "A verbose option may be specified only once.");
+			      "A verbose option may be specified only once."
+			      );
 
 			  return;
 
@@ -435,7 +441,8 @@ lz9ans:
 			  do;
 
 			  call com_err_ (0, "lz9ans",
-			      "A history-window option may be specified only once.");
+			      "A history-window option may be specified only once."
+			      );
 
 			  return;
 
@@ -448,7 +455,8 @@ lz9ans:
 				do;
 
 				call com_err_ (0, "lz9ans",
-				    "The -w option requires 32k or 64k.");
+				    "The -w option requires 32k or 64k.")
+				    ;
 
 				return;
 
@@ -461,7 +469,8 @@ lz9ans:
 				do;
 
 				call com_err_ (code, "lz9ans",
-				    "Cannot obtain history-window value.");
+				    "Cannot obtain history-window value."
+				    );
 
 				return;
 
@@ -477,13 +486,15 @@ lz9ans:
 
 				end;
 
-			  if substr (argp -> arg_text, 1, 2) = "32" &
-			      (substr (argp -> arg_text, 3, 1) = "k" |
-			       substr (argp -> arg_text, 3, 1) = "K") then
+			  if substr (argp -> arg_text, 1, 2) = "32"
+			      & (substr (argp -> arg_text, 3, 1) = "k"
+			      | substr (argp -> arg_text, 3, 1) = "K")
+			      then
 				option_window_size = 32768;
-			  else if substr (argp -> arg_text, 1, 2) = "64" &
-			      (substr (argp -> arg_text, 3, 1) = "k" |
-			       substr (argp -> arg_text, 3, 1) = "K") then
+			  else if substr (argp -> arg_text, 1, 2) = "64"
+			      & (substr (argp -> arg_text, 3, 1) = "k"
+			      | substr (argp -> arg_text, 3, 1) = "K")
+			      then
 				option_window_size = 65536;
 			  else
 				do;
@@ -499,13 +510,15 @@ lz9ans:
 		    else if window_option_form = 2 then
 			  do;
 
-			  if substr (argp -> arg_text, 4, 2) = "32" &
-			      (substr (argp -> arg_text, 6, 1) = "k" |
-			       substr (argp -> arg_text, 6, 1) = "K") then
+			  if substr (argp -> arg_text, 4, 2) = "32"
+			      & (substr (argp -> arg_text, 6, 1) = "k"
+			      | substr (argp -> arg_text, 6, 1) = "K")
+			      then
 				option_window_size = 32768;
-			  else if substr (argp -> arg_text, 4, 2) = "64" &
-			      (substr (argp -> arg_text, 6, 1) = "k" |
-			       substr (argp -> arg_text, 6, 1) = "K") then
+			  else if substr (argp -> arg_text, 4, 2) = "64"
+			      & (substr (argp -> arg_text, 6, 1) = "k"
+			      | substr (argp -> arg_text, 6, 1) = "K")
+			      then
 				option_window_size = 65536;
 			  else
 				do;
@@ -520,13 +533,15 @@ lz9ans:
 		    else
 			  do;
 
-			  if substr (argp -> arg_text, 10, 2) = "32" &
-			      (substr (argp -> arg_text, 12, 1) = "k" |
-			       substr (argp -> arg_text, 12, 1) = "K") then
+			  if substr (argp -> arg_text, 10, 2) = "32"
+			      & (substr (argp -> arg_text, 12, 1) = "k"
+			      | substr (argp -> arg_text, 12, 1) = "K")
+			      then
 				option_window_size = 32768;
-			  else if substr (argp -> arg_text, 10, 2) = "64" &
-			      (substr (argp -> arg_text, 12, 1) = "k" |
-			       substr (argp -> arg_text, 12, 1) = "K") then
+			  else if substr (argp -> arg_text, 10, 2) = "64"
+			      & (substr (argp -> arg_text, 12, 1) = "k"
+			      | substr (argp -> arg_text, 12, 1) = "K")
+			      then
 				option_window_size = 65536;
 			  else
 				do;
@@ -544,15 +559,16 @@ lz9ans:
 		    argno = argno + 1;
 
 		    end;
-	      else if operation_mode >= 0 & argl = 2 &
-		  substr (argp -> arg_text, 1, 1) = "-" then
+	      else if operation_mode >= 0 & argl = 2
+		& substr (argp -> arg_text, 1, 1) = "-" then
 		    do;
 
 		    if compression_level_seen then
 			  do;
 
 			  call com_err_ (0, "lz9ans",
-			      "A compression level may be specified only once.");
+			      "A compression level may be specified only once."
+			      );
 
 			  return;
 
@@ -596,7 +612,8 @@ lz9ans:
 
 		    if operation_mode < 0 then
 			  call com_err_ (0, "lz9ans",
-			      "Decompression accepts only -v or --verbose.");
+			      "Decompression accepts only -v or --verbose."
+			      );
 		    else
 			  call com_err_ (0, "lz9ans",
 			      "Unrecognized compression option.");
@@ -650,7 +667,8 @@ lz9ans:
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-			"Cannot resolve input pathname for verbose reporting.");
+		        "Cannot resolve input pathname for verbose reporting."
+		        );
 
 		    return;
 
@@ -664,7 +682,8 @@ lz9ans:
 		    do;
 
 		    call com_err_ (bit_count_code, "lz9ans",
-			"Cannot determine input file bit count for verbose reporting.");
+		        "Cannot determine input file bit count for verbose reporting."
+		        );
 
 		    return;
 
@@ -682,7 +701,8 @@ lz9ans:
 		    do;
 
 		    call com_err_ (code, "lz9ans",
-			"Cannot resolve output pathname for cleanup/reporting.");
+		        "Cannot resolve output pathname for cleanup/reporting."
+		        );
 
 		    return;
 
@@ -768,12 +788,12 @@ lz9ans:
         data_representation = 0;
 
         if operation_mode = -1 then
-	      call decode_frame (in_iocb, out_iocb, okay,
-		data_representation);
+	      call decode_frame (in_iocb, out_iocb, okay, data_representation)
+		;
         else
-	      call encode_frame (in_iocb, out_iocb, operation_mode, window_size,
-		compression_level, okay, delete_output, mode8_error,
-		data_representation);
+	      call encode_frame (in_iocb, out_iocb, operation_mode,
+		window_size, compression_level, okay, delete_output,
+		mode8_error, data_representation);
 
         if ^okay then
 	      do;
@@ -846,7 +866,8 @@ command_cleanup:
 		    do;
 
 		    call com_err_ (bit_count_code, "lz9ans",
-			"Cannot determine output file bit count for verbose reporting.");
+		        "Cannot determine output file bit count for verbose reporting."
+		        );
 
 		    okay = "0"b;
 
@@ -943,12 +964,14 @@ command_cleanup:
 		    end;
 	      else
 		    call ioa_$ioa_stream ("error_output",
-			  "Input size  : ^d Multics bits " ||
-			  "(not a whole number of nonets)", input_bit_count);
+		        "Input size  : ^d Multics bits "
+		        || "(not a whole number of nonets)",
+		        input_bit_count);
 
 	      if output_nonet_valid then
 		    do;
-		    output_nonet_count = divide (output_bit_count, 9, 35, 0);
+		    output_nonet_count =
+		        divide (output_bit_count, 9, 35, 0);
 		    if output_nonet_count = 1 then
 			  call ioa_$ioa_stream ("error_output",
 			      "Output size : ^d Multics bits (1 nonet)",
@@ -960,8 +983,9 @@ command_cleanup:
 		    end;
 	      else
 		    call ioa_$ioa_stream ("error_output",
-			  "Output size : ^d Multics bits " ||
-			  "(not a whole number of nonets)", output_bit_count);
+		        "Output size : ^d Multics bits "
+		        || "(not a whole number of nonets)",
+		        output_bit_count);
 
 	      if operation_mode >= 0 then
 		    do;
@@ -969,32 +993,38 @@ command_cleanup:
 		    if input_nonet_valid then
 			  do;
 			  if data_representation = 8 then
-				  do;
-				  input_octet_count = input_nonet_count;
-				  input_meaningful_bits = input_nonet_count * 8;
-				  call ioa_$ioa_stream ("error_output",
-				      "Mode-8 input representation: ^d octets " ||
-				      "(^d meaningful bits)", input_octet_count,
-				      input_meaningful_bits);
-				  end;
+				do;
+				input_octet_count = input_nonet_count;
+				input_meaningful_bits =
+				    input_nonet_count * 8;
+				call ioa_$ioa_stream ("error_output",
+				    "Mode-8 input representation: ^d octets "
+				    || "(^d meaningful bits)",
+				    input_octet_count,
+				    input_meaningful_bits);
+				end;
 			  else if data_representation = 9 then
-				  do;
-				  input_meaningful_bits = input_nonet_count * 9;
-				  input_octet_count = divide (input_meaningful_bits + 7,
-				      8, 35, 0);
-				  call ioa_$ioa_stream ("error_output",
-				      "Packed mode-9 input representation: ^d octets " ||
-				      "(^d meaningful bits)", input_octet_count,
-				      input_meaningful_bits);
-				  end;
+				do;
+				input_meaningful_bits =
+				    input_nonet_count * 9;
+				input_octet_count =
+				    divide (input_meaningful_bits + 7,
+				    8, 35, 0);
+				call ioa_$ioa_stream ("error_output",
+				    "Packed mode-9 input representation: ^d octets "
+				    || "(^d meaningful bits)",
+				    input_octet_count,
+				    input_meaningful_bits);
+				end;
 			  else
-				  call ioa_$ioa_stream ("error_output",
-				      "Cannot determine input representation size");
+				call ioa_$ioa_stream ("error_output",
+				    "Cannot determine input representation size"
+				    );
 			  end;
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "Input representation size unavailable " ||
-			      "(not a whole number of nonets)");
+			      "Input representation size unavailable "
+			      || "(not a whole number of nonets)");
 
 		    if output_nonet_valid then
 			  do;
@@ -1006,12 +1036,14 @@ command_cleanup:
 			  end;
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "LZ9ANS stream size unavailable " ||
+			      "LZ9ANS stream size unavailable "
+			      ||
 			      "(output is not a whole number of nonets)");
 
-		    logical_sizes_valid = input_nonet_valid &
-			  output_nonet_valid & (data_representation = 8 |
-			  data_representation = 9);
+		    logical_sizes_valid =
+		        input_nonet_valid & output_nonet_valid
+		        & (data_representation = 8
+		        | data_representation = 9);
 		    end;
 	      else
 		    do;
@@ -1026,42 +1058,50 @@ command_cleanup:
 			  end;
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "LZ9ANS stream size unavailable " ||
+			      "LZ9ANS stream size unavailable "
+			      ||
 			      "(input is not a whole number of nonets)");
 
 		    if output_nonet_valid then
 			  do;
 			  if data_representation = 8 then
-				  do;
-				  output_octet_count = output_nonet_count;
-				  output_meaningful_bits = output_nonet_count * 8;
-				  call ioa_$ioa_stream ("error_output",
-				      "Mode-8 output representation: ^d octets " ||
-				      "(^d meaningful bits)", output_octet_count,
-				      output_meaningful_bits);
-				  end;
+				do;
+				output_octet_count = output_nonet_count;
+				output_meaningful_bits =
+				    output_nonet_count * 8;
+				call ioa_$ioa_stream ("error_output",
+				    "Mode-8 output representation: ^d octets "
+				    || "(^d meaningful bits)",
+				    output_octet_count,
+				    output_meaningful_bits);
+				end;
 			  else if data_representation = 9 then
-				  do;
-				  output_meaningful_bits = output_nonet_count * 9;
-				  output_octet_count = divide (output_meaningful_bits + 7,
-				      8, 35, 0);
-				  call ioa_$ioa_stream ("error_output",
-				      "Packed mode-9 output representation: ^d octets " ||
-				      "(^d meaningful bits)", output_octet_count,
-				      output_meaningful_bits);
-				  end;
+				do;
+				output_meaningful_bits =
+				    output_nonet_count * 9;
+				output_octet_count =
+				    divide (output_meaningful_bits + 7,
+				    8, 35, 0);
+				call ioa_$ioa_stream ("error_output",
+				    "Packed mode-9 output representation: ^d octets "
+				    || "(^d meaningful bits)",
+				    output_octet_count,
+				    output_meaningful_bits);
+				end;
 			  else
-				  call ioa_$ioa_stream ("error_output",
-				      "Cannot determine output representation size");
+				call ioa_$ioa_stream ("error_output",
+				    "Cannot determine output representation size"
+				    );
 			  end;
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "Output representation size unavailable " ||
-			      "(not a whole number of nonets)");
+			      "Output representation size unavailable "
+			      || "(not a whole number of nonets)");
 
-		    logical_sizes_valid = input_nonet_valid &
-			  output_nonet_valid & (data_representation = 8 |
-			  data_representation = 9);
+		    logical_sizes_valid =
+		        input_nonet_valid & output_nonet_valid
+		        & (data_representation = 8
+		        | data_representation = 9);
 		    end;
 
 	      if logical_sizes_valid then
@@ -1069,27 +1109,31 @@ command_cleanup:
 		    if input_octet_count = 0 then
 			  do;
 			  if operation_mode >= 0 then
-				  call ioa_$ioa_stream ("error_output",
-				      "Compression ratio : n/a (empty input)");
+				call ioa_$ioa_stream ("error_output",
+				    "Compression ratio : n/a (empty input)"
+				    );
 			  else
-				  call ioa_$ioa_stream ("error_output",
-				      "Output/input size ratio : n/a (empty input)");
+				call ioa_$ioa_stream ("error_output",
+				    "Output/input size ratio : n/a (empty input)"
+				    );
 			  end;
 		    else if operation_mode >= 0 then
 			  do;
 			  report_value = output_octet_count;
-			  report_value = report_value / input_octet_count * 100;
+			  report_value =
+			      report_value / input_octet_count * 100;
 			  call ioa_$ioa_stream ("error_output",
 			      "Compression ratio (output/input)  : ^.2f%",
 			      report_value);
 
 			  if output_octet_count = 0 then
-				  report_value = 0;
+				report_value = 0;
 			  else
-				  do;
-				  report_value = input_octet_count;
-				  report_value = report_value / output_octet_count;
-				  end;
+				do;
+				report_value = input_octet_count;
+				report_value =
+				    report_value / output_octet_count;
+				end;
 
 			  call ioa_$ioa_stream ("error_output",
 			      "Compression factor (input/output) : ^.3f:1",
@@ -1098,33 +1142,36 @@ command_cleanup:
 		    else
 			  do;
 			  report_value = output_octet_count;
-			  report_value = report_value / input_octet_count * 100;
+			  report_value =
+			      report_value / input_octet_count * 100;
 			  call ioa_$ioa_stream ("error_output",
-			      "Output/input size ratio : ^.2f%", report_value);
+			      "Output/input size ratio : ^.2f%",
+			      report_value);
 			  end;
 		    end;
 	      else
 		    do;
 		    if operation_mode >= 0 then
 			  call ioa_$ioa_stream ("error_output",
-			      "Compression ratio : n/a (representation sizes unavailable)");
+			      "Compression ratio : n/a (representation sizes unavailable)"
+			      );
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "Output/input size ratio : n/a " ||
-			      "(representation sizes unavailable)");
+			      "Output/input size ratio : n/a "
+			      || "(representation sizes unavailable)");
 		    end;
 
 	      if input_bit_count = 0 then
 		    call ioa_$ioa_stream ("error_output",
-			  "Multics file-bit ratio (output/input) : n/a " ||
-			  "(empty input)");
+		        "Multics file-bit ratio (output/input) : n/a "
+		        || "(empty input)");
 	      else
 		    do;
 		    report_value = output_bit_count;
 		    report_value = report_value / input_bit_count * 100;
 		    call ioa_$ioa_stream ("error_output",
-			  "Multics file-bit ratio (output/input) : ^.2f%",
-			  report_value);
+		        "Multics file-bit ratio (output/input) : ^.2f%",
+		        report_value);
 		    end;
 
 	      end;
@@ -1132,94 +1179,93 @@ command_cleanup:
         return;
 
 show_usage:
-	      procedure;
+        procedure;
 
-	      call ioa_ ("LZ9ANS Multics reference compressor/decompressor ^a",
-		PROGRAM_VERSION);
-	      call ioa_ ("");
-	      call ioa_ ("Usage:");
-	      call ioa_ ("  lz9ans <c8|c9|c> <input> <output> [-1..-9] " ||
-		"[-v] [-w=W]");
-	      call ioa_ ("  lz9ans d <input> <output> [-v]");
-	      call ioa_ ("");
-	      call ioa_ ("  c8: 8-bit input; c9: 9-bit input, " ||
-		"c: determine automatically");
-	      call ioa_ ("");
-	      call ioa_ ("  -1..-9            1-4: fast; 5-8: tight; " ||
-		"9: maximum (default: -5)");
-	      call ioa_ ("  -v, --verbose     report file size and compression " ||
-		"ratio details");
-	      call ioa_ ("  -w, --window=W    use W (32k or 64k) history window " ||
-		"(default: 32k)");
-	      call ioa_ ("  -L, --license     show the license " ||
-		"terms and conditions and exit");
-	      call ioa_ ("  -V, --version     show program version and exit");
-	      call ioa_ ("  -h, --help        show this help text and exit");
+        call ioa_ ("LZ9ANS Multics reference compressor/decompressor ^a",
+	  PROGRAM_VERSION);
+        call ioa_ ("");
+        call ioa_ ("Usage:");
+        call ioa_ ("  lz9ans <c8|c9|c> <input> <output> [-1..-9] "
+	  || "[-v] [-w=W]");
+        call ioa_ ("  lz9ans d <input> <output> [-v]");
+        call ioa_ ("");
+        call ioa_ ("  c8: 8-bit input; c9: 9-bit input, "
+	  || "c: determine automatically");
+        call ioa_ ("");
+        call ioa_ ("  -1..-9            1-4: fast; 5-8: tight; "
+	  || "9: maximum (default: -5)");
+        call ioa_ ("  -v, --verbose     report file size and compression "
+	  || "ratio details");
+        call ioa_ ("  -w, --window=W    use W (32k or 64k) history window "
+	  || "(default: 32k)");
+        call ioa_ ("  -L, --license     show the license "
+	  || "terms and conditions and exit");
+        call ioa_ ("  -V, --version     show program version and exit");
+        call ioa_ ("  -h, --help        show this help text and exit");
 
-	      return;
+        return;
 
-	      end show_usage;
+        end show_usage;
 
 /* ------------------------------------------------------------------------- */
 
 show_license:
-	      procedure;
+        procedure;
 
-	      call ioa_ ("MIT License");
-	      call ioa_ ("");
-	      call ioa_ ("Copyright (c) 2025-2026 Jeffrey H. Johnson " ||
-		"<johnsonjh.dev@gmail.com>");
-	      call ioa_ ("Copyright (c) 2025-2026 The DPS8M Development " ||
-		"Team");
-	      call ioa_ ("");
-	      call ioa_ ("Permission is hereby granted, free of charge, to " ||
-		"any person obtaining");
-	      call ioa_ ("a copy of this software and associated " ||
-		"documentation files (the");
-	      call ioa_ ("""Software""), to deal in the Software without " ||
-		"restriction, including");
-	      call ioa_ ("without limitation the rights to use, copy, " ||
-		"modify, merge, publish,");
-	      call ioa_ ("distribute, sublicense, and/or sell copies of " ||
-		"the Software, and to");
-	      call ioa_ ("permit persons to whom the Software is furnished " ||
-		"to do so, subject");
-	      call ioa_ ("to the following conditions:");
-	      call ioa_ ("");
-	      call ioa_ ("The above copyright notice and this permission " ||
-		"notice shall be");
-	      call ioa_ ("included in all copies or substantial portions " ||
-		"of the Software.");
-	      call ioa_ ("");
-	      call ioa_ ("THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT " ||
-		"WARRANTY OF ANY KIND,");
-	      call ioa_ ("EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO " ||
-		"THE WARRANTIES OF");
-	      call ioa_ ("MERCHANTABILITY, FITNESS FOR A PARTICULAR " ||
-		"PURPOSE AND NONINFRINGEMENT.");
-	      call ioa_ ("IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT " ||
-		"HOLDERS BE LIABLE FOR ANY");
-	      call ioa_ ("CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN " ||
-		"ACTION OF CONTRACT,");
-	      call ioa_ ("TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN " ||
-		"CONNECTION WITH THE");
-	      call ioa_ ("SOFTWARE OR THE USE OR OTHER DEALINGS IN THE " ||
-		"SOFTWARE.");
+        call ioa_ ("MIT License");
+        call ioa_ ("");
+        call ioa_ ("Copyright (c) 2025-2026 Jeffrey H. Johnson "
+	  || "<johnsonjh.dev@gmail.com>");
+        call ioa_ ("Copyright (c) 2025-2026 The DPS8M Development " || "Team");
+        call ioa_ ("");
+        call ioa_ ("Permission is hereby granted, free of charge, to "
+	  || "any person obtaining");
+        call ioa_ ("a copy of this software and associated "
+	  || "documentation files (the");
+        call ioa_ ("""Software""), to deal in the Software without "
+	  || "restriction, including");
+        call ioa_ ("without limitation the rights to use, copy, "
+	  || "modify, merge, publish,");
+        call ioa_ ("distribute, sublicense, and/or sell copies of "
+	  || "the Software, and to");
+        call ioa_ ("permit persons to whom the Software is furnished "
+	  || "to do so, subject");
+        call ioa_ ("to the following conditions:");
+        call ioa_ ("");
+        call ioa_ ("The above copyright notice and this permission "
+	  || "notice shall be");
+        call ioa_ ("included in all copies or substantial portions "
+	  || "of the Software.");
+        call ioa_ ("");
+        call ioa_ ("THE SOFTWARE IS PROVIDED ""AS IS"", WITHOUT "
+	  || "WARRANTY OF ANY KIND,");
+        call ioa_ ("EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO "
+	  || "THE WARRANTIES OF");
+        call ioa_ ("MERCHANTABILITY, FITNESS FOR A PARTICULAR "
+	  || "PURPOSE AND NONINFRINGEMENT.");
+        call ioa_ ("IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT "
+	  || "HOLDERS BE LIABLE FOR ANY");
+        call ioa_ ("CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN "
+	  || "ACTION OF CONTRACT,");
+        call ioa_ ("TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN "
+	  || "CONNECTION WITH THE");
+        call ioa_ ("SOFTWARE OR THE USE OR OTHER DEALINGS IN THE "
+	  || "SOFTWARE.");
 
-	      return;
+        return;
 
-	      end show_license;
+        end show_license;
 
 /* ------------------------------------------------------------------------- */
 
 show_version:
-	      procedure;
+        procedure;
 
-	      call ioa_ ("lz9ans ^a", PROGRAM_VERSION);
+        call ioa_ ("lz9ans ^a", PROGRAM_VERSION);
 
-	      return;
+        return;
 
-	      end show_version;
+        end show_version;
 
 /* ------------------------------------------------------------------------- */
 decode_frame:
