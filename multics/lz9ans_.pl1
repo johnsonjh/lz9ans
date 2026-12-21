@@ -120,6 +120,14 @@ lz9ans:
         declare input_octet_count	fixed bin (35) initial (0);
         declare output_nonet_count	fixed bin (35) initial (0);
         declare output_octet_count	fixed bin (35) initial (0);
+        declare input_meaningful_bits	fixed bin (35) initial (0);
+        declare output_meaningful_bits	fixed bin (35) initial (0);
+        declare input_stream_bits	fixed bin (35) initial (0);
+        declare output_stream_bits	fixed bin (35) initial (0);
+        declare input_nonet_valid	bit (1) aligned initial ("0"b);
+        declare output_nonet_valid	bit (1) aligned initial ("0"b);
+        declare logical_sizes_valid	bit (1) aligned initial ("0"b);
+        declare data_representation	fixed bin (35) initial (0);
         declare bit_count_code	fixed bin (35) initial (0);
         declare report_value		float bin (63);
         declare delete_output		bit (1) aligned initial ("0"b);
@@ -757,11 +765,15 @@ lz9ans:
 
         out_open = "1"b;
 
+        data_representation = 0;
+
         if operation_mode = -1 then
-	      call decode_frame (in_iocb, out_iocb, okay);
+	      call decode_frame (in_iocb, out_iocb, okay,
+		data_representation);
         else
 	      call encode_frame (in_iocb, out_iocb, operation_mode, window_size,
-		compression_level, okay, delete_output, mode8_error);
+		compression_level, okay, delete_output, mode8_error,
+		data_representation);
 
         if ^okay then
 	      do;
@@ -894,127 +906,225 @@ command_cleanup:
 
 	      end;
 
+/*
+   Multics files store one native 9-bit character per nonet.  A compressed
+   LZ9ANS stream stores one 8-bit octet in each nonet.  Native mode-8 data
+   maps one octet per nonet; native mode-9 data packs 9N meaningful bits
+   into CEIL(9N/8) octets.  Use the frame representation, not divisibility
+   of the physical file bit count by eight, to select the logical size.
+*/
+
         if verbose & okay then
 	      do;
 
-	      if mod (input_bit_count, 9) = 0 then
+	      input_nonet_valid = (mod (input_bit_count, 9) = 0);
+	      output_nonet_valid = (mod (output_bit_count, 9) = 0);
+	      logical_sizes_valid = "0"b;
+	      input_nonet_count = 0;
+	      output_nonet_count = 0;
+	      input_octet_count = 0;
+	      output_octet_count = 0;
+	      input_meaningful_bits = 0;
+	      output_meaningful_bits = 0;
+	      input_stream_bits = 0;
+	      output_stream_bits = 0;
+
+	      if input_nonet_valid then
 		    do;
 		    input_nonet_count = divide (input_bit_count, 9, 35, 0);
-
-		    if mod (input_bit_count, 8) = 0 then
-			  do;
-			  input_octet_count =
-			      divide (input_bit_count, 8, 35, 0);
+		    if input_nonet_count = 1 then
 			  call ioa_$ioa_stream ("error_output",
-			      "Input size  : ^d bits (^d nonets, ^d octets)",
-			      input_bit_count, input_nonet_count,
-			      input_octet_count);
-			  end;
-		    else if input_nonet_count = 1 then
-			  call ioa_$ioa_stream ("error_output",
-			      "Input size  : ^d bits (1 nonet)",
+			      "Input size  : ^d Multics bits (1 nonet)",
 			      input_bit_count);
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "Input size  : ^d bits (^d nonets)",
+			      "Input size  : ^d Multics bits (^d nonets)",
 			      input_bit_count, input_nonet_count);
 		    end;
-	      else if mod (input_bit_count, 8) = 0 then
-		    do;
-		    input_octet_count = divide (input_bit_count, 8, 35, 0);
-		    if input_octet_count = 1 then
-			  call ioa_$ioa_stream ("error_output",
-			      "Input size  : ^d bits (1 octet)",
-			      input_bit_count);
-		    else
-			  call ioa_$ioa_stream ("error_output",
-			      "Input size  : ^d bits (^d octets)",
-			      input_bit_count, input_octet_count);
-		    end;
 	      else
 		    call ioa_$ioa_stream ("error_output",
-			  "Input size  : ^d bits", input_bit_count);
+			  "Input size  : ^d Multics bits " ||
+			  "(not a whole number of nonets)", input_bit_count);
 
-	      if mod (output_bit_count, 9) = 0 then
+	      if output_nonet_valid then
 		    do;
 		    output_nonet_count = divide (output_bit_count, 9, 35, 0);
-
-		    if mod (output_bit_count, 8) = 0 then
-			  do;
-			  output_octet_count =
-			      divide (output_bit_count, 8, 35, 0);
+		    if output_nonet_count = 1 then
 			  call ioa_$ioa_stream ("error_output",
-			      "Output size : ^d bits (^d nonets, ^d octets)",
-			      output_bit_count, output_nonet_count,
-			      output_octet_count);
-			  end;
-		    else if output_nonet_count = 1 then
-			  call ioa_$ioa_stream ("error_output",
-			      "Output size : ^d bits (1 nonet)",
+			      "Output size : ^d Multics bits (1 nonet)",
 			      output_bit_count);
 		    else
 			  call ioa_$ioa_stream ("error_output",
-			      "Output size : ^d bits (^d nonets)",
+			      "Output size : ^d Multics bits (^d nonets)",
 			      output_bit_count, output_nonet_count);
 		    end;
-	      else if mod (output_bit_count, 8) = 0 then
-		    do;
-		    output_octet_count =
-			  divide (output_bit_count, 8, 35, 0);
-		    if output_octet_count = 1 then
-			  call ioa_$ioa_stream ("error_output",
-			      "Output size : ^d bits (1 octet)",
-			      output_bit_count);
-		    else
-			  call ioa_$ioa_stream ("error_output",
-			      "Output size : ^d bits (^d octets)",
-			      output_bit_count, output_octet_count);
-		    end;
 	      else
 		    call ioa_$ioa_stream ("error_output",
-			  "Output size : ^d bits", output_bit_count);
+			  "Output size : ^d Multics bits " ||
+			  "(not a whole number of nonets)", output_bit_count);
 
-	      if input_bit_count = 0 then
+	      if operation_mode >= 0 then
 		    do;
 
-		    if operation_mode >= 0 then
-			  call ioa_$ioa_stream ("error_output",
-		"Compression ratio : n/a (empty input)");
+		    if input_nonet_valid then
+			  do;
+			  if data_representation = 8 then
+				  do;
+				  input_octet_count = input_nonet_count;
+				  input_meaningful_bits = input_nonet_count * 8;
+				  call ioa_$ioa_stream ("error_output",
+				      "Mode-8 input representation: ^d octets " ||
+				      "(^d meaningful bits)", input_octet_count,
+				      input_meaningful_bits);
+				  end;
+			  else if data_representation = 9 then
+				  do;
+				  input_meaningful_bits = input_nonet_count * 9;
+				  input_octet_count = divide (input_meaningful_bits + 7,
+				      8, 35, 0);
+				  call ioa_$ioa_stream ("error_output",
+				      "Packed mode-9 input representation: ^d octets " ||
+				      "(^d meaningful bits)", input_octet_count,
+				      input_meaningful_bits);
+				  end;
+			  else
+				  call ioa_$ioa_stream ("error_output",
+				      "Cannot determine input representation size");
+			  end;
 		    else
 			  call ioa_$ioa_stream ("error_output",
-		"Output/input size ratio : n/a (empty input)");
+			      "Input representation size unavailable " ||
+			      "(not a whole number of nonets)");
 
+		    if output_nonet_valid then
+			  do;
+			  output_octet_count = output_nonet_count;
+			  output_stream_bits = output_octet_count * 8;
+			  call ioa_$ioa_stream ("error_output",
+			      "LZ9ANS stream: ^d bits (^d octets)",
+			      output_stream_bits, output_octet_count);
+			  end;
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "LZ9ANS stream size unavailable " ||
+			      "(output is not a whole number of nonets)");
+
+		    logical_sizes_valid = input_nonet_valid &
+			  output_nonet_valid & (data_representation = 8 |
+			  data_representation = 9);
 		    end;
-	      else if operation_mode >= 0 then
+	      else
 		    do;
 
-		    report_value = output_bit_count;
-		    report_value = report_value / input_bit_count * 100;
-		    call ioa_$ioa_stream ("error_output",
-			"Compression ratio (output/input)  : ^.2f%",
-			report_value);
+		    if input_nonet_valid then
+			  do;
+			  input_octet_count = input_nonet_count;
+			  input_stream_bits = input_octet_count * 8;
+			  call ioa_$ioa_stream ("error_output",
+			      "LZ9ANS stream: ^d bits (^d octets)",
+			      input_stream_bits, input_octet_count);
+			  end;
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "LZ9ANS stream size unavailable " ||
+			      "(input is not a whole number of nonets)");
 
-		    if output_bit_count = 0 then
-			  report_value = 0;
+		    if output_nonet_valid then
+			  do;
+			  if data_representation = 8 then
+				  do;
+				  output_octet_count = output_nonet_count;
+				  output_meaningful_bits = output_nonet_count * 8;
+				  call ioa_$ioa_stream ("error_output",
+				      "Mode-8 output representation: ^d octets " ||
+				      "(^d meaningful bits)", output_octet_count,
+				      output_meaningful_bits);
+				  end;
+			  else if data_representation = 9 then
+				  do;
+				  output_meaningful_bits = output_nonet_count * 9;
+				  output_octet_count = divide (output_meaningful_bits + 7,
+				      8, 35, 0);
+				  call ioa_$ioa_stream ("error_output",
+				      "Packed mode-9 output representation: ^d octets " ||
+				      "(^d meaningful bits)", output_octet_count,
+				      output_meaningful_bits);
+				  end;
+			  else
+				  call ioa_$ioa_stream ("error_output",
+				      "Cannot determine output representation size");
+			  end;
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "Output representation size unavailable " ||
+			      "(not a whole number of nonets)");
+
+		    logical_sizes_valid = input_nonet_valid &
+			  output_nonet_valid & (data_representation = 8 |
+			  data_representation = 9);
+		    end;
+
+	      if logical_sizes_valid then
+		    do;
+		    if input_octet_count = 0 then
+			  do;
+			  if operation_mode >= 0 then
+				  call ioa_$ioa_stream ("error_output",
+				      "Compression ratio : n/a (empty input)");
+			  else
+				  call ioa_$ioa_stream ("error_output",
+				      "Output/input size ratio : n/a (empty input)");
+			  end;
+		    else if operation_mode >= 0 then
+			  do;
+			  report_value = output_octet_count;
+			  report_value = report_value / input_octet_count * 100;
+			  call ioa_$ioa_stream ("error_output",
+			      "Compression ratio (output/input)  : ^.2f%",
+			      report_value);
+
+			  if output_octet_count = 0 then
+				  report_value = 0;
+			  else
+				  do;
+				  report_value = input_octet_count;
+				  report_value = report_value / output_octet_count;
+				  end;
+
+			  call ioa_$ioa_stream ("error_output",
+			      "Compression factor (input/output) : ^.3f:1",
+			      report_value);
+			  end;
 		    else
 			  do;
-			  report_value = input_bit_count;
-			  report_value = report_value / output_bit_count;
+			  report_value = output_octet_count;
+			  report_value = report_value / input_octet_count * 100;
+			  call ioa_$ioa_stream ("error_output",
+			      "Output/input size ratio : ^.2f%", report_value);
 			  end;
-
-		    call ioa_$ioa_stream ("error_output",
-			"Compression factor (input/output) : ^.3f:1",
-			report_value);
-
 		    end;
 	      else
 		    do;
+		    if operation_mode >= 0 then
+			  call ioa_$ioa_stream ("error_output",
+			      "Compression ratio : n/a (representation sizes unavailable)");
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "Output/input size ratio : n/a " ||
+			      "(representation sizes unavailable)");
+		    end;
 
+	      if input_bit_count = 0 then
+		    call ioa_$ioa_stream ("error_output",
+			  "Multics file-bit ratio (output/input) : n/a " ||
+			  "(empty input)");
+	      else
+		    do;
 		    report_value = output_bit_count;
 		    report_value = report_value / input_bit_count * 100;
 		    call ioa_$ioa_stream ("error_output",
-		"Output/input size ratio : ^.2f%", report_value);
-
+			  "Multics file-bit ratio (output/input) : ^.2f%",
+			  report_value);
 		    end;
 
 	      end;
@@ -1028,9 +1138,9 @@ show_usage:
 		PROGRAM_VERSION);
 	      call ioa_ ("");
 	      call ioa_ ("Usage:");
-	      call ioa_ ("  ../lz9ans <c8|c9|c> <input> <output> [-1..-9] " ||
+	      call ioa_ ("  lz9ans <c8|c9|c> <input> <output> [-1..-9] " ||
 		"[-v] [-w=W]");
-	      call ioa_ ("  ../lz9ans d <input> <output> [-v]");
+	      call ioa_ ("  lz9ans d <input> <output> [-v]");
 	      call ioa_ ("");
 	      call ioa_ ("  c8: 8-bit input; c9: 9-bit input, " ||
 		"c: determine automatically");
@@ -1113,11 +1223,12 @@ show_version:
 
 /* ------------------------------------------------------------------------- */
 decode_frame:
-        procedure (input_iocb, output_iocb, success);
+        procedure (input_iocb, output_iocb, success, data_representation);
 
         declare input_iocb		ptr;
         declare output_iocb		ptr;
         declare success		bit (1) aligned;
+        declare data_representation	fixed bin (35);
 
         declare BLOCK_N		fixed bin (35) initial (32768);
         declare WINDOW_32		fixed bin (35) initial (32768);
@@ -1328,6 +1439,7 @@ decode_frame:
         in_chars_ptr = addr (in_chars);
         out_chars_ptr = addr (out_chars);
         success = "0"b;
+        data_representation = 0;
         in_pos = 1;
         in_avail = 0;
         in_eof = "0"b;
@@ -1594,6 +1706,7 @@ decode_frame:
         if ^flush_output () then
 	      return;
 
+        data_representation = out_mode;
         success = "1"b;
 
         return;
@@ -4051,7 +4164,8 @@ decode_end:
 
 encode_frame:
         procedure (input_iocb, output_iocb, representation, window_size,
-	  compression_level, success, remove_output, mode8_error);
+	  compression_level, success, remove_output, mode8_error,
+	  data_representation);
 
         declare input_iocb		ptr;
         declare output_iocb		ptr;
@@ -4061,6 +4175,7 @@ encode_frame:
         declare success		bit (1) aligned;
         declare remove_output		bit (1) aligned;
         declare mode8_error		bit (1) aligned;
+        declare data_representation	fixed bin (35);
 
         declare BLOCK_N		fixed bin (35) int static
 				options (constant) init (32768);
@@ -5201,6 +5316,7 @@ encode_frame:
         success = "0"b;
         remove_output = "0"b;
         mode8_error = "0"b;
+        data_representation = 0;
         saw_9bit = "0"b;
         input_eof = "0"b;
         input_failed = "0"b;
@@ -5686,6 +5802,7 @@ encode_blocks:
 
 	      end;
 
+        data_representation = output_representation;
         success = "1"b;
 
 encode_cleanup:
