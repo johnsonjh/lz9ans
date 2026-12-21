@@ -116,6 +116,10 @@ lz9ans:
         declare window_option_seen	bit (1) aligned initial ("0"b);
         declare input_bit_count	fixed bin (24) initial (0);
         declare output_bit_count	fixed bin (24) initial (0);
+        declare input_nonet_count	fixed bin (35) initial (0);
+        declare input_octet_count	fixed bin (35) initial (0);
+        declare output_nonet_count	fixed bin (35) initial (0);
+        declare output_octet_count	fixed bin (35) initial (0);
         declare bit_count_code	fixed bin (35) initial (0);
         declare report_value		float bin (63);
         declare delete_output		bit (1) aligned initial ("0"b);
@@ -128,7 +132,7 @@ lz9ans:
         declare delete_entry		char (32) unaligned;
         declare resolved_path_len	fixed bin;
 
-        declare (null, addr, substr)	builtin;
+        declare (null, addr, mod, divide, substr)	builtin;
 
         call cu_$arg_count (nargs, code);
 
@@ -893,10 +897,82 @@ command_cleanup:
         if verbose & okay then
 	      do;
 
-	      call ioa_$ioa_stream ("error_output",
-		"Input size  : ^d bits", input_bit_count);
-	      call ioa_$ioa_stream ("error_output",
-		"Output size : ^d bits", output_bit_count);
+	      if mod (input_bit_count, 9) = 0 then
+		    do;
+		    input_nonet_count = divide (input_bit_count, 9, 35, 0);
+
+		    if mod (input_bit_count, 8) = 0 then
+			  do;
+			  input_octet_count =
+			      divide (input_bit_count, 8, 35, 0);
+			  call ioa_$ioa_stream ("error_output",
+			      "Input size  : ^d bits (^d nonets, ^d octets)",
+			      input_bit_count, input_nonet_count,
+			      input_octet_count);
+			  end;
+		    else if input_nonet_count = 1 then
+			  call ioa_$ioa_stream ("error_output",
+			      "Input size  : ^d bits (1 nonet)",
+			      input_bit_count);
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "Input size  : ^d bits (^d nonets)",
+			      input_bit_count, input_nonet_count);
+		    end;
+	      else if mod (input_bit_count, 8) = 0 then
+		    do;
+		    input_octet_count = divide (input_bit_count, 8, 35, 0);
+		    if input_octet_count = 1 then
+			  call ioa_$ioa_stream ("error_output",
+			      "Input size  : ^d bits (1 octet)",
+			      input_bit_count);
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "Input size  : ^d bits (^d octets)",
+			      input_bit_count, input_octet_count);
+		    end;
+	      else
+		    call ioa_$ioa_stream ("error_output",
+			  "Input size  : ^d bits", input_bit_count);
+
+	      if mod (output_bit_count, 9) = 0 then
+		    do;
+		    output_nonet_count = divide (output_bit_count, 9, 35, 0);
+
+		    if mod (output_bit_count, 8) = 0 then
+			  do;
+			  output_octet_count =
+			      divide (output_bit_count, 8, 35, 0);
+			  call ioa_$ioa_stream ("error_output",
+			      "Output size : ^d bits (^d nonets, ^d octets)",
+			      output_bit_count, output_nonet_count,
+			      output_octet_count);
+			  end;
+		    else if output_nonet_count = 1 then
+			  call ioa_$ioa_stream ("error_output",
+			      "Output size : ^d bits (1 nonet)",
+			      output_bit_count);
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "Output size : ^d bits (^d nonets)",
+			      output_bit_count, output_nonet_count);
+		    end;
+	      else if mod (output_bit_count, 8) = 0 then
+		    do;
+		    output_octet_count =
+			  divide (output_bit_count, 8, 35, 0);
+		    if output_octet_count = 1 then
+			  call ioa_$ioa_stream ("error_output",
+			      "Output size : ^d bits (1 octet)",
+			      output_bit_count);
+		    else
+			  call ioa_$ioa_stream ("error_output",
+			      "Output size : ^d bits (^d octets)",
+			      output_bit_count, output_octet_count);
+		    end;
+	      else
+		    call ioa_$ioa_stream ("error_output",
+			  "Output size : ^d bits", output_bit_count);
 
 	      if input_bit_count = 0 then
 		    do;
