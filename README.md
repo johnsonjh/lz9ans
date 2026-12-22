@@ -206,7 +206,7 @@ An *experimental* [work‑in‑progress implementation](multics/) is available f
 **Multics&nbsp;PL/1&nbsp;compiler**.
 
 * To build the experimental
-  **Multics&nbsp;PL/1&nbsp;**implementation,&nbsp;run:
+  **Multics&nbsp;PL/1**&nbsp;implementation,&nbsp;run:
 
   ```
   >sl3p>cc>e>make
