@@ -230,8 +230,8 @@ An *experimental* [work‑in‑progress implementation](multics/) is available f
 
 * In addition to the terms and conditions of the
   [LLVM AI Tool Use Policy](https://llvm.org/docs/AIToolPolicy.html), all usage
-  of any large languages model or other generative artificial intelligence
-  tool ***must*** include a note *in the contributed source code*
+  of any large language models or other generative artificial intelligence
+  tools ***must*** include a note *in the source code*
   (*e.g.*,&nbsp;`AI/LLM code generation was used for this file [or function]`).
 
 ## Notes
