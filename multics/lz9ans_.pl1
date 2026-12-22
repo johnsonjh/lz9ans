@@ -81,7 +81,7 @@ lz9ans:
 
         declare PROGRAM_VERSION	char (21) int static
 				options (constant)
-				init ("v0.9.55s (2026-12-21)");
+				init ("v0.9.55t (2026-12-22)");
 
         declare nargs		fixed bin;
         declare argno		fixed bin;
@@ -147,28 +147,21 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
 	      call com_err_ (code, "lz9ans",
 		"Cannot obtain command-line argument count.");
-
 	      return;
-
 	      end;
 
 /* Help takes precedence over every other command-line argument. */
 
         do argno = 1 to nargs;
-
 	      call cu_$arg_ptr (argno, argp, argl, code);
 
 	      if code ^= 0 then
 		    do;
-
 		    call com_err_ (code, "lz9ans",
 		        "Cannot obtain command-line argument.");
-
 		    return;
-
 		    end;
 
 	      if argl = 2 then
@@ -176,44 +169,31 @@ lz9ans:
 
 		    if substr (argp -> arg_text, 1, 2) = "-h" then
 			  do;
-
 			  call show_usage;
-
 			  return;
-
 			  end;
-
 		    end;
 	      else if argl = 6 then
 		    do;
 
 		    if substr (argp -> arg_text, 1, 6) = "--help" then
 			  do;
-
 			  call show_usage;
-
 			  return;
-
 			  end;
-
 		    end;
-
         end;
 
 /* License and version output are valid only as the sole argument. */
 
         do argno = 1 to nargs;
-
 	      call cu_$arg_ptr (argno, argp, argl, code);
 
 	      if code ^= 0 then
 		    do;
-
 		    call com_err_ (code, "lz9ans",
 		        "Cannot obtain command-line argument.");
-
 		    return;
-
 		    end;
 
 	      if argl = 2 then
@@ -224,19 +204,14 @@ lz9ans:
 
 			  if nargs ^= 1 then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The '--license' option is only valid in isolation."
 				    );
-
 				return;
-
 				end;
 
 			  call show_license;
-
 			  return;
-
 			  end;
 
 		    if substr (argp -> arg_text, 1, 2) = "-V" then
@@ -244,21 +219,15 @@ lz9ans:
 
 			  if nargs ^= 1 then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The '--version' option is only valid in isolation."
 				    );
-
 				return;
-
 				end;
 
 			  call show_version;
-
 			  return;
-
 			  end;
-
 		    end;
 	      else if argl = 9 then
 		    do;
@@ -268,19 +237,14 @@ lz9ans:
 
 			  if nargs ^= 1 then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The '--license' option is only valid in isolation."
 				    );
-
 				return;
-
 				end;
 
 			  call show_license;
-
 			  return;
-
 			  end;
 
 		    if substr (argp -> arg_text, 1, 9) = "--version" then
@@ -288,32 +252,22 @@ lz9ans:
 
 			  if nargs ^= 1 then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The '--version' option is only valid in isolation."
 				    );
-
 				return;
-
 				end;
 
 			  call show_version;
-
 			  return;
-
 			  end;
-
 		    end;
-
         end;
 
         if nargs < 3 then
 	      do;
-
 	      call show_usage;
-
 	      return;
-
 	      end;
 
         argno = 1;
@@ -322,28 +276,22 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
 	      call com_err_ (code, "lz9ans",
 		"Cannot obtain operation argument.");
-
 	      return;
-
 	      end;
 
         if argl = 1 then
 	      do;
-
 	      if substr (argp -> arg_text, 1, 1) = "d" then
 		    operation_mode = -1;
 	      else if substr (argp -> arg_text, 1, 1) = "c" then
 		    operation_mode = 0;
 	      else
 		    operation_mode = -2;
-
 	      end;
         else if argl = 2 then
 	      do;
-
 	      if substr (argp -> arg_text, 1, 1) ^= "c" then
 		    operation_mode = -2;
 	      else if substr (argp -> arg_text, 2, 1) = "8" then
@@ -352,37 +300,29 @@ lz9ans:
 		    operation_mode = 9;
 	      else
 		    operation_mode = -2;
-
 	      end;
         else
 	      operation_mode = -2;
 
         if operation_mode = -2 then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Operation must be d, c, c8, or c9.");
-
 	      return;
-
 	      end;
 
-/* Parse options for compression and decompression. */
+/* Parse options for compression and decompression settings. */
 
         argno = 4;
 
         do while (argno <= nargs);
-
 	      call cu_$arg_ptr (argno, argp, argl, code);
 
 	      if code ^= 0 then
 		    do;
-
 		    call com_err_ (code, "lz9ans",
 		        "Cannot obtain command-line option.");
-
 		    return;
-
 		    end;
 
 	      verbose_option = "0"b;
@@ -390,29 +330,24 @@ lz9ans:
 
 	      if argl = 2 then
 		    do;
-
 		    verbose_option = substr (argp -> arg_text, 1, 2) = "-v";
 
 		    if substr (argp -> arg_text, 1, 2) = "-w" then
 			  window_option_form = 1;
-
 		    end;
 	      else if argl = 6 then
 		    do;
 
 		    if substr (argp -> arg_text, 1, 3) = "-w=" then
 			  window_option_form = 2;
-
 		    end;
 	      else if argl = 9 then
 		    verbose_option =
 		        substr (argp -> arg_text, 1, 9) = "--verbose";
 	      else if argl = 12 then
 		    do;
-
 		    if substr (argp -> arg_text, 1, 9) = "--window=" then
 			  window_option_form = 3;
-
 		    end;
 
 	      if verbose_option then
@@ -420,13 +355,10 @@ lz9ans:
 
 		    if verbose_seen then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "A verbose option may be specified only once."
 			      );
-
 			  return;
-
 			  end;
 
 		    verbose = "1"b;
@@ -439,13 +371,10 @@ lz9ans:
 
 		    if window_option_seen then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "A history-window option may be specified only once."
 			      );
-
 			  return;
-
 			  end;
 
 		    if window_option_form = 1 then
@@ -453,13 +382,10 @@ lz9ans:
 
 			  if argno = nargs then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The -w option requires 32k or 64k.")
 				    ;
-
 				return;
-
 				end;
 
 			  argno = argno + 1;
@@ -467,23 +393,17 @@ lz9ans:
 
 			  if code ^= 0 then
 				do;
-
 				call com_err_ (code, "lz9ans",
 				    "Cannot obtain history-window value."
 				    );
-
 				return;
-
 				end;
 
 			  if argl ^= 3 then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The window must be 32k or 64k.");
-
 				return;
-
 				end;
 
 			  if substr (argp -> arg_text, 1, 2) = "32"
@@ -498,14 +418,10 @@ lz9ans:
 				option_window_size = 65536;
 			  else
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The window must be 32k or 64k.");
-
 				return;
-
 				end;
-
 			  end;
 		    else if window_option_form = 2 then
 			  do;
@@ -522,12 +438,9 @@ lz9ans:
 				option_window_size = 65536;
 			  else
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The window must be 32k or 64k.");
-
 				return;
-
 				end;
 			  end;
 		    else
@@ -545,19 +458,15 @@ lz9ans:
 				option_window_size = 65536;
 			  else
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "The window must be 32k or 64k.");
-
 				return;
-
 				end;
 			  end;
 
 		    window_option_seen = "1"b;
 		    window_size = option_window_size;
 		    argno = argno + 1;
-
 		    end;
 	      else if operation_mode >= 0 & argl = 2
 		& substr (argp -> arg_text, 1, 1) = "-" then
@@ -565,13 +474,10 @@ lz9ans:
 
 		    if compression_level_seen then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "A compression level may be specified only once."
 			      );
-
 			  return;
-
 			  end;
 
 		    compression_level_seen = "1"b;
@@ -596,16 +502,12 @@ lz9ans:
 			  compression_level = 9;
 		    else
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "Compression level must be -1 through -9.");
-
 			  return;
-
 			  end;
 
 		    argno = argno + 1;
-
 		    end;
 	      else
 		    do;
@@ -619,9 +521,7 @@ lz9ans:
 			      "Unrecognized compression option.");
 
 		    return;
-
 		    end;
-
         end;
 
         argno = 2;
@@ -630,11 +530,8 @@ lz9ans:
 
         if code ^= 0 | argl < 1 | argl > 500 then
 	      do;
-
 	      call com_err_ (code, "lz9ans", "Invalid input pathname.");
-
 	      return;
-
 	      end;
 
         in_path = argp -> arg_text;
@@ -646,11 +543,8 @@ lz9ans:
 
         if code ^= 0 | argl < 1 | argl > 500 then
 	      do;
-
 	      call com_err_ (code, "lz9ans", "Invalid output pathname.");
-
 	      return;
-
 	      end;
 
         out_path = argp -> arg_text;
@@ -665,28 +559,23 @@ lz9ans:
 
 	      if code ^= 0 then
 		    do;
-
 		    call com_err_ (code, "lz9ans",
 		        "Cannot resolve input pathname for verbose reporting."
 		        );
-
 		    return;
-
 		    end;
 
 	      bit_count_code = 0;
+
 	      call fs_util_$get_bit_count (input_directory, input_entry,
 		input_bit_count, bit_count_code);
 
 	      if bit_count_code ^= 0 then
 		    do;
-
 		    call com_err_ (bit_count_code, "lz9ans",
 		        "Cannot determine input file bit count for verbose reporting."
 		        );
-
 		    return;
-
 		    end;
 	      end;
 
@@ -699,13 +588,10 @@ lz9ans:
 
 	      if code ^= 0 then
 		    do;
-
 		    call com_err_ (code, "lz9ans",
 		        "Cannot resolve output pathname for cleanup/reporting."
 		        );
-
 		    return;
-
 		    end;
 	      end;
 
@@ -713,12 +599,9 @@ lz9ans:
 	      if substr (in_path, 1, in_path_len)
 		= substr (out_path, 1, out_path_len) then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Input and output pathnames must be different.");
-
 		    return;
-
 		    end;
 
         in_attach = "vfile_ " || substr (in_path, 1, in_path_len);
@@ -729,12 +612,9 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
 	      call com_err_ (code, "lz9ans", "Cannot attach input file ^a",
 		in_path);
-
 	      return;
-
 	      end;
 
         in_attached = "1"b;
@@ -743,12 +623,9 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
 	      call com_err_ (code, "lz9ans", "Cannot open input file ^a",
 		in_path);
-
 	      go to command_cleanup;
-
 	      end;
 
         in_open = "1"b;
@@ -758,12 +635,9 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
 	      call com_err_ (code, "lz9ans", "Cannot attach output file ^a",
 		out_path);
-
 	      go to command_cleanup;
-
 	      end;
 
         out_attached = "1"b;
@@ -772,7 +646,6 @@ lz9ans:
 
         if code ^= 0 then
 	      do;
-
 	      if operation_mode >= 0 then
 		    delete_output = "1"b;
 
@@ -780,7 +653,6 @@ lz9ans:
 		out_path);
 
 	      go to command_cleanup;
-
 	      end;
 
         out_open = "1"b;
@@ -797,7 +669,6 @@ lz9ans:
 
         if ^okay then
 	      do;
-
 	      if operation_mode = -1 then
 		    call com_err_ (0, "lz9ans",
 		        "Invalid, truncated, or unsupported LZ9ANS V9 frame."
@@ -809,30 +680,24 @@ lz9ans:
 		    call com_err_ (0, "lz9ans",
 		        "Compression failed; incomplete output will be removed."
 		        );
-
 	      end;
 
 command_cleanup:
         if out_open then
 	      do;
-
 	      cleanup_code = 0;
 
 	      call iox_$close (out_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
 		    do;
-
 		    if operation_mode >= 0 then
 			  delete_output = "1"b;
 
 		    okay = "0"b;
-
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error closing output file ^a", out_path);
-
 		    end;
-
 	      end;
 
         if out_attached then
@@ -843,34 +708,28 @@ command_cleanup:
 
 	      if cleanup_code ^= 0 then
 		    do;
-
 		    if operation_mode >= 0 then
 			  delete_output = "1"b;
 
 		    okay = "0"b;
-
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error detaching output file ^a", out_path);
-
 		    end;
 	      end;
 
         if verbose & okay & ^delete_output then
 	      do;
-
 	      bit_count_code = 0;
+
 	      call fs_util_$get_bit_count (output_directory, output_entry,
 		output_bit_count, bit_count_code);
 
 	      if bit_count_code ^= 0 then
 		    do;
-
 		    call com_err_ (bit_count_code, "lz9ans",
 		        "Cannot determine output file bit count for verbose reporting."
 		        );
-
 		    okay = "0"b;
-
 		    end;
 	      end;
 
@@ -891,53 +750,43 @@ command_cleanup:
 
         if in_open then
 	      do;
-
 	      cleanup_code = 0;
 
 	      call iox_$close (in_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
 		    do;
-
 		    okay = "0"b;
-
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error closing input file ^a", in_path);
-
 		    end;
-
 	      end;
 
         if in_attached then
 	      do;
-
 	      cleanup_code = 0;
 
 	      call iox_$detach_iocb (in_iocb, cleanup_code);
 
 	      if cleanup_code ^= 0 then
 		    do;
-
 		    okay = "0"b;
-
 		    call com_err_ (cleanup_code, "lz9ans",
 		        "Error detaching input file ^a", in_path);
-
 		    end;
-
 	      end;
 
 /*
-   Multics files store one native 9-bit character per nonet.  A compressed
-   LZ9ANS stream stores one 8-bit octet in each nonet.  Native mode-8 data
-   maps one octet per nonet; native mode-9 data packs 9N meaningful bits
-   into CEIL(9N/8) octets.  Use the frame representation, not divisibility
-   of the physical file bit count by eight, to select the logical size.
+   Multics files presents one native 9-bit character per nonet.
+   Compressed LZ9ANS streams store one 8-bit octet in each nonet.
+   Native mode-8 data maps one octet per nonet.
+   Native mode-9 data packs 9N meaningful bits into CEIL(9N/8) octets.
+   Use the frame representation of the physical file bit count by eight,
+   to select the logical size.
 */
 
         if verbose & okay then
 	      do;
-
 	      input_nonet_valid = (mod (input_bit_count, 9) = 0);
 	      output_nonet_valid = (mod (output_bit_count, 9) = 0);
 	      logical_sizes_valid = "0"b;
@@ -953,6 +802,7 @@ command_cleanup:
 	      if input_nonet_valid then
 		    do;
 		    input_nonet_count = divide (input_bit_count, 9, 35, 0);
+
 		    if input_nonet_count = 1 then
 			  call ioa_$ioa_stream ("error_output",
 			      "Input size  : ^d Multics bits (1 nonet)",
@@ -972,6 +822,7 @@ command_cleanup:
 		    do;
 		    output_nonet_count =
 		        divide (output_bit_count, 9, 35, 0);
+
 		    if output_nonet_count = 1 then
 			  call ioa_$ioa_stream ("error_output",
 			      "Output size : ^d Multics bits (1 nonet)",
@@ -989,7 +840,6 @@ command_cleanup:
 
 	      if operation_mode >= 0 then
 		    do;
-
 		    if input_nonet_valid then
 			  do;
 			  if data_representation = 8 then
@@ -1047,7 +897,6 @@ command_cleanup:
 		    end;
 	      else
 		    do;
-
 		    if input_nonet_valid then
 			  do;
 			  input_octet_count = input_nonet_count;
@@ -1173,7 +1022,6 @@ command_cleanup:
 		        "Multics file-bit ratio (output/input) : ^.2f%",
 		        report_value);
 		    end;
-
 	      end;
 
         return;
@@ -1656,12 +1504,9 @@ decode_frame:
 			  if ^decode_end (control, out_mode, produced)
 			      then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "END record validation failed.");
-
 				return;
-
 				end;
 
 			  end_seen = "1"b;
@@ -1675,16 +1520,13 @@ decode_frame:
 
 			  if ^decode_block (control, 1, BLOCK_N) then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Block ^d failed at ^a (input ^d, I/O ^d, read ^d; stream ^d, sequence ^d; CRC ^d/^d).",
 				    block_number, fail_stage, in_total,
 				    in_last_code, in_last_got,
 				    fail_stream, fail_sequence,
 				    fail_actual_crc, fail_expected_crc);
-
 				return;
-
 				end;
 
 			  done = done + in_block;
@@ -1701,16 +1543,13 @@ decode_frame:
 
 		    if ^decode_block (0, 0, temp) then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "Block ^d failed at ^a (input ^d, I/O ^d, read ^d; stream ^d, sequence ^d; CRC ^d/^d).",
 			      block_number, fail_stage, in_total,
 			      in_last_code, in_last_got, fail_stream,
 			      fail_sequence, fail_actual_crc,
 			      fail_expected_crc);
-
 			  return;
-
 			  end;
 
 		    done = done + in_block;
@@ -1718,12 +1557,10 @@ decode_frame:
 
         if ^unknown_count then
 	      do;
-
 	      control = read_octet ();
 
 	      if control >= 0 then
 		    do;
-
 		    if mod (control, 4) ^= 2 then
 			  return;
 
@@ -1731,17 +1568,13 @@ decode_frame:
 
 		    if ^decode_end (control, out_mode, produced) then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "END record validation failed.");
-
 			  return;
-
 			  end;
 		    end;
 	      else if in_error then
 		    return;
-
 	      end;
 
         control = read_octet ();
@@ -1772,12 +1605,9 @@ read_input_buffer:
         if ^io_refill (input_iocb, in_chars_ptr, in_request, in_got, in_code,
 	  in_eof, in_error) then
 	      do;
-
 	      in_last_code = in_code;
 	      in_last_got = in_got;
-
 	      return ("0"b);
-
 	      end;
 
         in_last_code = in_code;
@@ -1854,11 +1684,8 @@ read_exact:
 
 	      if in_error then
 		    do;
-
 		    in_pos = in_pos + 1;
-
 		    return ("0"b);
-
 		    end;
 
 	      input_start = in_pos;
@@ -1914,7 +1741,6 @@ read_exact:
 						check_ix + scan_ix;
 				        scan_ix = scan_ix + 1;
 				end;
-
 				end;
 
 			  if bad_ix < 0 then
@@ -1939,7 +1765,6 @@ read_exact:
 
 	      if bad_ix >= 0 then
 		    do;
-
 		    if bad_ix > 0 then
 			  substr (target_bits, (target_start - 1) * 9 + 1,
 			      bad_ix * 9) =
@@ -1949,14 +1774,11 @@ read_exact:
 		    in_pos = input_start + bad_ix + 1;
 		    in_total = in_total + bad_ix;
 		    in_error = "1"b;
-
 		    return ("0"b);
-
 		    end;
 
 	      substr (target_bits, (target_start - 1) * 9 + 1, copy_n * 9) =
 		substr (input_bits, (input_start - 1) * 9 + 1, copy_n * 9);
-
 	      in_pos = input_start + copy_n;
 	      in_total = in_total + copy_n;
 	      ix = target_start + copy_n;
@@ -2066,7 +1888,6 @@ emit_block_output:
 
 	      substr (output_bits, out_used * 9 + 1, copy_n * 9) =
 		substr (ring_bits, (at - 1) * 9 + 1, copy_n * 9);
-
 	      out_used = out_used + copy_n;
 	      remaining = remaining - copy_n;
 	      at = at + copy_n;
@@ -2151,7 +1972,6 @@ get_bits:
 		substr (data (data_index), bit_offset + 2, number);
         else
 	      do;
-
 	      if bit_offset + number > 16 then
 		    source_bits =
 		        substr (data (data_index), 2, 8)
@@ -2174,7 +1994,6 @@ get_bits:
 */
 
         answer = fixed (answer_bits, 17);
-
         position = position + number;
 
         return (answer);
@@ -2361,12 +2180,10 @@ parse_tans_model:
 
         if mod (alphabet, 8) ^= 0 then
 	      do;
-
 	      b = fixed (descriptor (bitmap_pos + bitmap_bytes - 1), 17);
 
 	      if mod (b, pow2_table (8 - mod (alphabet, 8))) ^= 0 then
 		    return ("0"b);
-
 	      end;
 
         if used < 2 then
@@ -2383,7 +2200,6 @@ parse_tans_model:
         do sym = 0 to alphabet - 1;
 	      if substr (bitmap_octet_bits, bitmap_bit_no, 1) = "1"b then
 		    do;
-
 		    if kind = 1 then
 			  do;
 			  zeros = 0;
@@ -2399,12 +2215,10 @@ parse_tans_model:
 
 				if bitread = 0 then
 				        do;
-
 				        zeros = zeros + 1;
 
 				        if zeros > 10 then
 					      return ("0"b);
-
 				        end;
 			  end;
 
@@ -2479,13 +2293,11 @@ parse_tans_model:
 
         if pad > 0 then
 	      do;
-
 	      p = get_bits (addr (descriptor), offset, bitlen, bitpos, pad, 0)
 		;
 
 	      if p ^= 0 then
 		    return ("0"b);
-
 	      end;
 
         if mod (bitpos, 8) ^= 0 then
@@ -2536,7 +2348,6 @@ parse_descriptor:
 
         if mode_value = MODE_RAW then
 	      do;
-
 	      if offset > limit then
 		    return ("0"b);
 
@@ -2546,17 +2357,14 @@ parse_descriptor:
 
 	      if kind = 1 then
 		    do;
-
 		    if raw_width ^= 7 & raw_width ^= 8 & raw_width ^= 9 then
 			  return ("0"b);
-
 		    end;
 
 	      else if raw_width ^= 5 then
 		    return ("0"b);
 
 	      stream_width (kind) = raw_width;
-
 	      end;
         else if mode_value = MODE_RLE then
 	      do;
@@ -2568,21 +2376,18 @@ parse_descriptor:
 		    return ("0"b);
 
 	      stream_rle (kind) = rle_value;
-
 	      end;
         else if mode_value = MODE_TANS then
 	      do;
 
 	      if ^parse_tans_model (kind, kind, alphabet, offset, limit) then
 		    return ("0"b);
-
 	      end;
         else if mode_value = MODE_REUSE then
 	      do;
 
 	      if ^table_valid (kind) | table_alpha (kind) ^= alphabet then
 		    return ("0"b);
-
 	      end;
         else if mode_value = MODE_PHASED then
 	      do;
@@ -2653,7 +2458,6 @@ parse_descriptor:
 				return ("0"b);
 
 			  nonempty = nonempty + 1;
-
 			  end;
 		    else if group_mode = MODE_REUSE then
 			  do;
@@ -2663,7 +2467,6 @@ parse_descriptor:
 				return ("0"b);
 
 			  nonempty = nonempty + 1;
-
 			  end;
 		    else if group_mode = MODE_EMPTY then
 			  group_empty (group_no) = "1"b;
@@ -2727,7 +2530,6 @@ begin_streams:
 		    stream_state (kind) = state_value;
 		    stream_rev_pos (kind) =
 		        stream_bits (kind) - stream_pos (kind);
-
 		    end;
 	      else if stream_mode (kind) = MODE_EMPTY
 		| stream_mode (kind) = MODE_RLE then
@@ -2735,7 +2537,6 @@ begin_streams:
 
 		    if stream_bits (kind) ^= 0 then
 			  return ("0"b);
-
 		    end;
         end;
 
@@ -2812,12 +2613,7 @@ ans_symbol:
    whenever this procedure is reached.  Keep this invariant synchronized
    with all table builders and selection paths; restore the range check if
    any table can be populated by another mechanism.
-*/
 
-        if nb > 0 then
-	      do;
-
-/*
    ANS extra bits are always read in reverse stream order, and the table
    builder limits NB to 0..10.  Inline the reverse extraction used by
    GET_BITS so this hot path avoids a procedure call and argument setup.
@@ -2835,7 +2631,8 @@ ans_symbol:
    STREAM_REV_POS minus NB, equivalent to the former calculation from
    STREAM_BITS and STREAM_POS.
 */
-
+        if nb > 0 then
+	      do;
 	      if nb > stream_rev_pos (kind) then
 		    return (-1);
 
@@ -2851,7 +2648,6 @@ ans_symbol:
 		        extra_bit_offset + 2, nb);
 	      else
 		    do;
-
 		    if extra_bit_offset + nb > 16 then
 			  do;
 			  substr (next_state_bits, 11 - nb,
@@ -2883,7 +2679,6 @@ ans_symbol:
 		    end;
 
 	      stream_rev_pos (kind) = extra_start;
-
 	      end;
 
         stream_state (kind) = fixed (next_state_bits, 17);
@@ -2964,13 +2759,11 @@ streams_at_end:
 		| stream_mode (kind) = MODE_REUSE
 		| stream_mode (kind) = MODE_PHASED then
 		    do;
-
 		    if stream_rev_pos (kind) ^= 0 then
 			  return ("0"b);
 
 		    if stream_state (kind) ^= 0 then
 			  return ("0"b);
-
 		    end;
 	      else if stream_pos (kind) ^= stream_bits (kind) then
 		    return ("0"b);
@@ -3009,11 +2802,8 @@ get_extra:
 
         if extra_pos + number > extra_length then
 	      do;
-
 	      extra_failed = "1"b;
-
 	      return (-1);
-
 	      end;
 
         if number = 0 then
@@ -3027,7 +2817,6 @@ get_extra:
 		substr (payload (data_index), extra_cursor_bit + 2, number);
         else
 	      do;
-
 	      if extra_cursor_bit + number > 16 then
 		    do;
 		    substr (answer_bits, 18 - number, 8 - extra_cursor_bit)
@@ -3085,11 +2874,8 @@ decode_length:
 
         if code_value < 0 | code_value > 31 then
 	      do;
-
 	      extra_failed = "1"b;
-
 	      return (0);
-
 	      end;
 
         if code_value < 16 then
@@ -3118,30 +2904,22 @@ decode_distance:
 
         if code_value < 0 | code_value >= of_alphabet then
 	      do;
-
 	      extra_failed = "1"b;
-
 	      return (0);
-
 	      end;
 
         if code_value < 3 then
 	      do;
-
 	      d = reps (code_value + 1);
 
 	      if d = 0 then
 		    do;
-
 		    extra_failed = "1"b;
-
 		    return (0);
-
 		    end;
 
 	      if reps (1) ^= d then
 		    do;
-
 		    if reps (2) = d then
 			  reps (2) = reps (1);
 		    else
@@ -3151,11 +2929,9 @@ decode_distance:
 			  end;
 
 		    reps (1) = d;
-
 		    end;
 
 	      return (d);
-
 	      end;
 
         if code_value = 3 then
@@ -3166,7 +2942,6 @@ decode_distance:
 
 	      if reps (1) ^= 32768 then
 		    do;
-
 		    if reps (2) = 32768 then
 			  reps (2) = reps (1);
 		    else
@@ -3176,16 +2951,13 @@ decode_distance:
 			  end;
 
 		    reps (1) = 32768;
-
 		    end;
 
 	      return (32768);
-
 	      end;
 
         if code_value = 20 & window_n = WINDOW_64 then
 	      do;
-
 	      if aligned_block then
 		    do;
 		    flag_value = get_extra (1);
@@ -3202,7 +2974,6 @@ decode_distance:
 
 			  if mod (d, 4) = 0 then
 				extra_failed = "1"b;
-
 			  end;
 		    end;
 	      else
@@ -3216,7 +2987,6 @@ decode_distance:
 
 	      if reps (1) ^= d then
 		    do;
-
 		    if reps (2) = d then
 			  reps (2) = reps (1);
 		    else
@@ -3226,11 +2996,9 @@ decode_distance:
 			  end;
 
 		    reps (1) = d;
-
 		    end;
 
 	      return (d);
-
 	      end;
 
         bucket = code_value - 4;
@@ -3251,7 +3019,6 @@ decode_distance:
 
 		    if mod (d, 4) = 0 then
 			  extra_failed = "1"b;
-
 		    end;
 	      end;
         else
@@ -3275,7 +3042,6 @@ decode_distance:
 		    end;
 
 	      reps (1) = d;
-
 	      end;
 
         return (d);
@@ -3548,12 +3314,10 @@ decode_block:
 	      block_control = first_control;
         else
 	      do;
-
 	      block_control = read_octet ();
 
 	      if block_control < 0 then
 		    return ("0"b);
-
 	      end;
 
         block_type = mod (block_control, 4);
@@ -3645,7 +3409,6 @@ decode_block:
 		    return ("0"b);
 
 	      return ("1"b);
-
 	      end;
 
         if block_type ^= BLOCK_LZ then
@@ -3671,12 +3434,10 @@ decode_block:
 	      aligned_block = (mod (floor (block_control / 16), 2) = 1);
         else
 	      do;
-
 	      if mod (floor (block_control / 16), 2) = 1 then
 		    return ("0"b);
 
 	      aligned_block = aligned_enabled;
-
 	      end;
 
         n = h (2) + 256 * h (3);
@@ -3755,7 +3516,6 @@ decode_block:
 
 	      if pad > 0 & stream_lengths (stream_no) > 0 then
 		    do;
-
 		    sym =
 		        fixed (
 		        payload (position + stream_lengths (stream_no) - 1),
@@ -3763,7 +3523,6 @@ decode_block:
 
 		    if mod (sym, pow2_table (pad)) ^= 0 then
 			  return ("0"b);
-
 		    end;
 
 	      position = position + stream_lengths (stream_no);
@@ -3847,14 +3606,11 @@ decode_block:
 
 	      if stream_mode (1) = MODE_PHASED then
 		    do;
-
 		    if ^decode_phased_literals (literal_run) then
 			  return ("0"b);
-
 		    end;
 	      else
 		    do j = 1 to literal_run;
-
 			  if stream_mode (1) = MODE_RAW then
 				sym =
 				    get_bits (addr (payload),
@@ -3871,7 +3627,6 @@ decode_block:
 
 			  if ^emit_symbol (sym) then
 				return ("0"b);
-
 		    end;
 
 	      block_symbols = block_symbols + literal_run;
@@ -4191,7 +3946,6 @@ decode_end:
 			  if mod (final_symbol, pow2_table (trunc_bits))
 			      ^= 0 then
 				return ("0"b);
-
 			  end;
 		    end;
 	      else if id >= 128 then
@@ -5443,10 +5197,8 @@ encode_frame:
 
         if compression_level >= 6 then
 	      do;
-
 	      if ^initialize_phase_costs () then
 		    go to encode_cleanup;
-
 	      end;
 
         if representation = 0 then
@@ -5490,12 +5242,9 @@ encode_frame:
 
 	      if ^write_frame_header () then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: frame header write failed");
-
 		    go to encode_cleanup;
-
 		    end;
 	      end;
 
@@ -5507,27 +5256,20 @@ encode_blocks:
 	      do while (block_count < BLOCK_N & ^input_done);
 		    if ^read_symbol (symbol_value, have_symbol) then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "Encoder diagnostic: input symbol read failed"
 			      );
-
 			  go to encode_cleanup;
-
 			  end;
 
 		    if ^have_symbol then
 			  input_done = "1"b;
 		    else
 			  do;
-
 			  if representation = 8 & symbol_value > 255 then
 				do;
-
 				mode8_error = "1"b;
-
 				go to encode_cleanup;
-
 				end;
 
 			  if symbol_value > 255 then
@@ -5535,13 +5277,11 @@ encode_blocks:
 
 			  if representation = 0 & ^unknown_output then
 				do;
-
 				if total_symbols < 4294967295 then
 				        total_symbols =
 					  total_symbols + 1;
 				else
 				        unknown_output = "1"b;
-
 				end;
 
 			  if symbol_value > block_max then
@@ -5551,13 +5291,11 @@ encode_blocks:
 			  stored_workspace
 			      .match_symbols (window_n + block_count) =
 			      bit (fixed (symbol_value, 9), 9);
-
 			  end;
 	      end;
 
 	      if block_count > 0 then
 		    do;
-
 		    do i = 1 to 3;
 			  block_start_reps (i) = repeat_distance (i);
 		    end;
@@ -5570,13 +5308,10 @@ encode_blocks:
 
 			  if ^parse_block () then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Encoder diagnostic: preliminary parse failed"
 				    );
-
 				go to encode_cleanup;
-
 				end;
 
 			  search_depth =
@@ -5584,35 +5319,27 @@ encode_blocks:
 
 			  if early_stored_block () then
 				do;
-
 				do i = 1 to 3;
 				        repeat_distance (i) =
 					  block_start_reps (i);
-
 				end;
 
 				if ^write_stored_block () then
 				        go to encode_cleanup;
-
 				end;
 			  else
 				do;
-
 				if ^estimate_costs () then
 				        do;
-
 				        call com_err_ (0, "lz9ans",
 					  "Encoder diagnostic: cost estimation failed"
 					  );
-
 				        go to encode_cleanup;
-
 				        end;
 
 				do i = 1 to 3;
 				        repeat_distance (i) =
 					  block_start_reps (i);
-
 				end;
 
 				cost_parser = "1"b;
@@ -5620,13 +5347,10 @@ encode_blocks:
 
 				if ^parse_block () then
 				        do;
-
 				        call com_err_ (0, "lz9ans",
 					  "Encoder diagnostic: cost parse failed"
 					  );
-
 				        go to encode_cleanup;
-
 				        end;
 
 /*
@@ -5636,17 +5360,13 @@ encode_blocks:
 
 				if compression_level = 9 then
 				        do;
-
 				        if ^estimate_costs () then
 					      do;
-
 					      call com_err_ (0,
 						"lz9ans",
 						"Encoder diagnostic: level-9 cost estimation failed"
 						);
-
 					      go to encode_cleanup;
-
 					      end;
 
 				        do i = 1 to 3;
@@ -5657,16 +5377,12 @@ encode_blocks:
 
 				        if ^parse_block () then
 					      do;
-
 					      call com_err_ (0,
 						"lz9ans",
 						"Encoder diagnostic: level-9 reparse failed"
 						);
-
 					      go to encode_cleanup;
-
 					      end;
-
 				        end;
 
 				cost_parser = "0"b;
@@ -5674,24 +5390,18 @@ encode_blocks:
 
 				if ^validate_sequence_records () then
 				        do;
-
 				        call com_err_ (0, "lz9ans",
 					  "Encoder diagnostic: sequence validation failed"
 					  );
-
 				        go to encode_cleanup;
-
 				        end;
 
 				if ^write_raw_lz_block () then
 				        do;
-
 				        call com_err_ (0, "lz9ans",
 					  "Encoder diagnostic: LZ/STORED block writer failed"
 					  );
-
 				        go to encode_cleanup;
-
 				        end;
 				end;
 			  end;
@@ -5702,47 +5412,36 @@ encode_blocks:
 
 			  if ^parse_block () then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Encoder diagnostic: parse_block failed"
 				    );
-
 				go to encode_cleanup;
-
 				end;
 
 			  if ^validate_sequence_records () then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Encoder diagnostic: sequence validation failed"
 				    );
-
 				go to encode_cleanup;
-
 				end;
 
 			  if ^write_raw_lz_block () then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Encoder diagnostic: LZ/STORED block writer failed"
 				    );
-
 				go to encode_cleanup;
-
 				end;
 			  end;
 
 		    frame_phase = mod (frame_phase + block_count, 4);
 		    call update_match_history ();
-
 		    end;
         end;
 
         if representation = 0 then
 	      do;
-
 	      if ^flush_writer () then
 		    go to encode_cleanup;
 
@@ -5752,14 +5451,12 @@ encode_blocks:
 		    go to encode_cleanup;
 
 	      spool_open = "0"b;
-
 	      call iox_$detach_iocb (spool_iocb, output_code);
 
 	      if output_code ^= 0 then
 		    go to encode_cleanup;
 
 	      spool_attached = "0"b;
-
 	      call iox_$attach_ioname ("lz9ans_spool", spool_iocb,
 		substr (spool_attach, 1, spool_attach_length), output_code);
 
@@ -5767,7 +5464,6 @@ encode_blocks:
 		    go to encode_cleanup;
 
 	      spool_attached = "1"b;
-
 	      call iox_$open (spool_iocb, 1, "0"b, output_code);
 
 	      if output_code ^= 0 then
@@ -5785,12 +5481,9 @@ encode_blocks:
 
 	      if ^write_frame_header () then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: frame header write failed");
-
 		    go to encode_cleanup;
-
 		    end;
 
 	      spool_eof = "0"b;
@@ -5805,20 +5498,16 @@ encode_blocks:
 		        spool_request, spool_got, spool_code, spool_eof,
 		        spool_failed) then
 			  do;
-
 			  if ^spool_eof then
 				go to encode_cleanup;
-
 			  end;
 		    else if spool_got > 0 then
 			  do;
-
 			  spool_copy_count = spool_got;
 
 			  if ^write_octets (spool_chars_ptr,
 			      spool_copy_count) then
 				go to encode_cleanup;
-
 			  end;
 	      end;
 	      end;
@@ -5829,23 +5518,17 @@ encode_blocks:
 
 	      if ^write_octets (addr (end_octet), 1) then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: END record output failed");
-
 		    go to encode_cleanup;
-
 		    end;
 	      end;
 
         if ^flush_writer () then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: final output flush failed");
-
 	      go to encode_cleanup;
-
 	      end;
 
         data_representation = output_representation;
@@ -5923,11 +5606,8 @@ read_symbol:
 
 	      if input_eof then
 		    do;
-
 		    have = "0"b;
-
 		    return ("1"b);
-
 		    end;
 
 	      if input_failed then
@@ -5943,29 +5623,21 @@ read_symbol:
 
 		    if input_eof then
 			  do;
-
 			  have = "0"b;
-
 			  return ("1"b);
-
 			  end;
 
 		    return ("0"b);
-
 		    end;
 
 	      input_pos = 1;
 	      input_avail = input_got;
-
 	      end;
 
         if input_pos > input_avail then
 	      do;
-
 	      have = "0"b;
-
 	      return ("1"b);
-
 	      end;
 
         symbol = fixed (input_symbols (input_pos), 17);
@@ -5993,12 +5665,9 @@ write_octets:
         do octet_index = 1 to count;
 	      if fixed (source_octets (octet_index), 17) > 255 then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: attempted to write non-octet");
-
 		    return ("0"b);
-
 		    end;
 
 	      output_used = output_used + 1;
@@ -6027,12 +5696,9 @@ flush_writer:
         if ^io_flush (writer_iocb, output_chars_ptr, output_put_count,
 	  output_code) then
 	      do;
-
 	      call com_err_ (output_code, "lz9ans",
 		"Encoder diagnostic: IOCB output flush failed");
-
 	      return ("0"b);
-
 	      end;
 
         output_used = 0;
@@ -6177,6 +5843,7 @@ chain_insert:
         declare position		fixed bin (35);
         declare hash_value		fixed bin (35);
         declare link_slot		fixed bin (35);
+
         stored_workspace.hash_links (link_slot) =
 	  stored_workspace.hash_heads (hash_value + 1);
         stored_workspace.hash_heads (hash_value + 1) = position;
@@ -6279,12 +5946,9 @@ find_match:
 		& repeat_distance (repeat_index) <= position - history_start
 		then
 		    do;
-
 		    candidate = position - repeat_distance (repeat_index);
-
 		    call consider_match (position, candidate, max_length,
 		        best_length, best_distance);
-
 		    end;
         end;
 
@@ -6317,13 +5981,10 @@ find_match:
 		    end;
 	      else
 		    do;
-
 		    call consider_match (position, candidate, max_length,
 		        best_length, best_distance);
-
 		    candidate = next_candidate;
 		    candidate_count = candidate_count + 1;
-
 		    end;
         end;
 
@@ -6394,12 +6055,9 @@ sequence_load:
 
         if slot < 1 | slot > sequence_count then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: slot/count bounds");
-
 	      return ("0"b);
-
 	      end;
 
         first_word = (slot - 1) * 2 + 1;
@@ -6408,23 +6066,17 @@ sequence_load:
         if substr (stored_workspace.sequence_words (first_word), 33, 4)
 	  ^= "0000"b then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: first-word reserved bits");
-
 	      return ("0"b);
-
 	      end;
 
         if substr (stored_workspace.sequence_words (second_word), 20, 17)
 	  ^= (17)"0"b then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: second-word reserved bits");
-
 	      return ("0"b);
-
 	      end;
 
         literal_length =
@@ -6442,73 +6094,52 @@ sequence_load:
 
         if literal_length > BLOCK_N then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: literal length range");
-
 	      return ("0"b);
-
 	      end;
 
         if match_length < min_match then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: match below minimum");
-
 	      return ("0"b);
-
 	      end;
 
         if match_length > BLOCK_N then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: match length range");
-
 	      return ("0"b);
-
 	      end;
 
         if literal_length + match_length > BLOCK_N then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: literal plus match exceeds block")
 		;
-
 	      return ("0"b);
-
 	      end;
 
         if distance < 1 then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: zero distance");
-
 	      return ("0"b);
-
 	      end;
 
         if distance > window_n then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: distance exceeds window");
-
 	      return ("0"b);
-
 	      end;
 
         if tag > 3 then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Sequence-load diagnostic: repeat tag range");
-
 	      return ("0"b);
-
 	      end;
 
         return ("1"b);
@@ -6581,12 +6212,9 @@ parse_block:
         if block_count < 1 | block_count > BLOCK_N | history_length < 0
 	  | history_length > window_n then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: invalid block/history bounds");
-
 	      return ("0"b);
-
 	      end;
 
         block_end = window_n + block_count + 1;
@@ -6682,10 +6310,10 @@ parse_block:
 
 		    if next_gain > match_gain then
 			  do;
-
 			  if position + 2 < block_end then
 				call chain_insert (position, hash_value,
 				    position_link_slot);
+
 			  position = position + 1;
 			  position_link_slot = next_link_slot;
 			  cached_hash = next_hash;
@@ -6700,13 +6328,11 @@ parse_block:
 				end;
 
 			  lazy_skip = "1"b;
-
 			  end;
 		    end;
 
 	      if ^lazy_skip then
 		    do;
-
 		    if match_length >= min_match then
 			  do;
 			  literal_length = position - literal_start;
@@ -6730,18 +6356,14 @@ parse_block:
 						        repeat_index
 						        ;
 				        end;
-
 				end;
 
 			  if sequence_count >= sequence_capacity then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Encoder diagnostic: sequence capacity exceeded"
 				    );
-
 				return ("0"b);
-
 				end;
 
 			  sequence_count = sequence_count + 1;
@@ -6752,13 +6374,10 @@ parse_block:
 
 			  if ^sequence_ok then
 				do;
-
 				call com_err_ (0, "lz9ans",
 				    "Encoder diagnostic: sequence_store rejected fields"
 				    );
-
 				return ("0"b);
-
 				end;
 
 /* RUN does not promote distance 1. A selected repeat-1 code does. */
@@ -6777,8 +6396,10 @@ parse_block:
 				    insert_hash, insert_link_slot);
 				insert_position = insert_position + 1;
 				insert_link_slot = insert_link_slot + 1;
+
 				if insert_link_slot > window_n then
 				        insert_link_slot = 1;
+
 				if insert_position
 				    < position + match_length
 				    & insert_position + 2 < block_end
@@ -6790,6 +6411,7 @@ parse_block:
 					      insert_hash =
 						hash3 (
 						insert_position);
+
 				        have_next_hash = "0"b;
 				        end;
 			  end;
@@ -6797,6 +6419,7 @@ parse_block:
 			  position = position + match_length;
 			  position_link_slot =
 			      position_link_slot + match_length;
+
 			  if position_link_slot > window_n then
 				position_link_slot =
 				    position_link_slot - window_n;
@@ -6804,15 +6427,15 @@ parse_block:
 			  end;
 		    else
 			  do;
-
 			  if position + 2 < block_end then
 				call chain_insert (position, hash_value,
 				    position_link_slot);
+
 			  position = position + 1;
 			  position_link_slot = position_link_slot + 1;
+
 			  if position_link_slot > window_n then
 				position_link_slot = 1;
-
 			  end;
 		    end;
         end;
@@ -6924,14 +6547,12 @@ estimate_stream_cost:
 
         if kind = 1 then
 	      do;
-
 	      if max_value < 128 then
 		    width = 7;
 	      else if max_value < 256 then
 		    width = 8;
 	      else
 		    width = 9;
-
 	      end;
 
         best_cost = 0;
@@ -7180,19 +6801,15 @@ offset_code:
 	      do repeat_index = 1 to 3;
 		    if repeat_distance (repeat_index) = 1 then
 			  do;
-
 			  if stored_workspace.ans_costs (4, 4)
 			      > stored_workspace
 			      .ans_costs (4, repeat_index) then
 				return (repeat_index - 1);
 
 			  return (3);
-
 			  end;
 	      end;
-
 	      return (3);
-
 	      end;
 
         do repeat_index = 1 to 3;
@@ -7311,17 +6928,13 @@ consider_cost_match:
 
 	      if trial_index = 2 then
 		    do;
-
 		    if match_length > 3 then
 			  trial_length = match_length - 1;
-
 		    end;
 	      else if trial_index = 3 then
 		    do;
-
 		    if match_length > min_match + 15 then
 			  trial_length = min_match + 15;
-
 		    end;
 
 	      if trial_length ^= previous_length then
@@ -7430,10 +7043,8 @@ find_cost_match:
 
         if max_length < 3 then
 	      do;
-
 	      if min_match = 2 then
 		    do;
-
 		    do repeat_index = 1 to 3;
 			  if repeat_distance (repeat_index) > 0
 			      & repeat_distance (repeat_index)
@@ -7449,7 +7060,6 @@ find_cost_match:
 			  call consider_short_cost_match (position,
 			      pending, 1, best_length, best_distance,
 			      best_gain);
-
 		    end;
 
 	      match_length = best_length;
@@ -7457,7 +7067,6 @@ find_cost_match:
 	      match_gain = best_gain;
 
 	      return;
-
 	      end;
 
         base_ll_cost = ll_price (pending);
@@ -7507,7 +7116,6 @@ find_cost_match:
 
         if best_length < 3 & min_match = 2 then
 	      do;
-
 	      do repeat_index = 1 to 3;
 		    if repeat_distance (repeat_index) > 0
 		        & repeat_distance (repeat_index)
@@ -7520,7 +7128,6 @@ find_cost_match:
 	      if position - history_start >= 1 then
 		    call consider_short_cost_match (position, pending, 1,
 		        best_length, best_distance, best_gain);
-
 	      end;
 
         match_length = best_length;
@@ -7565,13 +7172,10 @@ validate_sequence_records:
 	      if ^sequence_load (sequence_index, literal_length, match_length,
 		distance, tag) then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: sequence_load rejected record")
 		        ;
-
 		    return ("0"b);
-
 		    end;
 
 	      expected_tag = 0;
@@ -7583,44 +7187,33 @@ validate_sequence_records:
 
 	      if distance = 1 then
 		    do;
-
 		    if tag > 0 & tag <= 3 then
 			  if validation_repeat (tag) = distance then
 				expected_tag = tag;
-
 		    end;
 	      else
 		    do;
-
 		    do repeat_index = 1 to 3;
-
 			  if validation_repeat (repeat_index) = distance
 			      & distance > 0 then
 				expected_tag = repeat_index;
 		    end;
-
 		    end;
 
 	      if tag ^= expected_tag then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: repeat tag mismatch");
-
 		    return ("0"b);
-
 		    end;
 
 	      match_position = cursor_position + literal_length;
 
 	      if match_position + match_length > block_end then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: match exceeds block");
-
 		    return ("0"b);
-
 		    end;
 
 	      available_symbols =
@@ -7628,13 +7221,10 @@ validate_sequence_records:
 
 	      if distance > available_symbols then
 		    do;
-
 		    call com_err_ (0, "lz9ans",
 		        "Encoder diagnostic: distance exceeds produced history"
 		        );
-
 		    return ("0"b);
-
 		    end;
 
 	      do match_index = 0 to match_length - 1;
@@ -7645,13 +7235,10 @@ validate_sequence_records:
 		        match_symbols (match_position + match_index
 		        - distance) then
 			  do;
-
 			  call com_err_ (0, "lz9ans",
 			      "Encoder diagnostic: match replay differs from input"
 			      );
-
 			  return ("0"b);
-
 			  end;
 	      end;
 
@@ -7661,10 +7248,8 @@ validate_sequence_records:
 
 	      if expected_tag > 0 | distance ^= 1 then
 		    do;
-
 		    if validation_repeat (1) ^= distance then
 			  do;
-
 			  if validation_repeat (2) = distance then
 				validation_repeat (2) =
 				    validation_repeat (1);
@@ -7677,42 +7262,31 @@ validate_sequence_records:
 				end;
 
 			  validation_repeat (1) = distance;
-
 			  end;
-
 		    end;
         end;
 
         if cursor_position > block_end then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: sequence cursor exceeds block");
-
 	      return ("0"b);
-
 	      end;
 
         if block_end - cursor_position ^= last_literal_count then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: terminal literal count mismatch");
-
 	      return ("0"b);
-
 	      end;
 
         total_literals = total_literals + last_literal_count;
 
         if total_literals + total_matches ^= block_count then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: sequence output count mismatch");
-
 	      return ("0"b);
-
 	      end;
 
         return ("1"b);
@@ -7765,12 +7339,9 @@ write_stored_block:
         if block_count < 1 | block_count > BLOCK_N | block_max < 0
 	  | block_max > 511 then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: invalid STORED block bounds");
-
 	      return ("0"b);
-
 	      end;
 
         if block_max <= 127 then
@@ -7783,12 +7354,9 @@ write_stored_block:
         if ^crc_symbols (addr (stored_workspace.match_symbols (window_n + 1)),
 	  BLOCK_N, 0, block_count, block_crc) then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: crc_symbols rejected block");
-
 	      return ("0"b);
-
 	      end;
 
         do symbol_index = 1 to 7;
@@ -7807,12 +7375,9 @@ write_stored_block:
 
         if ^write_octets (addr (block_header), 7) then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: STORED header output failed");
-
 	      return ("0"b);
-
 	      end;
 
         bit_count = 0;
@@ -7846,12 +7411,9 @@ write_stored_block:
         if ^write_octets (addr (stored_workspace.payload_octets), byte_count)
 	  then
 	      do;
-
 	      call com_err_ (0, "lz9ans",
 		"Encoder diagnostic: STORED payload output failed");
-
 	      return ("0"b);
-
 	      end;
 
         return ("1"b);
@@ -7985,11 +7547,8 @@ encode_length_value:
 
         if t < 16 then
 	      do;
-
 	      code_value = t;
-
 	      return;
-
 	      end;
 
         remaining = t - 15;
@@ -8034,40 +7593,28 @@ encode_distance_value:
 
         if tag_value > 0 then
 	      do;
-
 	      code_value = tag_value - 1;
-
 	      return;
-
 	      end;
 
         if distance_value = 1 then
 	      do;
-
 	      code_value = 3;
-
 	      return;
-
 	      end;
 
         if distance_value = 32768 then
 	      do;
-
 	      code_value = 19;
-
 	      return;
-
 	      end;
 
         if window_n = 65536 & distance_value > 32768 then
 	      do;
-
 	      code_value = 20;
 	      extra_value = distance_value - 32769;
 	      extra_width = 15;
-
 	      return;
-
 	      end;
 
         remaining = distance_value;
@@ -8282,10 +7829,8 @@ write_raw_lz_block:
 		        & ((local_code >= 6 & local_code <= 18)
 		        | (local_code = 20 & window_n = 65536)) then
 			  do;
-
 			  if mod (local_distance, 4) = 0 then
 				do;
-
 				if ^payload_put_bits (1, 1) then
 				        return (fallback_stored ());
 
@@ -8307,11 +7852,9 @@ write_raw_lz_block:
 				        local_extra_width =
 					  local_bucket - 2;
 				        end;
-
 				end;
 			  else if ^payload_put_bits (0, 1) then
 				return (fallback_stored ());
-
 			  end;
 
 		    if ^payload_put_bits (local_extra, local_extra_width)
@@ -8466,7 +8009,6 @@ write_raw_lz_block:
 		        .ans_phase_pending_valid (stream_index, local_index)
 		        then
 			  do;
-
 			  do i = 1 to 512;
 				if i <= stored_workspace
 				    .
@@ -8488,7 +8030,6 @@ write_raw_lz_block:
 					  ans_phase_reuse_freq (
 					  stream_index, local_index,
 					  i) = 0;
-
 			  end;
 
 			  stored_workspace
@@ -8757,22 +8298,18 @@ put_tans_descriptor:
 
 			  if encoded_value < cutoff then
 				do;
-
 				if ^descriptor_put_bits (
 				    frequency_start, descriptor_bits,
 				    encoded_value, log_value) then
 				        return ("0"b);
-
 				end;
 			  else
 				do;
-
 				if ^descriptor_put_bits (
 				    frequency_start, descriptor_bits,
 				    encoded_value + cutoff,
 				    log_value + 1) then
 				        return ("0"b);
-
 				end;
 
 			  assigned = assigned + frequency;
@@ -9155,6 +8692,7 @@ normalize_ans:
 
 	      if stored_workspace.ans_freq (symbol) <= 1 then
 		    return ("0"b);
+
 	      stored_workspace.ans_freq (symbol) =
 		stored_workspace.ans_freq (symbol) - 1;
         end;
@@ -9284,7 +8822,6 @@ collect_entropy_values:
 	      local_cursor = window_n + 1;
 
 	      do local_index = 1 to sequence_count;
-
 		    if ^sequence_load (local_index, local_ll, local_ml,
 		        local_distance, local_tag) then
 			  return ("0"b);
@@ -9302,14 +8839,12 @@ collect_entropy_values:
 			  value_count = value_count + 1;
 			  stored_workspace.ans_values (value_count) =
 			      bit (fixed (local_value, 9), 9);
-
 		    end;
 
 		    local_cursor = local_cursor + local_ll + local_ml;
 	      end;
 
 	      do while (local_cursor < window_n + block_count + 1);
-
 		    if value_count >= BLOCK_N then
 			  return ("0"b);
 
@@ -9320,9 +8855,7 @@ collect_entropy_values:
 		    stored_workspace.ans_values (value_count) =
 		        bit (fixed (local_value, 9), 9);
 		    local_cursor = local_cursor + 1;
-
 	      end;
-
 	      end;
         else
 	      do local_index = 1 to sequence_count;
@@ -9384,12 +8917,10 @@ encode_ans_symbol:
 
         if y_value < threshold then
 	      do;
-
 	      if bit_count < 1 then
 		    return ("0"b);
 
 	      bit_count = bit_count - 1;
-
 	      end;
 
         power_value = encode_power2 (bit_count);
@@ -9782,7 +9313,6 @@ phase_group_eval:
 
         if used_count = 0 then
 	      do;
-
 	      is_empty = "1"b;
 	      descriptor_bytes = 1;
 
@@ -9792,7 +9322,6 @@ phase_group_eval:
 	      end;
 
 	      return (8);
-
 	      end;
 
         is_empty = "0"b;
@@ -9866,7 +9395,6 @@ phase_group_eval:
 
 		    if frequency > 0 then
 			  do;
-
 			  if slot_frequency = 0 then
 				cache_covers = "0"b;
 			  else
@@ -9877,7 +9405,6 @@ phase_group_eval:
 				    .
 				    ans_phase_cost_q12 (slot_frequency
 				    + 1);
-
 			  end;
 	      end;
 
@@ -9887,15 +9414,11 @@ phase_group_eval:
 
 		    if reuse_bits < fresh_bits then
 			  do;
-
 			  is_reuse = "1"b;
 			  descriptor_bytes = 1;
-
 			  return (reuse_bits);
-
 			  end;
 		    end;
-
 	      end;
 
         return (fresh_bits);
@@ -9944,7 +9467,6 @@ choose_phased:
         do pid = 0 to partition_count - 1;
 	      if kind = 1 then
 		    do;
-
 		    if pid = 0 then
 			  do;
 			  group_map (1) = 1;
@@ -9959,7 +9481,6 @@ choose_phased:
 			  group_map (3) = 1;
 			  group_map (4) = 2;
 			  end;
-
 		    end;
 	      else if kind = 2 then
 		    do;
@@ -10096,12 +9617,10 @@ encode_phase_ans_symbol:
 
         if y_value < threshold then
 	      do;
-
 	      if bit_count < 1 then
 		    return ("0"b);
 
 	      bit_count = bit_count - 1;
-
 	      end;
 
         power_value = encode_power2 (bit_count);
@@ -10160,7 +9679,6 @@ encode_phased_values:
 
         if kind = 1 then
 	      do;
-
 	      if pid = 0 then
 		    do;
 		    group_map (1) = 1;
@@ -10177,11 +9695,9 @@ encode_phased_values:
 		    end;
 	      else
 		    return ("0"b);
-
 	      end;
         else if kind = 2 then
 	      do;
-
 	      if pid ^= 0 then
 		    return ("0"b);
 
@@ -10189,11 +9705,9 @@ encode_phased_values:
 	      group_map (2) = 2;
 	      group_map (3) = 1;
 	      group_map (4) = 2;
-
 	      end;
         else
 	      do;
-
 	      if pid ^= 0 then
 		    return ("0"b);
 
@@ -10201,7 +9715,6 @@ encode_phased_values:
 	      group_map (2) = 1;
 	      group_map (3) = 2;
 	      group_map (4) = 2;
-
 	      end;
 
         do group_no = 1 to 2;
@@ -10295,14 +9808,12 @@ encode_phased_values:
 			      symbol, state) then
 				return ("0"b);
 		    end;
-
 	      end;
 	      end;
         else
 	      do;
 	      local_position = block_count - last_literal_count;
 	      do index = sequence_count to 1 by -1;
-
 		    if ^sequence_load (index, local_ll, local_ml,
 		        local_distance, local_tag) then
 			  return ("0"b);
@@ -10328,7 +9839,6 @@ encode_phased_values:
 			  return ("0"b);
 
 		    local_position = local_position - local_ll;
-
 	      end;
 	      end;
 
@@ -10358,34 +9868,27 @@ append_phased_descriptor:
         do group_no = 1 to 2;
 	      if empty_in (group_no) then
 		    do;
-
 		    if ^append_descriptor_byte (0) then
 			  return ("0"b);
-
 		    end;
 	      else if reuse_in (group_no) then
 		    do;
-
 		    if ^append_descriptor_byte (MODE_REUSE) then
 			  return ("0"b);
-
 		    end;
 	      else
 		    do;
-
 		    do symbol = 1 to 512;
 			  stored_workspace.ans_freq (symbol) =
 			      stored_workspace
 			      .
 			      ans_phase_pending_freq (kind, group_no,
 			      symbol);
-
 		    end;
 
 		    if ^put_tans_descriptor (kind, alphabet) then
 			  return ("0"b);
 		    end;
-
         end;
 
         do group_no = 1 to 2;
@@ -10452,12 +9955,10 @@ encode_entropy_stream:
 	      alphabet = 512;
         else if kind = 4 then
 	      do;
-
 	      alphabet = 20;
 
 	      if window_n = 65536 then
 		    alphabet = 21;
-
 	      end;
 
         if ^collect_entropy_values (kind, value_count) then
@@ -10465,13 +9966,11 @@ encode_entropy_stream:
 
         if compression_level >= 6 & kind <= 3 then
 	      do;
-
 	      if ^count_phased_stream (kind, phase_total) then
 		    return ("0"b);
 
 	      if phase_total ^= value_count then
 		    return ("0"b);
-
 	      end;
 
         do symbol = 1 to alphabet;
@@ -10505,21 +10004,18 @@ encode_entropy_stream:
 
         if kind = 1 then
 	      do;
-
 	      width = 9;
 
 	      if max_value <= 127 then
 		    width = 7;
 	      else if max_value <= 255 then
 		    width = 8;
-
 	      end;
         else
 	      width = 5;
 
         if value_count = 0 then
 	      do;
-
 	      if ^append_descriptor_byte (0) then
 		    return ("0"b);
 	      lz_stream_bits (kind) = 0;
@@ -10527,12 +10023,10 @@ encode_entropy_stream:
 	      lz_stream_padding (kind) = 0;
 
 	      return ("1"b);
-
 	      end;
 
         if used_count = 1 then
 	      do;
-
 	      if ^append_descriptor_byte (2) then
 		    return ("0"b);
 
@@ -10544,7 +10038,6 @@ encode_entropy_stream:
 	      lz_stream_padding (kind) = 0;
 
 	      return ("1"b);
-
 	      end;
 
         old_descriptor_count = lz_descriptor_count;
@@ -10565,7 +10058,6 @@ encode_entropy_stream:
 
         if fresh_ok then
 	      do;
-
 	      do model_symbol = 1 to alphabet;
 		    stored_workspace.ans_pending_freq (kind, model_symbol) =
 		        stored_workspace.ans_freq (model_symbol);
@@ -10583,7 +10075,6 @@ encode_entropy_stream:
 
 	      if fresh_descriptor_bytes < 1 then
 		    fresh_ok = "0"b;
-
 	      end;
 
         if fresh_ok then
@@ -10600,7 +10091,6 @@ encode_entropy_stream:
 		        (fresh_payload_bytes + fresh_descriptor_bytes) * 8
 		        + 10;
 		    end;
-
 	      end;
 
         if fresh_ok then
@@ -10626,7 +10116,6 @@ encode_entropy_stream:
 			  end;
 		    else if compression_level >= 6 then
 			  do;
-
 			  do model_symbol = 1 to alphabet;
 				stored_workspace
 				    .ans_freq (model_symbol) =
@@ -10671,7 +10160,6 @@ encode_entropy_stream:
 
 			  if ^reuse_model then
 				do;
-
 				do model_symbol = 1 to alphabet;
 				        stored_workspace
 					  .ans_freq (model_symbol) =
@@ -10736,42 +10224,32 @@ encode_entropy_stream:
 			  end;
 		    else
 			  fresh_ok = "0"b;
-
 		    end;
-
 	      end;
 
         if fresh_ok then
 	      do;
-
 	      tans_bytes = divide (tans_bits + 7, 8, 35, 0);
 
 	      if tans_descriptor_bytes + tans_bytes < raw_bytes + 2 then
 		    tans_ok = "1"b;
-
 	      end;
 
         if tans_ok then
 	      do;
-
 	      if phase_choice then
 		    do;
-
 		    if ^append_phased_descriptor (kind, alphabet, phase_pid,
 		        phase_empty, phase_reuse) then
 			  tans_ok = "0"b;
-
 		    end;
 	      else if reuse_model then
 		    do;
-
 		    if ^append_descriptor_byte (MODE_REUSE) then
 			  tans_ok = "0"b;
-
 		    end;
 	      else
 		    do;
-
 		    do model_symbol = 1 to alphabet;
 			  stored_workspace.ans_freq (model_symbol) =
 			      stored_workspace
@@ -10784,7 +10262,6 @@ encode_entropy_stream:
 
 		    if ^put_tans_descriptor (kind, alphabet) then
 			  tans_ok = "0"b;
-
 		    end;
 
 	      if tans_ok then
@@ -10795,7 +10272,6 @@ encode_entropy_stream:
 			  if ^payload_put_bits (0, 1) then
 				tans_ok = "0"b;
 		    end;
-
 		    end;
 
 	      if tans_ok then
@@ -10810,9 +10286,7 @@ encode_entropy_stream:
 			      "1"b;
 
 		    return ("1"b);
-
 		    end;
-
 	      end;
 
 /* Restore this stream's descriptor and payload cursors before RAW fallback. */
@@ -10882,12 +10356,9 @@ io_refill:
 
         if request <= 0 then
 	      do;
-
 	      io_code = -1;
 	      failed = "1"b;
-
 	      return ("0"b);
-
 	      end;
 
         call iox_$get_chars (input_iocb, buffer_ptr, request, received, io_code)
@@ -10895,34 +10366,25 @@ io_refill:
 
         if received <= 0 then
 	      do;
-
 	      if io_code = error_table_$end_of_info then
 		    eof = "1"b;
 	      else
 		    failed = "1"b;
-
 	      return ("0"b);
-
 	      end;
 
         if io_code = error_table_$end_of_info then
 	      eof = "1"b;
         else if io_code ^= 0 & io_code ^= error_table_$short_record then
 	      do;
-
 	      failed = "1"b;
-
 	      return ("0"b);
-
 	      end;
 
         if received > request then
 	      do;
-
 	      failed = "1"b;
-
 	      return ("0"b);
-
 	      end;
 
         return ("1"b);
@@ -10943,11 +10405,8 @@ io_flush:
 
         if count < 0 then
 	      do;
-
 	      io_code = -1;
-
 	      return ("0"b);
-
 	      end;
 
         if count = 0 then
@@ -11023,11 +10482,8 @@ crc_update_octets:
 
         if alm_status ^= 0 then
 	      do;
-
 	      crc_state = saved_crc;
-
 	      return ("0"b);
-
 	      end;
 
         return ("1"b);
@@ -11063,11 +10519,8 @@ crc_update_packed:
 
         if alm_status ^= 0 then
 	      do;
-
 	      crc_state = saved_crc;
-
 	      return ("0"b);
-
 	      end;
 
         return ("1"b);
@@ -11199,7 +10652,6 @@ crc_symbols:
 		        symbols (at + 1);
 		    bits_used = bits_used + 9;
 		    ix = ix + 1;
-
 		    at = at + 1;
 
 		    if at = ring_size then
