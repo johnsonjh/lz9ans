@@ -81,7 +81,7 @@ lz9ans:
 
         declare PROGRAM_VERSION	char (21) int static
 				options (constant)
-				init ("v0.9.55t (2026-12-22)");
+				init ("v0.9.55u (2026-12-23)");
 
         declare nargs		fixed bin;
         declare argno		fixed bin;
@@ -5962,8 +5962,10 @@ find_match:
 /* Candidate distance is bounded by one window, so one slot wrap suffices. */
 
 	      candidate_slot = position_link_slot - (position - candidate);
+
 	      if candidate_slot < 1 then
 		    candidate_slot = candidate_slot + window_n;
+
 	      next_candidate = stored_workspace.hash_links (candidate_slot);
 
 /*
@@ -6301,8 +6303,10 @@ parse_block:
 		    next_hash = hash3 (position + 1);
 		    have_next_hash = "1"b;
 		    next_link_slot = position_link_slot + 1;
+
 		    if next_link_slot > window_n then
 			  next_link_slot = 1;
+
 		    call find_cost_match (position + 1, block_end,
 		        position + 1 - literal_start, next_hash,
 		        next_link_slot, next_length, next_distance,
@@ -6706,6 +6710,7 @@ early_stored_block:
 	      return ("0"b);
 
         literal_count = 0;
+
         do index = 1 to 512;
 	      literal_count =
 		literal_count + stored_workspace.ans_counts (index);
@@ -7092,6 +7097,7 @@ find_cost_match:
 /* Candidate distance is bounded by one window, so one slot wrap suffices. */
 
 	      candidate_slot = position_link_slot - (position - candidate);
+
 	      if candidate_slot < 1 then
 		    candidate_slot = candidate_slot + window_n;
 	      next_candidate = stored_workspace.hash_links (candidate_slot);
@@ -9125,6 +9131,7 @@ table_cache_covers:
 	      return ("0"b);
 
         frequency_sum = 0;
+
         do symbol = 1 to alphabet;
 	      frequency_sum =
 		frequency_sum
@@ -9547,11 +9554,13 @@ choose_phased:
 		    best_bits = phase_bits;
 		    pid_out = pid;
 		    descriptor_bytes_out = phase_descriptor_bytes;
+
 		    do group_no = 1 to 2;
 			  empty_out (group_no) =
 			      candidate_empty (group_no);
 			  reuse_out (group_no) =
 			      candidate_reuse (group_no);
+
 			  do symbol = 1 to 512;
 				stored_workspace
 				    .
@@ -9753,6 +9762,7 @@ encode_phased_values:
 			      .ans_phase_threshold (group_no, index) =
 			      stored_workspace.ans_threshold (index);
 		    end;
+
 		    do index = 1 to 1024;
 			  stored_workspace
 			      .ans_phase_estate (group_no, index) =
@@ -10370,6 +10380,7 @@ io_refill:
 		    eof = "1"b;
 	      else
 		    failed = "1"b;
+
 	      return ("0"b);
 	      end;
 
